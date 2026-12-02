@@ -622,6 +622,12 @@ jobs:
         with:
           # Docker Hub only — ECR uses explicit version tags (no latest, immutable tags)
           images: risksentinel/sparc
+          # #1359: `latest` comes ONLY from the raw entry below, gated by the
+          # prepare job's decision. Without this, metadata-action's default
+          # (`latest=auto`) adds `latest` for every type=semver tag on a tag
+          # push, ignoring the guard. v2.0.0 moved `latest` that way.
+          flavor: |
+            latest=false
           tags: |
             type=semver,pattern=v{{version}},value=${{ needs.prepare.outputs.version }}
             type=semver,pattern=v{{major}}.{{minor}},value=${{ needs.prepare.outputs.version }}
