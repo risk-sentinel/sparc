@@ -9,6 +9,8 @@ These instructions assume the **containerized deployment** (`risksentinel/sparc`
 
 **Which image tag to run.** Every release is published as its full version (`v1.17.9`) and its minor line (`v1.17`), and, from the first release after #1359, its major line (`v1`). Pin a full version (`v1.17.9`, ideally with its digest) in production. `v1` follows the newest 1.x release. `latest` follows the newest release of the supported major line only: a release from any other major line never moves it, so `latest` never jumps you to a new major version.
 
+**Support for v1 ends on 2027-02-01.** Until then v1.x receives fixes and Docker Hub's `latest` stays on v1. v2.x (from [v2.0.0](https://github.com/risk-sentinel/sparc/releases/tag/v2.0.0)) carries every v1 fix plus the new navigation; from v1.17.11 it is an image swap with no migrations of its own. Plan the move to `v2` before 2027-02-01.
+
 Moving the database itself to a new PostgreSQL major version, such as Aurora PostgreSQL 14 to 18? See [Upgrading PostgreSQL](#upgrading-postgresql-to-a-new-major-version).
 
 ---
