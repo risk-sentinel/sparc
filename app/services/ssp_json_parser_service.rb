@@ -97,6 +97,9 @@ class SspJsonParserService
   def parse_system_characteristics(sc)
     return unless sc
 
+    # #1412 — an import fills the boundary's blanks; it never overwrites what
+    # the boundary already records (BoundarySspSync reports the difference).
+    @document.boundary_sync_mode = :fill_blank
     @document.update!(
       system_id:                          sc.dig("system-ids", 0, "id"),
       description:                        extract_text(sc["description"]),

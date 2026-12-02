@@ -1,0 +1,51 @@
+<%# #1412 — one information type's fields on SSP Enrich. Used for the existing
+    rows and for the "Add Information Type" template (`it` is a new record).
+
+    SP 800-60 Vol 2 gives each type a PROVISIONAL impact per objective; the
+    system owner may ADJUST it, with a reason. FIPS-199 takes the high water
+    mark of the values in force (SspInformationType#effective_impact: the
+    adjusted value when set, else the provisional one). Availability and the
+    adjusted values were missing here, so C/I/A could not be set from this
+    screen at all. %>
+<% levels = SspInformationType::IMPACT_LEVELS %>
+<div class="info-type-entry sparc-enrich-item-card-alt" data-testid="info-type-entry">
+  <% if it.persisted? %>
+    <input type="hidden" name="ssp_document[information_types][][id]" value="<%= it.id %>">
+  <% end %>
+  <div class="row row-cols-1 row-cols-md-2 g-2">
+    <div class="form-group sparc-mb-025">
+      <div class="sparc-fs-075">Title</div>
+      <input type="text" name="ssp_document[information_types][][title]" value="<%= it.title %>" aria-label="Information Type Title" class="form-control sparc-fs-085" placeholder="Information Type">
+    </div>
+    <div class="form-group sparc-mb-025">
+      <div class="sparc-fs-075">Description</div>
+      <input type="text" name="ssp_document[information_types][][description]" value="<%= it.description %>" aria-label="Information Type Description" class="form-control sparc-fs-085" placeholder="Description">
+    </div>
+  </div>
+  <% { "confidentiality" => "Confidentiality", "integrity" => "Integrity", "availability" => "Availability" }.each do |objective, label| %>
+    <div class="row row-cols-1 row-cols-md-3 g-2 sparc-mb-025">
+      <div class="form-group sparc-mb-0">
+        <div class="sparc-fs-075"><%= label %> (provisional)</div>
+        <select name="ssp_document[information_types][][<%= objective %>_impact_base]" aria-label="<%= label %> (provisional)" class="form-control sparc-fs-085">
+          <option value="">--</option>
+          <% levels.each do |v| %>
+            <option value="<%= v %>" <%= "selected" if it.public_send("#{objective}_impact_base") == v %>><%= fips_impact_label(v) %></option>
+          <% end %>
+        </select>
+      </div>
+      <div class="form-group sparc-mb-0">
+        <div class="sparc-fs-075"><%= label %> (adjusted)</div>
+        <select name="ssp_document[information_types][][<%= objective %>_impact_selected]" aria-label="<%= label %> (adjusted)" class="form-control sparc-fs-085">
+          <option value="">Not adjusted</option>
+          <% levels.each do |v| %>
+            <option value="<%= v %>" <%= "selected" if it.public_send("#{objective}_impact_selected") == v %>><%= fips_impact_label(v) %></option>
+          <% end %>
+        </select>
+      </div>
+      <div class="form-group sparc-mb-0">
+        <div class="sparc-fs-075"><%= label %> adjustment reason</div>
+        <input type="text" name="ssp_document[information_types][][<%= objective %>_impact_adjustment]" value="<%= it.public_send("#{objective}_impact_adjustment") %>" aria-label="<%= label %> adjustment reason" class="form-control sparc-fs-085">
+      </div>
+    </div>
+  <% end %>
+</div>
