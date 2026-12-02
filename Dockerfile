@@ -72,7 +72,16 @@ ARG HDF_LIBS_COMMIT=b556f22f1339219e9db5fd4a755e1b0217fe7845
 # below); nothing else changed (arm64 rpm lists compared, 98 packages each). Red
 # Hat's x86_64 repo serves the same krb5 build now, so the per-architecture
 # krb5 step is retired and the floor below asserts the fix instead.
-ARG UBI_IMAGE=registry.access.redhat.com/ubi10/ubi-minimal@sha256:45b15b88980995a4939b33dfbdfdb2a5998198d478947ee1e1477d08425a1f25
+#
+# Bumped 2026-12-02 (v1.17.12 / v2.0.1, owner): release 1796161733, built
+# 2026-12-01. sqlite-libs 3.46.1-6.el10_2 -> 3.46.1-7.el10_3 is Red Hat's fix
+# for the four sqlite-libs HIGHs (CVE-2026-119373, -119374, -119379, -119586)
+# and seven Medium/Low sqlite advisories; their deferrals reached their review
+# dates and expired in the security gate on 2026-12-02. Also curl and
+# libcurl-minimal 8.12.1-6.el10 -> -9.el10_3, json-glib -5 -> -6.el10_3,
+# libmodulemd -12 -> -13.el10_3; nothing else changed (arm64 rpm lists
+# compared, 98 packages each).
+ARG UBI_IMAGE=registry.access.redhat.com/ubi10/ubi-minimal@sha256:aebb7daff686a9f738ef94f0727a933de3280ecece334b0c235bbeffe8824332
 
 # ── hdf-builder: hdf-cli compiled from source, toolchain pinned (#1001) ──────
 # This used to be a release-tarball download (script/dev/install-hdf.sh, then
