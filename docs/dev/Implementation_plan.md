@@ -32,9 +32,12 @@ touches which files, and how a change reaches both release lines:
 - **Docker `latest` belongs to v1** until v1 support ends (#1359,
   `SPARC_LATEST_MAJOR=1`). v2.0.0's publish moved `latest` despite the guard:
   metadata-action's default `latest=auto` added it. It was pointed back at
-  v1.17.11 by hand on 2026-12-02, and #1410 / #1411 make the guard the only
-  source of `latest`. **Open decision:** what `latest` and `main` become on
-  2027-02-01.
+  v1.17.11 by hand on 2026-12-02, and #1410 / #1411 (merged 2026-12-02) make
+  the guard the only source of `latest`.
+- **On 2027-02-01** (owner, 2026-12-02): `main` becomes the v2 line and
+  `latest` moves to v2, by setting `SPARC_LATEST_MAJOR=2`. **The guards stay**:
+  a future v3 line then publishes under its own tags without moving `latest`
+  until the variable says 3.
 - v1.17.11 and v2.0.0 share one schema (`2026_11_23_120000`) and seed versions,
   so moving between them is an image swap. Keep it that way: a migration lands on
   both lines or on neither (see the collision plan).
@@ -151,8 +154,9 @@ mapping confidence · #422 federated POA&M visibility · #815 XML fingerprinting
 
 ## Open decisions
 
-- **2027-02-01:** what happens to `main`, Docker `latest` and the GitHub
-  "Latest" badge when v1 support ends.
+- **2027-02-01, the mechanics:** how `release-1.18.0-rf` becomes `main` (merge,
+  or rename the branches), and moving the GitHub "Latest" badge to the newest v2
+  release.
 - **#1401 bucket decisions:** contrast items under "colours stay main's";
   `autofocus` on the sign-in and password forms; Dockerfile `curl` vs `ADD`;
   fix or exclude the two `docs/` HTML pages.
