@@ -40,8 +40,9 @@ first: **which line does it go to?**
 
 <!-- markdownlint-enable MD013 -->
 
-After 2027-02-01, `main` takes no further v1 fixes; what `main` becomes then is
-an open decision (`Implementation_plan.md`).
+On 2027-02-01 `main` becomes the v2 line and takes no further v1 fixes
+(owner, 2026-12-02); how the branches are joined is still to decide
+(`Implementation_plan.md`).
 
 ## 2. Carrying a cycle from `main` to v2
 
