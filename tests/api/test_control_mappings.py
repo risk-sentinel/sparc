@@ -3,6 +3,9 @@
 6 logical endpoints — CRUD with gated writes, plus the OSCAL export. Mappings link
 controls between catalogs (e.g., NIST SP 800-53 Rev 4 -> Rev 5).
 """
+
+# api-inventory: covers control_mappings#export_signature
+#   (verified in test_export_signatures_1423.py, with an independent Ed25519 verifier)
 # api-inventory: covers control_mappings#export
 
 from __future__ import annotations

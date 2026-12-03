@@ -37,6 +37,8 @@ TYPES = [
     ("/api/v1/sap_documents", "assessment-plan"),
     ("/api/v1/sar_documents", "assessment-results"),
     ("/api/v1/poam_documents", "plan-of-action-and-milestones"),
+    ("/api/v1/cdef_documents", "component-definition"),
+    ("/api/v1/control_mappings", "mapping-collection"),
 ]
 
 
