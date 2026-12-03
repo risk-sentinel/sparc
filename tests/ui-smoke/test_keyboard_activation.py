@@ -175,3 +175,72 @@ def test_cdef_field_table_uses_row_headers(authed_page):
     assert str(style["weight"]) in ("400", "normal"), (
         f"row header rendered bold, CSS reset regressed: {style}"
     )
+
+
+# ── #1401: the in-page filter controls are native buttons ────────────────────
+#
+# Sonar Web:S6819 / MouseEventWithoutKeyboardEquivalentCheck: the chips, the
+# heat-map cells and the family links were <div|a role="button" tabindex="0">
+# with keyboard wiring in Stimulus. They are now <button type="button">, so the
+# browser supplies focus and Enter/Space. The tests above still prove each key
+# activates them exactly ONCE (a double activation toggles the filter back off,
+# which the aria-pressed / banner assertions would catch).
+
+FAMILY_LINK = "[data-action='heatmap#filterByFamily']"
+
+
+@pytest.mark.parametrize(
+    ("selector", "what"),
+    [(HEATMAP_CELL, "heatmap cell"), (SUMMARY_CHIP, "summary chip"), (FAMILY_LINK, "family link")],
+)
+def test_filter_controls_are_native_buttons(authed_page, selector, what):
+    _open_page_with(authed_page, "/ssp_documents", selector, what)
+    shapes = authed_page.locator(selector).evaluate_all(
+        "els => els.map(e => [e.tagName, e.getAttribute('type'), e.getAttribute('role'),"
+        " e.getAttribute('tabindex')])"
+    )
+    assert shapes, f"no {what} on the page"
+    wrong = [s for s in shapes if s != ["BUTTON", "button", None, None]]
+    assert not wrong, f"{what} is not a plain <button type=button>: {wrong[:3]}"
+
+
+@pytest.mark.parametrize("key", ["Enter", "Space"])
+def test_family_link_filters_once_by_keyboard(authed_page, key):
+    """One key press applies the family filter; a second activation would clear it."""
+    record_csp(authed_page)
+    link = _focus(_open_page_with(authed_page, "/ssp_documents", FAMILY_LINK, "family link"))
+    link.press(key)
+    authed_page.wait_for_timeout(300)
+    banner = authed_page.locator("[data-heatmap-target='banner']").first
+    assert banner.is_visible(), (
+        f"{key} on the family filter left no filter banner: it did not fire, "
+        "or it fired twice and toggled itself off"
+    )
+    assert_no_csp_violations(authed_page, during=f"family link {key}")
+
+
+def test_chip_and_cell_buttons_keep_their_look(authed_page):
+    """The button conversion adds no UA border, centring or padding (#1401)."""
+    _open_page_with(authed_page, "/ssp_documents", HEATMAP_CELL, "heatmap cell")
+    # Not `display`: the cell is a flex item (its row is `d-flex`), which
+    # computes as `block` whatever the element, so it proves nothing. The
+    # padding must be the badge rule's 0.45rem, not the UA button padding.
+    cell = authed_page.locator(HEATMAP_CELL).first.evaluate(
+        "el => { const s = getComputedStyle(el);"
+        " const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);"
+        " return [s.borderTopWidth, Math.abs(parseFloat(s.paddingLeft) - 0.45 * rem) < 0.5]; }"
+    )
+    assert cell == ["0px", True], f"heat-map cell got button chrome [border, padding ok]: {cell}"
+    if authed_page.locator(FAMILY_LINK).count():
+        fam = authed_page.locator(FAMILY_LINK).first.evaluate(
+            "el => { const s = getComputedStyle(el);"
+            " return [s.borderTopWidth, s.paddingLeft, s.backgroundColor]; }"
+        )
+        assert fam == ["0px", "0px", "rgba(0, 0, 0, 0)"], (
+            f"family link picked up button chrome: {fam}"
+        )
+    if authed_page.locator(SUMMARY_CHIP).count():
+        align = authed_page.locator(SUMMARY_CHIP).first.evaluate(
+            "el => getComputedStyle(el).textAlign"
+        )
+        assert align != "center", "summary chip text is centred like a default button"

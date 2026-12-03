@@ -243,7 +243,8 @@
   border-radius: 4px;
   font-weight: 600;
   font-size: 1rem;
-  transition: all 0.3s;
+  /* #1401: name what animates, so a later style change never animates by accident. */
+  transition: color 0.3s, background-color 0.3s, border-color 0.3s, box-shadow 0.3s;
 }
 
 .btn-sm {
@@ -1293,6 +1294,8 @@ a.link-purple { color: var(--sparc-purple); }
 }
 .sparc-summary-chip:hover { background: rgba(0, 0, 0, 0.35); text-decoration: none; }
 .sparc-summary-chip.active { background: rgba(255, 255, 255, 0.15); }
+/* #1401: interactive chips are native <button>s; keep the look they had as a div. */
+button.sparc-summary-chip { text-align: inherit; }
 
 .sparc-chip-count {
   font-size: 1.5rem;
@@ -1584,6 +1587,8 @@ a.link-purple { color: var(--sparc-purple); }
   cursor: pointer;
 }
 .sparc-family-link:hover { color: var(--sparc-primary); }
+/* #1401: the in-page family filter is a native <button>; it keeps the link look. */
+button.sparc-family-link { background: none; border: 0; padding: 0; }
 
 .sparc-heatmap-bar {
   height: 4px;
@@ -1606,6 +1611,8 @@ a.link-purple { color: var(--sparc-purple); }
   display: inline-block;
 }
 .sparc-heatmap-badge:hover { opacity: 0.85; text-decoration: none; }
+/* #1401: in-page heat-map cells are native <button>s; no UA border. */
+button.sparc-heatmap-badge { border: 0; }
 .sparc-heatmap-badge:focus-visible {
   outline: 2px solid var(--sparc-primary);
   outline-offset: 2px;
@@ -1871,12 +1878,16 @@ a.link-purple { color: var(--sparc-purple); }
   border-left-width: 3px;
   border-style: solid;
   padding: 0;
-  transition: box-shadow 0.2s, transform 0.15s;
 }
 
 .sparc-section-card:hover {
-  transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+/* #1401: the lift moves only for users who have not asked for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .sparc-section-card { transition: box-shadow 0.2s, transform 0.15s; }
+  .sparc-section-card:hover { transform: translateY(-2px); }
 }
 
 [data-bs-theme="dark"] .sparc-section-card:hover {
@@ -2697,12 +2708,12 @@ a.link-purple { color: var(--sparc-purple); }
    In-app rendering of the wiki User Guides. Cards on the index; typographic
    polish for the rendered Markdown body (headings, lists, tables, images,
    Mermaid) so guides match SPARC styling and stay readable in light + dark. */
-.sparc-guide-card {
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
-}
 .sparc-guide-card:hover {
-  transform: translateY(-2px);
   box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.12);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sparc-guide-card { transition: transform 0.12s ease, box-shadow 0.12s ease; }
+  .sparc-guide-card:hover { transform: translateY(-2px); }
 }
 
 .sparc-guide-content {
