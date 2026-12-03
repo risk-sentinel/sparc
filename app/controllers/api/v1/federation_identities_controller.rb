@@ -28,6 +28,8 @@
 #   SI-10 Information Input Validation (a peer can verify a derived UUID here
 #         rather than trusting a copied literal)
 #   CA-3 Information Exchange (the agreed identifiers two systems join on)
+#   SC-12 Key Establishment (#1423: export-signing public keys, pinnable,
+#         with the next key announced before it is used)
 class Api::V1::FederationIdentitiesController < Api::V1::BaseController
   # GET /api/v1/federation/identity
   def show
@@ -42,7 +44,12 @@ class Api::V1::FederationIdentitiesController < Api::V1::BaseController
           method: "uuidv5",
           namespace: "url",
           name: OscalNamespace.uri(:sparc)
-        }
+        },
+        # #1423 — the public keys this instance signs its OSCAL exports with,
+        # for a consumer to pin. `current` signs today; `next`, when listed,
+        # will replace it, so a rotation is known before it happens. Empty when
+        # this instance does not sign.
+        export_signing_keys: ExportSigner.published_keys
       },
       meta: {
         # The deployment's OWN vocabulary, which is a different thing and

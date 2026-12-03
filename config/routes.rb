@@ -728,6 +728,7 @@ Rails.application.routes.draw do
         member do
           put :update_fields
           get :export
+          get "export/signature", action: :export_signature  # #1423 — detached Ed25519 signature
           # #628 — populate an existing empty SSP from a published profile.
           post :populate_from_profile
           # #1330 — what changing the baseline does (GET ?profile_document_id=),
@@ -758,6 +759,7 @@ Rails.application.routes.draw do
         member do
           put :update_fields
           get :export
+          get "export/signature", action: :export_signature  # #1423 — detached Ed25519 signature
           # #716 — bulk editable-field file import (preview → confirm).
           post field_import_preview, to: "sar_documents#import_fields_preview", as: :import_fields_preview
           post field_import_confirm, to: "sar_documents#import_fields_confirm", as: :import_fields_confirm
@@ -782,6 +784,7 @@ Rails.application.routes.draw do
           # `controls_count` and carries no `controls`. SSP and SAR have had
           # this since their controllers were written.
           get :export
+          get "export/signature", action: :export_signature  # #1423 — detached Ed25519 signature
         end
       end
       # #832 — risks are addressable so an incomplete one is rejected with a 422
@@ -802,6 +805,7 @@ Rails.application.routes.draw do
         # neither SPARC's field JSON nor the OSCAL document the web downloads.
         member do
           get :export
+          get "export/signature", action: :export_signature  # #1423 — detached Ed25519 signature
         end
         # --- end #1181 ---------------------------------------------
 
@@ -990,6 +994,7 @@ Rails.application.routes.draw do
           # a component definition's implementations with no way to confirm
           # what landed.
           get :export
+          get "export/signature", action: :export_signature  # #1423 — detached Ed25519 signature
         end
       end
       resources :control_mappings, only: [ :index, :show, :create, :update, :destroy ] do
@@ -1005,6 +1010,7 @@ Rails.application.routes.draw do
         # The crosswalk as a document Horizon can read, not only as rows.
         member do
           get :export
+          get "export/signature", action: :export_signature  # #1423 — detached Ed25519 signature
         end
         # --- end #1154 part 2 ----------------------------------------
       end
