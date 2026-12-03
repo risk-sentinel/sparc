@@ -68,8 +68,8 @@ RSpec.describe "No sign-in method configured fails closed (#1327)", type: :reque
     next if actions == :all || Array(actions).include?(action)
 
     # A route to an action the controller does not have answers 404 from the
-    # router, before any controller code runs: nothing to protect. Recorded so
-    # the count stays visible.
+    # router, before any controller code runs: nothing to protect. Recorded,
+    # and held at none (below).
     klass = "#{controller.camelize}Controller".safe_constantize
     unless klass&.new&.available_action?(action)
       dead << "#{controller}##{action}"
@@ -90,8 +90,11 @@ RSpec.describe "No sign-in method configured fails closed (#1327)", type: :reque
     expect(unfillable).to be_empty, "add a sample matching: #{unfillable.join(', ')}"
   end
 
-  it "counts the routes that point at no action (#{dead.uniq.size})" do
-    expect(dead.uniq.size).to be < 20, "dead routes:\n#{dead.uniq.join("\n")}"
+  # #1332 removed every route that pointed at no action. A new one is a URL
+  # that looks like a feature and answers 404: remove the route, or add the
+  # action.
+  it "has no routes that point at no action" do
+    expect(dead.uniq).to be_empty, "dead routes:\n#{dead.uniq.join("\n")}"
   end
 
   it "walks a real route table" do
