@@ -29,7 +29,7 @@ class SspUpdateService
     saved = []
     ActiveRecord::Base.transaction do
       statements.to_h.each do |id, attrs|
-        statement = by_id[id.to_s] or raise ActiveRecord::RecordNotFound, "Statement #{id} is not part of #{control.control_id}"
+        statement = by_id[id.to_s] || raise(ActiveRecord::RecordNotFound, "Statement #{id} is not part of #{control.control_id}")
         changes = item_changes(statement, attrs.to_h.stringify_keys)
         next if changes.empty?
 

@@ -35,7 +35,8 @@ export default class OscalExportController extends Controller {
 
     // Defer to next tick so all controllers in the dropdown have connected.
     requestAnimationFrame(() => {
-      this.download({ preventDefault: () => {}, currentTarget: link })
+      // download catches and reports its own failures (#1401).
+      void this.download({ preventDefault: () => {}, currentTarget: link })
     })
   }
 

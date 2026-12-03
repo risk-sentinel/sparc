@@ -27,7 +27,8 @@ export default class StigParserController extends Controller {
     this.rules = []
     this.cciMap = {}
     this.currentFilter = "all"
-    this.loadCciMap()
+    // loadCciMap catches its own failures; the parser works without the map (#1401).
+    void this.loadCciMap()
   }
 
   // ── CCI-to-NIST lookup ──────────────────────────────────────────
@@ -136,14 +137,15 @@ export default class StigParserController extends Controller {
       // Title and description
       const title = this.qsel(rule, "title")[0]?.textContent?.trim() || ""
       const descRaw = this.qsel(rule, "description")[0]?.textContent?.trim() || ""
-      // Bound the input before the tag-strip. `<[^>]+>` is O(n^2) on a long
+      // Bound the input before the tag-strip. `<[^>]+>` was O(n^2) on a long
       // run of '<' with no closing '>' (measured: 20k chars ~157ms, 50k
       // ~950ms), which a hostile STIG file could use to freeze the tab.
-      // The result is truncated to 300 chars anyway, so capping the input
-      // costs nothing. (javascript:S8786)
+      // `<[^<>]*>` cannot span a second '<', so each attempt stops at the next
+      // one and the scan is linear (javascript:S8786, #1401). The input cap
+      // stays: the result is truncated to 300 chars anyway.
       const desc = descRaw
         .slice(0, DESC_SCAN_LIMIT)
-        .replace(/<[^>]+>/g, " ")
+        .replace(/<[^<>]*>/g, " ")
         .replace(/\s+/g, " ")
         .trim()
         .slice(0, 300)
