@@ -1088,63 +1088,6 @@ a.link-purple { color: var(--sparc-purple); }
   display: inline-block;
 }
 .sparc-btn-ghost:hover { background: rgba(255, 255, 255, 0.2); color: white; text-decoration: none; }
-
-.sparc-btn-ghost-muted {
-  background: rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.75);
-  text-decoration: none;
-  padding: 0.45rem 1rem;
-  border-radius: 6px;
-  font-size: 0.85rem;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  white-space: nowrap;
-  display: inline-block;
-}
-.sparc-btn-ghost-muted:hover { background: rgba(255, 255, 255, 0.15); color: white; text-decoration: none; }
-
-/* Light theme: the white-on-white-tint ghost button is invisible (1.06:1) on
-   light pages like /admin/data_migrations. Use dark text/border on a faint dark
-   tint so it passes WCAG AA there; the dark-theme rule above is unchanged.
-   WCAG 2.1 AA — see #599 a11y sweep. */
-[data-bs-theme="light"] .sparc-btn-ghost-muted {
-  background: rgba(0, 0, 0, 0.04);
-  color: #333333;
-  border-color: rgba(0, 0, 0, 0.18);
-}
-[data-bs-theme="light"] .sparc-btn-ghost-muted:hover {
-  background: rgba(0, 0, 0, 0.08);
-  color: #000;
-}
-
-.sparc-btn-oscal {
-  background: rgba(46, 204, 113, 0.2);
-  color: #2ecc71;
-  text-decoration: none;
-  padding: 0.45rem 1rem;
-  border-radius: 6px;
-  font-size: 0.85rem;
-  border: 1px solid rgba(46, 204, 113, 0.4);
-  white-space: nowrap;
-  font-weight: 600;
-  display: inline-block;
-}
-.sparc-btn-oscal:hover { background: rgba(46, 204, 113, 0.3); color: #2ecc71; text-decoration: none; }
-
-.sparc-btn-enrich {
-  background: rgba(243, 156, 18, 0.2);
-  color: #f39c12;
-  text-decoration: none;
-  padding: 0.45rem 1rem;
-  border-radius: 6px;
-  font-size: 0.85rem;
-  border: 1px solid rgba(243, 156, 18, 0.4);
-  white-space: nowrap;
-  font-weight: 600;
-  display: inline-block;
-}
-.sparc-btn-enrich:hover { background: rgba(243, 156, 18, 0.3); color: #f39c12; text-decoration: none; }
-
-
 /* ── Dashboard header text elements ────────────────────────────── */
 
 .sparc-header-subtitle {
@@ -1196,17 +1139,6 @@ a.link-purple { color: var(--sparc-purple); }
 
 
 /* ── Dashboard header editing controls ─────────────────────────── */
-
-.sparc-btn-header-edit {
-  background: rgba(255, 255, 255, 0.12);
-  color: rgba(255, 255, 255, 0.7);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 4px;
-  padding: 0.15rem 0.5rem;
-  font-size: 0.7rem;
-  cursor: pointer;
-}
-
 .sparc-input-dark {
   border-radius: 4px;
   border: 1px solid rgba(255, 255, 255, 0.3);
@@ -1226,28 +1158,6 @@ a.link-purple { color: var(--sparc-purple); }
   padding: 0.3rem 0.6rem;
   width: 100px;
 }
-
-.sparc-btn-save {
-  background: #27ae60;
-  color: white;
-  border: none;
-  border-radius: 4px;
-  padding: 0.3rem 0.8rem;
-  font-size: 0.8rem;
-  cursor: pointer;
-}
-.sparc-btn-save:hover { background: #229954; }
-
-.sparc-btn-cancel-dark {
-  background: rgba(255, 255, 255, 0.12);
-  color: rgba(255, 255, 255, 0.7);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 4px;
-  padding: 0.3rem 0.8rem;
-  font-size: 0.8rem;
-  cursor: pointer;
-}
-
 
 /* ── Score displays (SSP + SAR show) ───────────────────────────── */
 
@@ -1783,22 +1693,6 @@ button.sparc-heatmap-badge { border: 0; }
   color: rgba(255, 255, 255, 0.9);
 }
 
-.sparc-btn-clear-filter {
-  background: rgba(255, 255, 255, 0.12);
-  color: white;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  border-radius: 5px;
-  padding: 0.25rem 0.7rem;
-  cursor: pointer;
-  font-size: 0.8rem;
-  white-space: nowrap;
-  flex-shrink: 0;
-  text-decoration: none;
-  display: inline-block;
-}
-.sparc-btn-clear-filter:hover { background: rgba(255, 255, 255, 0.2); color: white; text-decoration: none; }
-
-
 /* ── Pill filter tabs (SAR sections, environments) ─────────────── */
 
 .sparc-pill-filter {
@@ -2028,23 +1922,6 @@ button.sparc-heatmap-badge { border: 0; }
   color: var(--bs-tertiary-color);
   font-size: 0.78rem;
 }
-
-/* Index table "Enrich" action link */
-.sparc-btn-enrich-sm {
-  background: rgba(243, 156, 18, 0.15);
-  color: #8a5000;  /* WCAG AA: was #e67e22 (~3:1) as text on the amber tint */
-  border: 1px solid rgba(243, 156, 18, 0.3);
-  padding: 0.35rem 0.75rem;
-  border-radius: 4px;
-  font-size: 0.8rem;
-  text-decoration: none;
-  font-weight: 500;
-  display: inline-block;
-}
-.sparc-btn-enrich-sm:hover { background: rgba(243, 156, 18, 0.25); color: #6f4000; text-decoration: none; }
-[data-bs-theme="dark"] .sparc-btn-enrich-sm,
-[data-bs-theme="dark"] .sparc-btn-enrich-sm:hover { color: #f6ad55; }
-
 
 /* ── Enrich page sections ──────────────────────────────────────── */
 
