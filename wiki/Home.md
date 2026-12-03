@@ -10,9 +10,9 @@ Welcome to the official SPARC wiki. SPARC is a Rails 8.1 application for managin
 | Releases | [All releases](https://github.com/risk-sentinel/sparc/releases) |
 | Issues | [Open issues](https://github.com/risk-sentinel/sparc/issues) |
 | Documentation index | [`docs/MAP.md`](https://github.com/risk-sentinel/sparc/blob/main/docs/MAP.md) — full `docs/` inventory |
-| Current Version | **v1.17.11** |
+| Current Version | **v1.17.12** |
 
-> **Versioning note:** SPARC's long-standing public release line is **v1.x** (current: v1.17.11).
+> **Versioning note:** SPARC's long-standing public release line is **v1.x** (current: v1.17.12).
 > It keeps the earlier navigation and **receives fixes through 2027-02-01**,
 > after which it is no longer supported. The newer **v2.x** line (current:
 > [v2.0.0](https://github.com/risk-sentinel/sparc/releases/tag/v2.0.0)) is the new
