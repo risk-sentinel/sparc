@@ -55,11 +55,12 @@ jobs:
 
       - name: Sync deps
         working-directory: tests/ui-smoke
-        run: uv sync --locked
+        # #1401: wheels only, from the lockfile; the project is a no-op build.
+        run: uv sync --locked --no-build --no-install-project
 
       - name: Install Playwright browsers
         working-directory: tests/ui-smoke
-        run: uv run playwright install --with-deps chromium firefox
+        run: uv run --no-sync playwright install --with-deps chromium firefox
 
       - name: Run UI smoke (Chromium + Firefox)
         if: ${{ github.event.inputs.capture_baseline != 'true' }}
@@ -67,7 +68,7 @@ jobs:
         env:
           SPARC_SMOKE_SA_TOKEN: ${{ secrets.SPARC_SMOKE_SA_TOKEN }}
         run: |
-          uv run pytest --browser chromium --browser firefox \
+          uv run --no-sync pytest --browser chromium --browser firefox \
             --junitxml=results.xml -v
 
       - name: Capture axe a11y baseline (Chromium + Firefox)
@@ -77,7 +78,7 @@ jobs:
           SPARC_SMOKE_SA_TOKEN: ${{ secrets.SPARC_SMOKE_SA_TOKEN }}
           UPDATE_A11Y_BASELINE: "1"
         run: |
-          uv run pytest test_accessibility.py \
+          uv run --no-sync pytest test_accessibility.py \
             --browser chromium --browser firefox -v
 
       - name: Upload results
