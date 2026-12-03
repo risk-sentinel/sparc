@@ -67,12 +67,8 @@ controllers:
     ui_only:
       - reason: "HTML form pages; the API takes the same fields as a JSON body"
         actions: [new, enrich]
-      - reason: "dead route: edit action has no template (views/ssp_documents/edit.html.erb absent)"
-        actions: [edit]
       - reason: "pickers/wizard steps that only render choices (published profiles, CDEFs)"
         actions: [select_profile, wizard, attach_profile]
-      - reason: "dead route: no import_json action or template exists in the controller"
-        actions: [import_json]
     gap:
       create:
         reason: "browser upload ingests OSCAL JSON/XML/YAML SSPs; API has only a legacy convert and metadata-only create"
@@ -129,12 +125,6 @@ controllers:
         actions: [new, enrich, edit_control]
       - reason: "pickers/wizard steps that only render choices (SAPs, profiles, SSPs)"
         actions: [wizard, select_profile, select_ssp]
-      - reason: "dead route: no editor action or template exists in the controller"
-        actions: [editor]
-      - reason: "dead route: no edit action or template exists in the controller"
-        actions: [edit]
-      - reason: "dead route: no import_json action or template exists in the controller"
-        actions: [import_json]
       - reason: "legacy download, not maintained; no API counterpart"
         actions: [download_excel]
     gap:
@@ -189,10 +179,6 @@ controllers:
     ui_only:
       - reason: "HTML form page; the API takes the same fields as a JSON body"
         actions: [new]
-      - reason: "dead route: edit action has no template (views/sap_documents/edit.html.erb absent)"
-        actions: [edit]
-      - reason: "dead route: no import_json action or template exists in the controller"
-        actions: [import_json]
     gap:
       update:
         reason: "per-control assessment_method/assessment_status/assessor_name/objective/test_case are sap_controls columns; API field import writes only control fields"
@@ -237,8 +223,6 @@ controllers:
     ui_only:
       - reason: "HTML form page; the API takes the same fields as a JSON body"
         actions: [new]
-      - reason: "dead route: no edit action or template exists in the controller"
-        actions: [edit]
     gap:
       status:
         reason: "conversion error_message of a failed import is not exposed by API show"
@@ -418,8 +402,6 @@ controllers:
         actions: [manage_controls]
       - reason: "JSON polling endpoint for the processing page; API show carries status"
         actions: [status]
-      - reason: "dead routes: `resources :profile_documents` generates them but the controller defines no edit/update action and there is no edit template"
-        actions: [edit, update]
     gap:
       update_metadata:
         reason: "`published` date and OSCAL metadata extras (metadata_extra_json) are not writable over the API"
@@ -541,8 +523,6 @@ controllers:
     ui_only:
       - reason: "HTML form pages; the write goes through create/batch_create/update"
         actions: [new, edit, batch_new]
-      - reason: "dead route: `resources :catalog_controls` generates it but the controller defines no index action and there is no index template (the family show page lists controls)"
-        actions: [index]
     gap:
       update:
         reason: "editing catalog-control part prose (statement sub-parts, guidance, objectives via part_prose, authoritative over guidance_data) is not accepted by the API PATCH"
@@ -558,8 +538,6 @@ controllers:
     ui_only:
       - reason: "HTML form pages; the API takes the same fields as a JSON body"
         actions: [new, edit]
-      - reason: "dead route: `resources :control_families` generates it but the controller defines no index action and there is no index template (the catalog show page lists families)"
-        actions: [index]
 
   control_mappings:
     mapped:

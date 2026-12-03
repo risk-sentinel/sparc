@@ -499,16 +499,6 @@ link on the product pointing back at it.
 
 Moves an SSP to another published baseline (#1330). Shows what the change does first: controls added, controls in both, controls kept for their answers (marked **Not in baseline**, left out of the OSCAL export) and controls removed. A published SSP's baseline is fixed.
 
-#### SSP Editor
-
-| | |
-|---|---|
-| **Route** | `GET /ssp_documents/:id/editor` |
-| **Controller** | `SspDocumentsController#editor` |
-| **Auth** | Required |
-
-Dedicated inline editing interface using Turbo Frames for control field updates without full page reloads.
-
 #### CDEF List
 
 | | |
@@ -1296,7 +1286,7 @@ Rendered via the shared `_section_summary.html.erb` partial. Each section index 
 
 ### Turbo Frames
 
-Used for inline editing of control fields in SSP and SAR detail views. The edit/view toggle is handled via vanilla JavaScript (`toggleEdit()` function) rather than Turbo Frame replacement, but the SSP editor view (`/ssp_documents/:id/editor`) uses full Turbo Frame-based field updates.
+Used for inline editing of control fields in SSP and SAR detail views. The edit/view toggle is handled via vanilla JavaScript (`toggleEdit()` function) rather than Turbo Frame replacement. There is no separate SSP editor page: an SSP is edited on its own page (see [Where an SSP is edited](User-Guide-System-Security-Plans#where-an-ssp-is-edited)).
 
 ### Status Polling
 

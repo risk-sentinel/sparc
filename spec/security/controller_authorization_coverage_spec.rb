@@ -226,8 +226,8 @@ RSpec.describe "Controller authorization coverage (#919)", type: :request do
     klass = "#{controller_path.camelize}Controller".safe_constantize
     return false unless klass
 
-    # A route to an action the controller does not define answers 404 (three
-    # import_json routes do): nothing runs, so there is nothing to guard.
+    # A route to an action the controller does not define answers 404: nothing
+    # runs, so there is nothing to guard. (#1332 removed the ones that existed.)
     return true unless klass.action_methods.include?(action)
 
     controller = klass.new
