@@ -88,15 +88,11 @@ class ControlBackMatterLinksController < ApplicationController
   end
 
   def set_control
-    CONTROL_PARAMS.each do |param_key, klass|
-      if params[param_key].present?
-        @control = klass.find(params[param_key])
-        @control_type = param_key.chomp("_id")
-        return
-      end
-    end
+    param_key, klass = CONTROL_PARAMS.find { |key, _klass| params[key].present? }
+    raise ActiveRecord::RecordNotFound, "No parent control found" unless param_key
 
-    raise ActiveRecord::RecordNotFound, "No parent control found"
+    @control = klass.find(params[param_key])
+    @control_type = param_key.chomp("_id")
   end
 
   def set_link

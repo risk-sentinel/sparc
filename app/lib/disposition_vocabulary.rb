@@ -46,13 +46,18 @@ module DispositionVocabulary
   # impact (the position in each row, in LEVELS order). Read from NIST's
   # published PDF (nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-30r1.pdf,
   # page I-1) on 2026-11-19.
-  RISK_TABLE = {
-    "very-high" => %w[very-low low moderate high very-high],
-    "high"      => %w[very-low low moderate high very-high],
-    "moderate"  => %w[very-low low moderate moderate high],
-    "low"       => %w[very-low low low low moderate],
-    "very-low"  => %w[very-low very-low very-low low low]
-  }.freeze
+  #
+  # Written with the five LEVELS tokens (#1401), so the table cannot name a
+  # level the scale does not have.
+  RISK_TABLE = LEVELS.then do |vl, l, m, h, vh|
+    {
+      vh => [ vl, l, m, h, vh ],
+      h  => [ vl, l, m, h, vh ],
+      m  => [ vl, l, m, m, h ],
+      l  => [ vl, l, l, l, m ],
+      vl => [ vl, vl, vl, l, l ]
+    }
+  end.freeze
 
   # The facet system NIST's own vocabulary lives under.
   NIST_FACET_SYSTEM = RiskRating::DEFAULT_RATING_SYSTEM
@@ -69,6 +74,9 @@ module DispositionVocabulary
   # then dr-approved / dr-rejected).
   DEVIATION_LOG = :deviation
 
+  STATUS_UPDATE = "status-update"
+  DR_SUBMISSION = "dr-submission"
+
   Mapping = Struct.new(:hdf_override_type, :hdf_status, :response_type, :risk_log, keyword_init: true)
 
   # kind => how it is said in HDF and NIST. `hdf_status` nil means the override
@@ -84,14 +92,14 @@ module DispositionVocabulary
     "riskAdjustment"         => Mapping.new(hdf_override_type: "riskAdjustment", hdf_status: nil,
                                             response_type: "mitigate", risk_log: DEVIATION_LOG),
     "poam"                   => Mapping.new(hdf_override_type: "poam", hdf_status: "failed",
-                                            response_type: "mitigate", risk_log: "status-update"),
+                                            response_type: "mitigate", risk_log: STATUS_UPDATE),
     # A POA&M type in HDF, not an override type: exported as a `poam` override.
     "vendorDependency"       => Mapping.new(hdf_override_type: "poam", hdf_status: "failed",
                                             response_type: "transfer", risk_log: "vendor-check-in"),
     "inherited"              => Mapping.new(hdf_override_type: "inherited", hdf_status: "notApplicable",
-                                            response_type: "share", risk_log: "status-update"),
+                                            response_type: "share", risk_log: STATUS_UPDATE),
     "attestation"            => Mapping.new(hdf_override_type: "attestation", hdf_status: "passed",
-                                            response_type: "none", risk_log: "status-update")
+                                            response_type: "none", risk_log: STATUS_UPDATE)
   }.freeze
 
   KINDS = MAPPINGS.keys.freeze
@@ -106,9 +114,9 @@ module DispositionVocabulary
     return [ log ] unless log == DEVIATION_LOG
 
     case approval_status
-    when "approved" then %w[dr-submission dr-approved]
-    when "rejected" then %w[dr-submission dr-rejected]
-    else %w[dr-submission]
+    when "approved" then [ DR_SUBMISSION, "dr-approved" ]
+    when "rejected" then [ DR_SUBMISSION, "dr-rejected" ]
+    else [ DR_SUBMISSION ]
     end
   end
 end

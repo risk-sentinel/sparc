@@ -175,7 +175,7 @@ class BoundaryReadinessService
   # the ability to say what is inherited, shared or operated — so a single
   # undifferentiated component is reported as PARTIAL, not complete.
   def components
-    return absent_without_ssp(:components, COMPONENTS_TITLE, "2-what-makes-up-the-boundary") if ssp.nil?
+    return absent_without_ssp(:components, COMPONENTS_TITLE, COMPONENTS_GUIDE_ANCHOR) if ssp.nil?
 
     all = ssp.ssp_components
     count = all.count
@@ -191,7 +191,7 @@ class BoundaryReadinessService
       key: :components, title: COMPONENTS_TITLE, count: count, status: status,
       detail: count.zero? ? "No components recorded" :
               "#{count} component(s); types: #{typed.join(', ')}; #{with_protocols} with ports/protocols",
-      guide_anchor: "2-what-makes-up-the-boundary"
+      guide_anchor: COMPONENTS_GUIDE_ANCHOR
     )
   end
 
@@ -227,8 +227,8 @@ class BoundaryReadinessService
   # #1412 — CDEFs reach a boundary two ways: bound to its SSP, or through its
   # sub-boundaries. Counted once each.
   def cdefs
-    ids = boundary.cdef_documents.pluck(:id)
-    ids |= ssp.cdef_documents.pluck(:id) if ssp
+    ids = boundary.cdef_documents.ids
+    ids |= ssp.cdef_documents.ids if ssp
     count = ids.size
 
     Section.new(
@@ -293,7 +293,7 @@ class BoundaryReadinessService
       status: count.zero? ? :absent : :complete,
       detail: count.zero? ? "No environments recorded — the boundary does not say where it runs" :
                             "#{count} recorded: #{named.sort.join(', ')}",
-      guide_anchor: "2-what-makes-up-the-boundary"
+      guide_anchor: COMPONENTS_GUIDE_ANCHOR
     )
   end
 
@@ -304,6 +304,7 @@ class BoundaryReadinessService
   # changes with the data is one a reader cannot search for, and its own spec
   # caught it.
   COMPONENTS_TITLE = "Components, ports and protocols"
+  COMPONENTS_GUIDE_ANCHOR = "2-what-makes-up-the-boundary"
 
   def absent_without_ssp(key, title, anchor)
     Section.new(key: key, title: title, count: 0, status: :absent,

@@ -76,13 +76,13 @@ module OscalMetadata
     Array(metadata_extra&.dig("parties"))
   end
 
+  # Each document type's own version column; a document has exactly one.
+  DOCUMENT_VERSION_ATTRIBUTES = %i[ssp_version sar_version sap_version poam_version
+                                   cdef_version profile_version].freeze
+
   def oscal_document_version
-    respond_to?(:ssp_version)     ? ssp_version :
-    respond_to?(:sar_version)     ? sar_version :
-    respond_to?(:sap_version)     ? sap_version :
-    respond_to?(:poam_version)    ? poam_version :
-    respond_to?(:cdef_version)    ? cdef_version :
-    respond_to?(:profile_version) ? profile_version : nil
+    attribute = DOCUMENT_VERSION_ATTRIBUTES.find { |name| respond_to?(name) }
+    attribute && public_send(attribute)
   end
 
   # Build the OSCAL metadata hash for export.

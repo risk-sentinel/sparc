@@ -195,9 +195,10 @@ module SeedRunner
   def self.verify_completeness
     ensure_tracking_table!
 
+    catalog_named = ->(pattern) { ControlCatalog.where("name LIKE ?", pattern).exists? }
     checks = {
-      "NIST SP 800-53 Rev 5 catalog" => -> { ControlCatalog.exists?(name: "NIST SP 800-53 Revision 5") || ControlCatalog.where("name LIKE ?", "%Rev 5%").exists? },
-      "NIST SP 800-53 Rev 4 catalog" => -> { ControlCatalog.where("name LIKE ?", "%Rev%4%").exists? || ControlCatalog.where("name LIKE ?", "%Revision 4%").exists? },
+      "NIST SP 800-53 Rev 5 catalog" => -> { ControlCatalog.exists?(name: "NIST SP 800-53 Revision 5") || catalog_named.("%Rev 5%") },
+      "NIST SP 800-53 Rev 4 catalog" => -> { catalog_named.("%Rev%4%") || catalog_named.("%Revision 4%") },
       "Converter: DISA CCI"          => -> { Converter.exists?(converter_type: "cci_to_nist") },
       "Converter: CIS Controls"      => -> { Converter.exists?(converter_type: "cis_to_nist") },
       "Converter: SCAP/OVAL"         => -> { Converter.exists?(converter_type: "scap_oval_to_nist") },

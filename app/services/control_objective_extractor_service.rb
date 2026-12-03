@@ -27,26 +27,13 @@ class ControlObjectiveExtractorService
 
     target = control_id.to_s.downcase
     catalog = catalog_json.is_a?(Hash) ? (catalog_json["catalog"] || catalog_json) : {}
-    control_node = find_control(catalog["groups"] || [], catalog["controls"] || [], target)
+    control_node = OscalCatalogControlFinder.find(catalog["groups"] || [], catalog["controls"] || [], target)
     return [] unless control_node
 
     objectives = []
     walk_parts(control_node["parts"] || [], objectives, parent_objective_id: nil)
     objectives.each_with_index { |o, i| o[:row_order] = i }
     objectives
-  end
-
-  def self.find_control(groups, controls, target)
-    controls.each do |ctrl|
-      return ctrl if ctrl["id"].to_s.downcase == target
-      nested = find_control([], ctrl["controls"] || [], target)
-      return nested if nested
-    end
-    groups.each do |group|
-      hit = find_control(group["groups"] || [], group["controls"] || [], target)
-      return hit if hit
-    end
-    nil
   end
 
   # Walks part subtrees collecting assessment-objective leaves. Always

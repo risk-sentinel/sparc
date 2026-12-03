@@ -468,7 +468,6 @@ end
 
 def disposition_to_override(finding)
   disp      = finding["disposition"]
-  severity  = severity_normalize(finding["severity"])
   rationale = finding["rationale"]
   reviewer  = finding["reviewed_by"]
   discovery = parse_date(finding["discovery_date"])

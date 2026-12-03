@@ -1,7 +1,7 @@
 # Orchestrates federation of authoritative back-matter resources between
 # SPARC instances. Three operations:
 #
-#   1. build_export_bundle(peer:, since:, scope:)
+#   1. build_export_bundle(peer:, since:)
 #        Returns a signed envelope containing the instance's authoritative
 #        resources for transmission to `peer`.
 #
@@ -33,8 +33,9 @@ class AuthoritativeSourceFederationService
   end
 
   # ── Export ──────────────────────────────────────────────────────────
-  def self.build_export_bundle(peer:, since: nil, scope: :authoritative)
-    resources = export_scope(scope: scope, since: since)
+  # Only authoritative resources federate (#1401: the unused scope: argument is gone).
+  def self.build_export_bundle(peer:, since: nil)
+    resources = export_scope(since: since)
     bundle_uuid = SecureRandom.uuid
 
     payload = {
@@ -77,10 +78,10 @@ class AuthoritativeSourceFederationService
 
     BackMatterResource.transaction do
       resources.each do |entry|
-        result = upsert_federated_resource(entry, peer: peer, actor: actor,
-                                                  bundle_uuid: bundle_uuid,
-                                                  instance: instance,
-                                                  batch_uuid: batch_uuid)
+        result = upsert_federated_resource(entry, actor: actor,
+                                           bundle_uuid: bundle_uuid,
+                                           instance: instance,
+                                           batch_uuid: batch_uuid)
         case result[:status]
         when :created  then imported << result[:resource]
         when :skipped  then skipped  << result[:reason]
@@ -123,7 +124,7 @@ class AuthoritativeSourceFederationService
 
   # ── Helpers ─────────────────────────────────────────────────────────
 
-  def self.export_scope(scope:, since:)
+  def self.export_scope(since:)
     relation = BackMatterResource.active.authoritative
     relation = relation.where("updated_at > ?", since) if since
     relation
@@ -144,7 +145,7 @@ class AuthoritativeSourceFederationService
     }
   end
 
-  def self.upsert_federated_resource(entry, peer:, actor:, bundle_uuid:, instance:, batch_uuid:)
+  def self.upsert_federated_resource(entry, actor:, bundle_uuid:, instance:, batch_uuid:)
     original = entry["uuid"].to_s
     return { status: :error, reason: "missing uuid" } if original.empty?
 

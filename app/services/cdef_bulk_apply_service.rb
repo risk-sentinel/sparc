@@ -118,7 +118,6 @@ class CdefBulkApplyService
       rows.each do |row|
         target_id    = row["target_id"]
         source_id    = row["source_id"]
-        relationship = row["relationship"]
         status       = row["status"]
 
         next if already_on_cdef.include?(target_id)
