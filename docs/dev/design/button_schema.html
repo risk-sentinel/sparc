@@ -22,8 +22,6 @@ section{background:var(--panel);border:1px solid var(--edge);border-radius:12px;
 @media (max-width:860px){.pair{grid-template-columns:1fr}}
 .mode{border:1px solid var(--edge);border-radius:10px;overflow:hidden}
 .mode-h{font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;padding:8px 14px;border-bottom:1px solid var(--edge);color:var(--ink-faint)}
-.stage{padding:20px 16px}
-tbl{display:block}
 table{width:100%;border-collapse:collapse;font-size:13.5px}
 th{text-align:left;font-weight:500;color:var(--ink-faint);font-size:11px;letter-spacing:.07em;text-transform:uppercase;padding:0 10px 8px;border-bottom:1px solid var(--edge-soft)}
 td{padding:9px 10px;border-bottom:1px solid var(--edge-soft);vertical-align:middle}
@@ -33,7 +31,6 @@ td.n{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums;col
 .grp{display:flex;flex-direction:column;gap:9px;margin-bottom:18px}
 .grp:last-child{margin-bottom:0}
 .grp-l{font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-faint)}
-.card-demo{border-radius:10px;padding:15px}
 .card-demo h4{margin:0 0 3px;font-size:15px}
 .card-demo p{margin:0 0 13px;font-size:13px;opacity:.75}
 
@@ -44,10 +41,10 @@ td.n{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums;col
    A role is a pairing of the two. Adding a role costs no new colour. */
 .stage{--i-neutral:#3f4749;--i-primary:#1f6fa5;--i-positive:#19743f;--i-info:#0c6e80;--i-caution:#8a6300;--i-danger:#c0392b;--i-accent:#8e44ad;
   --surface:#ffffff;--surface-2:#f5f5f5;--txt:#1b2430;--on-solid:#fff;--bd-soft:#dbe1ea;
-  background:var(--surface-2);color:var(--txt)}
+  background:var(--surface-2);color:var(--txt);padding:20px 16px}
 .stage[data-mode="dark"]{--i-neutral:#b0bec5;--i-primary:#5dade2;--i-positive:#2ecc71;--i-info:#5bc8da;--i-caution:#f6e05e;--i-danger:#f48a87;--i-accent:#c683df;
   --surface:#252d3a;--surface-2:#1e2632;--txt:#e7edf5;--on-solid:#fff;--bd-soft:#2a3441}
-.card-demo{background:var(--surface);color:var(--txt);border:1px solid var(--bd-soft)}
+.card-demo{border-radius:10px;padding:15px;background:var(--surface);color:var(--txt);border:1px solid var(--bd-soft)}
 
 .b{--c:var(--i-neutral);display:inline-flex;align-items:center;justify-content:center;gap:.4rem;
   min-height:2.25rem;padding:.4rem .9rem;border-radius:.375rem;border:1px solid transparent;
@@ -149,8 +146,11 @@ const ROLES=[
  ["Wizard","accent","outline",2,"Create from Wizard, ATO wizard"],
  ["Destroy / Reject","danger","outline",40,"Delete ×20, Remove ×8, Deactivate ×3, Reject ×3, Deny"]];
 const out=document.getElementById("out");
-const esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;");
-function stage(mode,inner,fill,quiet){return `<div class="mode"><div class="mode-h">${mode} mode</div><div class="stage" data-mode="${mode}"${fill?` data-fill="${fill}"`:""}${quiet?` data-quiet="${quiet}"`:""}>${inner}</div></div>`;}
+const esc=s=>s.replaceAll("&","&amp;").replaceAll("<","&lt;");
+function stage(mode,inner,fill,quiet){
+  const fillAttr=fill?' data-fill="'+fill+'"':"";
+  const quietAttr=quiet?' data-quiet="'+quiet+'"':"";
+  return `<div class="mode"><div class="mode-h">${mode} mode</div><div class="stage" data-mode="${mode}"${fillAttr}${quietAttr}>${inner}</div></div>`;}
 function btn(role){const [n,i,e]=role;return `<a href="#" class="b i-${i} ${e}">${esc(n.split(" / ")[0])}</a>`;}
 
 /* 0 — the fill question */
@@ -164,10 +164,12 @@ const OPTS=[
  ["weight","Solid light, 2px outline dark","Same, except a solid role keeps a 2px border in dark. Costs nothing and is the only thing separating Update from Edit, or Import from Export, once the fill is gone — see the note below.","if needed"],
  ["both","Fill in both themes","Solid survives into dark with a BLACK label (white measures ~2:1 and fails; black is 8.5–10.7:1). Most emphatic, least restful on a dark screen.","alt"]];
 let s0="";
+const TAG_COLOR={recommended:"var(--ok)",rejected:"#b6580a"};
 for(const [fill,title,desc,tag] of OPTS){
+  const tagColor=TAG_COLOR[tag]||"var(--ink-faint)";
   s0+=`<div style="margin-bottom:20px"><div class="row" style="gap:10px;margin-bottom:8px">
     <strong style="font-size:15px">${title}</strong>
-    <span class="mono" style="font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;padding:2px 8px;border-radius:999px;border:1px solid ${tag==="recommended"?"var(--ok)":tag==="rejected"?"#b6580a":"var(--ink-faint)"};color:${tag==="recommended"?"var(--ok)":tag==="rejected"?"#b6580a":"var(--ink-faint)"}">${tag}</span></div>
+    <span class="mono" style="font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;padding:2px 8px;border-radius:999px;border:1px solid ${tagColor};color:${tagColor}">${tag}</span></div>
     <p class="note" style="margin:0 0 10px">${desc}</p>
     <div class="pair">${stage("light",solidRow(),fill)}${stage("dark",solidRow(),fill)}</div></div>`;
 }
