@@ -69,7 +69,11 @@ module SeedRunner
     "demo_published_profile" => "1.1.0",
     "demo_catalog_guidance" => "1.0.0",
     "demo_evidence"        => "1.2.0",  # #947 evidence completeness: control links, artefacts, verified attesters
-    "demo_sample_artifacts" => "1.2.0",  # #832 POA&M risks carry a deadline
+    # 1.2.0 — #832: POA&M risks carry a deadline.
+    # 1.3.0 — #1370: the ACME SAP gets its 800-53A assessment objectives, so an
+    # instance seeded before it picks them up. The section body has no guard of
+    # its own (it upserts), so the bump reaches existing databases.
+    "demo_sample_artifacts" => "1.3.0",
     # #1354 — samples/fedramp-package-demo/ as the demo boundary's received
     # documents. A new section, so an existing demo install runs it once.
     "demo_fedramp_package_samples" => "1.1.0",

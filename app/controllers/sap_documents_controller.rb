@@ -23,7 +23,7 @@ class SapDocumentsController < ApplicationController
   include BoundaryAttachable
 
   before_action :set_sap_document, only: %i[set_baseline
-    show edit update destroy download_json download_oscal
+    show update destroy download_json download_oscal
     download_oscal_validated download_oscal_unvalidated
     download_yaml download_xml validate_oscal_export status
     update_metadata publish publish_check associate_source update_objective
@@ -31,7 +31,7 @@ class SapDocumentsController < ApplicationController
   ]
   before_action :ensure_editable!, only: [ :update, :update_metadata, :publish, :update_objective ]
   # #738: boundary-scoped access (AC-3)
-  before_action :authorize_document_read!, only: [ :show, :edit, :download_json, :download_oscal, :download_oscal_validated, :download_oscal_unvalidated, :download_yaml, :download_xml, :status, :publish_check ]
+  before_action :authorize_document_read!, only: [ :show, :download_json, :download_oscal, :download_oscal_validated, :download_oscal_unvalidated, :download_yaml, :download_xml, :status, :publish_check ]
   before_action :authorize_document_write!, only: [ :create, :set_baseline, :update, :destroy, :update_metadata, :associate_source, :update_objective, :publish, :attach_boundary ]
 
   METHOD_ORDER = %w[examine interview test].freeze
@@ -135,10 +135,6 @@ class SapDocumentsController < ApplicationController
     else
       create_from_wizard
     end
-  end
-
-  def edit
-    @control = @sap_document.sap_controls.find(params[:control_id]) if params[:control_id]
   end
 
   def update

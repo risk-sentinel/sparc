@@ -100,7 +100,15 @@ if %w[traditional full].include?(mode)
     end
   end
 
-  puts "  Created SAP '#{sap.name}' with #{sap.sap_controls.count} controls"
+  # #1370 — the plan's 800-53A assessment objectives, through the same path a
+  # SAP generated in the app takes (SapGeneratorService). The seed used to stop
+  # at the free-text field above, so a freshly seeded instance had a SAP with
+  # no objective rows and the objective-planning screen had nothing to show.
+  # Idempotent: controls that already have objectives are skipped.
+  objectives = ControlObjectiveExtractorService.backfill_generated!(sap)
+
+  puts "  Created SAP '#{sap.name}' with #{sap.sap_controls.count} controls " \
+       "(#{objectives} assessment objectives added)"
 
   # ── POA&M Document ────────────────────────────────────────────────
   poam = PoamDocument.find_or_create_by!(name: "ACME Cloud Platform — Plan of Action & Milestones") do |d|

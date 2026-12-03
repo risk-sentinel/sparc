@@ -18,7 +18,7 @@ class SspDocumentsController < ApplicationController
   include BoundaryAttachable
 
   before_action :set_ssp_document, only: [ :set_baseline,
-    :show, :edit, :update, :destroy,
+    :show, :update, :destroy,
     :download_json, :download_oscal, :download_oscal_validated, :download_oscal_unvalidated,
     :download_yaml, :download_xml, :validate_oscal_export,
     :status, :update_metadata, :enrich, :update_enrich,
@@ -31,7 +31,7 @@ class SspDocumentsController < ApplicationController
   ]
   before_action :ensure_editable!, only: [ :update, :update_metadata, :publish, :create_control_resource, :link_control_resource, :unlink_control_resource, :update_statement, :refresh_inherited_statements, :reset_inherited_statement, :mark_statement_reviewed, :import_boundary_users, :declare_role, :import_cdef_components, :import_back_matter ]
   # #738: boundary-scoped access (AC-3)
-  before_action :authorize_document_read!, only: [ :show, :download_json, :download_oscal, :download_oscal_validated, :download_oscal_unvalidated, :download_yaml, :download_xml, :validate_oscal_export, :status, :edit, :enrich, :attach_profile, :publish_check ]
+  before_action :authorize_document_read!, only: [ :show, :download_json, :download_oscal, :download_oscal_validated, :download_oscal_unvalidated, :download_yaml, :download_xml, :validate_oscal_export, :status, :enrich, :attach_profile, :publish_check ]
   before_action :authorize_document_write!, only: [ :create, :set_baseline, :create_from_wizard, :create_from_profile, :update, :update_metadata, :update_enrich, :publish, :destroy, :create_control_resource, :link_control_resource, :unlink_control_resource, :update_statement, :refresh_inherited_statements, :reset_inherited_statement, :mark_statement_reviewed, :populate_from_profile, :import_boundary_users, :declare_role, :import_cdef_components, :import_back_matter, :attach_boundary, :change_baseline, :apply_baseline_change ]
 
   def index
@@ -193,18 +193,8 @@ class SspDocumentsController < ApplicationController
     @ssp_document = SspDocument.new
   end
 
-  def editor
-    # Renders the integrated editor view
-  end
-
   def create
     handle_multi_file_upload(:ssp, param_key: :ssp_document)
-  end
-
-  def edit
-    @control = @ssp_document.ssp_controls
-                             .includes(:ssp_control_fields)
-                             .find(params[:control_id]) if params[:control_id]
   end
 
   def update
@@ -230,7 +220,9 @@ class SspDocumentsController < ApplicationController
       redirect_to @ssp_document
     rescue StandardError => e
       flash[:error] = "Error updating: #{e.message}"
-      redirect_to edit_ssp_document_path(@ssp_document)
+      # #1332 — back to the SSP, where it is edited. This went to an `edit`
+      # page that never had a template, so a failed save ended on an error.
+      redirect_to @ssp_document
     end
   end
 
