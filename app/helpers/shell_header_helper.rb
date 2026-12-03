@@ -39,7 +39,7 @@ module ShellHeaderHelper
 
   def shell_library_items
     reference = controls_publicly_accessible?
-    member = !SparcConfig.any_auth_enabled? || signed_in?
+    member = signed_in? # #1327
     [
       (MenuItem.new(key: :control_catalogs, label: "Control Catalogs", path: control_catalogs_path, icon: "library") if reference),
       (MenuItem.new(key: :profile_documents, label: "Baselines", path: profile_documents_path, icon: "list-checks") if reference),

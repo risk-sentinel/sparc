@@ -125,10 +125,15 @@ RSpec.describe "Login page offers (#1082)", type: :request do
       )
     end
 
-    it "keeps the original not-configured message" do
+    # #1327 — plain words for the visitor; no form, no configuration detail.
+    it "says sign-in is not set up, offers no form and names no setting" do
       get login_path
 
-      expect(response.body).to include("Authentication Not Configured")
+      expect(response.body).to include("Sign-in is not set up on this instance. Contact your administrator.")
+      page = Nokogiri::HTML(response.body)
+      expect(page.css("main form, .card form").map { |f| f["action"] }).not_to include(login_path)
+      expect(page.css("input[type=password]")).to be_empty
+      expect(response.body).not_to include("SPARC_ENABLE_")
     end
   end
 end

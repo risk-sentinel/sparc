@@ -132,7 +132,7 @@ The login page uses a tabbed interface that adapts based on enabled authenticati
 - **Security key button** (if `SparcConfig.fido2_enabled?`): "Sign in with a security key" — triggers a WebAuthn assertion (key + PIN) via the `webauthn` Stimulus controller; POST to `/session/webauthn` (options at `/session/webauthn/options`). Passwordless. (#779)
 - **CAC / PIV button** (if `SparcConfig.enable_piv?`): "Sign in with your CAC / smart card" — `GET /auth/piv`, mapping the gateway-forwarded validated client certificate to a user. (#779)
 - **OSCAL Overview section**: Rendered via the `sessions/_oscal_overview` partial below the login form.
-- **No Auth State**: If no authentication methods are configured, displays a message directing to `ENVIRONMENT_VARIABLES.md`.
+- **No Sign-In Method**: If no sign-in method is configured, shows "Sign-in is not set up on this instance. Contact your administrator." with no form. SPARC fails closed in that state: every other page redirects here (#1327).
 
 #### Security Keys (FIDO2 management)
 
@@ -189,7 +189,7 @@ Current password and new password fields. Also used for forced password reset on
 |---|---|
 | **Route** | `GET /` |
 | **Controller** | `HomeController#index` |
-| **Auth** | Varies (public when auth disabled) |
+| **Auth** | Required |
 | **Reached from** | The **Overview** tab, or the organization name in the header |
 
 The home page is the organization's Overview (1.18.0-rf). From top to bottom:

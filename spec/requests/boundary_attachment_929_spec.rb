@@ -206,8 +206,10 @@ RSpec.describe "Attaching a document to an authorization boundary (#929)", type:
       expect(response).to redirect_to(root_path)
     end
 
-    it "reports a vanished boundary on an instance with no auth configured" do
-      allow(SparcConfig).to receive(:any_auth_enabled?).and_return(false)
+    # #1327 — this ran with no auth configured to get past the guard; that mode
+    # no longer passes anything. An administrator reaches the same message.
+    it "reports a vanished boundary to an administrator" do
+      sign_in_as(create(:user, :admin))
       document = create_legacy_orphan(:ssp_document)
       missing_id = AuthorizationBoundary.maximum(:id).to_i + 1000
 

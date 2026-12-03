@@ -16,8 +16,8 @@
 # (owner, 2026-10-22: one rule, boundary-scoped).
 #
 # The including controller supplies `access_boundary`, the loaded boundary.
-# `authorize_permission!` carries the administrator bypass, honours
-# SparcConfig.any_auth_enabled? and audits each refusal.
+# `authorize_permission!` carries the administrator bypass, refuses an
+# unidentified caller in every configuration (#1327) and audits each refusal.
 #
 # NIST 800-53: AC-3 (access enforcement), AC-6 (least privilege).
 module AuthorizationBoundaryAccess

@@ -106,21 +106,26 @@ RSpec.describe "CdefDocuments view parity", type: :request do
     end
   end
 
-  # The other posture, asserted rather than assumed (#885). With authentication
-  # disabled SPARC is a single-user local tool and the visitor IS the admin, so
-  # bulk delete is offered — and must be offered in BOTH views, or the default
-  # view silently loses it exactly as it did before.
-  context "with authentication disabled" do
-    before do
-      allow(SparcConfig).to receive(:any_auth_enabled?).and_return(false)
-      allow_any_instance_of(ApplicationController).to receive(:current_user).and_return(nil)
-      allow_any_instance_of(ApplicationController).to receive(:signed_in?).and_return(false)
+  # The other posture, asserted rather than assumed (#885). It used to be "with
+  # authentication disabled the visitor IS the admin, so bulk delete is
+  # offered". #1327: no sign-in method configured is not a mode that grants
+  # anything. The list is a library read, so it follows SPARC_PUBLIC_CATALOGS,
+  # and the bulk-delete control is never offered to an unidentified visitor.
+  context "with no sign-in method configured" do
+    include_context "no sign-in method configured"
+
+    it "does not serve the list to an unidentified visitor" do
+      %w[card list].each do |view|
+        get cdef_documents_path(view: view)
+        expect(response).to redirect_to(login_path), "#{view} view served without sign-in"
+      end
     end
 
-    it "offers bulk selection in both views" do
+    it "offers no bulk selection when the library is public" do
+      allow(SparcConfig).to receive(:public_catalogs?).and_return(true)
       %w[card list].each do |view|
-        expect(body_for(view)).to include('data-bulk-select-target="row"'),
-          "#{view} view lost bulk select when auth is disabled"
+        expect(body_for(view)).not_to include('data-bulk-select-target="row"'),
+          "#{view} view offered bulk select to an unidentified visitor"
       end
     end
   end

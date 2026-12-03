@@ -11,7 +11,8 @@
     The layer dropdowns, Home, About, Resources and OSCAL are not here: the
     document types are the tab bar's (shared/_shell_tabs), the shared library is
     the Library menu, and About, Resources and OSCAL are in Help. %>
-<% member = !SparcConfig.any_auth_enabled? || signed_in? %>
+<%# #1327 — signed in only: with no sign-in method configured nobody is. %>
+<% member = signed_in? %>
 <% create_items = member ? shell_create_items(shell_nav? ? shell_boundary : nil) : [] %>
 <% library_items = shell_library_items %>
 <% review_count = signed_in? ? shell_review_queue_count : nil %>

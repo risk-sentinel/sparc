@@ -125,7 +125,7 @@
 
     <%# In-page help drawer (#880). Gated on the same condition as the navbar
         "?" that opens it — no trigger, no drawer. %>
-    <% if !SparcConfig.any_auth_enabled? || signed_in? %>
+    <% if signed_in? %>
       <%= render "layouts/help_drawer" %>
     <% end %>
 

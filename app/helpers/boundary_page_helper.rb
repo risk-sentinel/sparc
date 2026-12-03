@@ -48,7 +48,7 @@ module BoundaryPageHelper
                         can_manage_leveraged_authorizations?(boundary))
     when :cdefs
       completeness_link(new_cdef_coverage_path(authorization_boundary_id: boundary.id),
-                        !SparcConfig.any_auth_enabled? || current_user&.has_permission?("cdef.read"))
+                        current_user&.has_permission?("cdef.read"))
     when :evidence
       completeness_link(new_evidence_path(authorization_boundary_id: boundary.id),
                         boundary_permission?("evidence.write", boundary))

@@ -16,7 +16,15 @@ Authorization is enforced through **three layers**, evaluated in order:
 | 2. Role-based | `has_role?(role_name, authorization_boundary_id:)` | Structural access by job function |
 | 3. Permission-based | `has_permission?(key, authorization_boundary_id:)` | Granular control over specific resources |
 
-**Backward Compatibility:** All authorization checks are no-ops when `SparcConfig.any_auth_enabled?` returns `false`. This allows existing deployments to upgrade without breaking changes until RBAC is explicitly enabled.
+**No sign-in method configured:** SPARC fails closed. Every check above applies in every configuration; none is skipped because no sign-in method is set up. With no method configured nobody can sign in, so:
+
+- every page except the public ones below sends the visitor to `/login`, which says sign-in is not set up;
+- every API request without a valid token answers `401`;
+- the library (control catalogs, baselines, component definitions, mappings, converters) is readable without signing in only when `SPARC_PUBLIC_CATALOGS=true`, as on any instance.
+
+Until v1.17.12 this configuration skipped every check and the API treated a request with no token as the first user ([#1327](https://github.com/risk-sentinel/sparc/issues/1327)).
+
+**Reachable without signing in (NIST AC-14):** `/login` and the consent banner; the sign-in flows themselves (OIDC/GitHub/GitLab callbacks, PIV, FIDO2, password reset, self-registration when enabled); the About pages; the health probes; the browser's CSP violation reports; a provider's signed document push; and, with `SPARC_PUBLIC_CATALOGS=true`, the library reads. Nothing else.
 
 ---
 

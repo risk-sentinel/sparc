@@ -203,14 +203,16 @@ RSpec.describe "Homepage counts (#1243)", type: :request do
     end
   end
 
-  describe "with auth disabled" do
-    before { allow(SparcConfig).to receive(:any_auth_enabled?).and_return(false) }
+  # #1327 — this was "with auth disabled, count everything and show the
+  # Organizations card" to an anonymous visitor. No sign-in method configured
+  # now shows nothing: the homepage sends the visitor to sign in.
+  describe "with no sign-in method configured" do
+    include_context "no sign-in method configured"
 
-    it "counts everything and shows the Organizations card" do
+    it "shows an unidentified visitor no counts at all" do
       get root_path
 
-      expect(badge(:ssp_documents).text).to eq("3")
-      expect(badge(:organizations)).to be_present
+      expect(response).to redirect_to(login_path)
     end
   end
 

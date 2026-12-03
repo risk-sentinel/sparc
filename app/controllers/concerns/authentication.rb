@@ -3,10 +3,10 @@
 # Authentication concern for ApplicationController.
 #
 # Provides session management, current_user lookup, and
-# the require_authentication gate. When no auth methods are
-# enabled (SparcConfig.any_auth_enabled? == false), the gate
-# is a no-op and all routes remain public — preserving backward
-# compatibility for deployments that haven't configured auth yet.
+# the require_authentication gate. The gate fails closed (#1327): a request
+# that is not signed in is sent to /login whatever is configured. With no
+# sign-in method configured nobody can sign in, so nothing behind the gate
+# is reachable; /login says sign-in is not set up.
 #
 # Session fixation prevention: reset_session is called before
 # storing user_id after successful authentication.
@@ -16,6 +16,9 @@
 #   AC-11 Device Lock / Session Lock (via check_session_timeout)
 #   AC-12 Session Termination (via end_session)
 #   IA-11 Re-authentication (session timeout forces re-auth)
+#   AC-3  Access Enforcement (the gate never opens for an unidentified caller, #1327)
+#   AC-14 Permitted Actions without Identification (only /login, the consent
+#         banner, health checks and, with SPARC_PUBLIC_CATALOGS=true, library reads)
 # See: docs/compliance/nist-sp800-53-rev5-mapping.md
 module Authentication
   extend ActiveSupport::Concern
@@ -93,10 +96,11 @@ module Authentication
 
   # ── Authentication Gate ───────────────────────────────────────────────
 
-  # Call as before_action to require authentication.
-  # No-op when all auth methods are disabled (backward compatible).
+  # Call as before_action to require authentication. Fails closed (#1327):
+  # there is no configuration under which an unidentified caller passes.
+  #
+  # NIST 800-53: AC-3 Access Enforcement, IA-2 Identification and Authentication.
   def require_authentication
-    return unless SparcConfig.any_auth_enabled?
     return if signed_in?
 
     session[:return_to] = request.fullpath if request.get? || request.head?
@@ -106,15 +110,16 @@ module Authentication
   # ── Public Controls Gate (#726) ───────────────────────────────────────
 
   # Whether the Controls layer (catalogs, baselines, mappings) is visible /
-  # readable for the current request. True when auth is disabled, when a
-  # deployment opts into public sharing (SPARC_PUBLIC_CATALOGS=true), or when
-  # the user is signed in. Both the header nav (visibility) and the
+  # readable for the current request. True when a deployment opts into public
+  # sharing (SPARC_PUBLIC_CATALOGS=true) or when the user is signed in; never
+  # because no sign-in method is configured (#1327). Both the header nav (visibility) and the
   # catalog/baseline/mapping read controllers (access) key off this, so the
   # nav never advertises a page the request cannot reach.
   #
-  # NIST 800-53: AC-3 Access Enforcement.
+  # NIST 800-53: AC-3 Access Enforcement, AC-14 Permitted Actions without
+  # Identification or Authentication.
   def controls_publicly_accessible?
-    !SparcConfig.any_auth_enabled? || SparcConfig.public_catalogs? || signed_in?
+    SparcConfig.public_catalogs? || signed_in?
   end
 
   # before_action for the public read actions of the Controls controllers.
