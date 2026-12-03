@@ -289,7 +289,15 @@ COPY Gemfile Gemfile.lock ./
 # loudly rather than quietly resolving something new and shipping it.
 # Verified safe before adding: `BUNDLE_FROZEN=true bundle check` exits 0 against
 # the committed lock, and Gemfile.lock is clean in git.
-RUN gem install bundler --no-document \
+#
+# #1382 — install exactly the Bundler that wrote Gemfile.lock (its BUNDLED WITH
+# line). Bundler 2.6+ checks every gem against the lockfile's CHECKSUMS section
+# and refuses one whose SHA-256 differs; an unpinned `gem install bundler` could
+# one day resolve to a version that behaves differently. Read from the lockfile
+# so the pin and the lock can never disagree.
+RUN BUNDLER_VERSION="$(awk '/^BUNDLED WITH/ { getline; print $1 }' Gemfile.lock)" \
+    && [ -n "${BUNDLER_VERSION}" ] \
+    && gem install bundler -v "${BUNDLER_VERSION}" --no-document \
     && bundle config set --local frozen true \
     && bundle install \
     && rm -rf ~/.bundle "${BUNDLE_PATH}"/ruby/*/cache "${BUNDLE_PATH}"/ruby/*/bundler/gems/*/.git \
