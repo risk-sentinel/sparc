@@ -34,7 +34,7 @@ import httpx
 import pytest
 
 from conftest import BASE_URL
-from helpers import smoke_tls_verify
+from helpers import accept_consent_banner, smoke_tls_verify
 
 NOT_SET_UP = "Sign-in is not set up on this instance."
 
@@ -102,6 +102,9 @@ def test_login_claims_unset_only_when_it_is(anon, no_sign_in):
 class TestNoSignInMethod:
     def test_login_says_so_and_offers_nothing(self, page, base_url):
         page.goto(f"{base_url}/login")
+        # The consent banner (#190) still gates the login card, as on any
+        # instance; the visitor accepts it and then reads the message.
+        accept_consent_banner(page)
         assert page.get_by_test_id("sign-in-not-set-up").is_visible()
         assert page.locator("input[type=password]").count() == 0
         assert "SPARC_ENABLE_" not in page.content()
