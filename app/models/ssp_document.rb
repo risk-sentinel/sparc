@@ -93,6 +93,18 @@ class SspDocument < ApplicationRecord
   end
   requires_content("At least one control") { ssp_controls.exists? }
 
+  # #1421 — the FIPS-199 level the SSP's own C/I/A objectives imply: the high
+  # water mark, so one HIGH objective makes the system HIGH. Used by the OSCAL
+  # export when no level is recorded; a recorded level is never overridden.
+  # Reads only this SSP (owner rule, 2026-12-02: the SSP's export reads itself).
+  # NIST 800-53: RA-2 (security categorization), PL-2 (the SSP states it).
+  def derived_security_sensitivity_level
+    order = SspInformationType::IMPACT_LEVELS
+    [ security_objective_confidentiality, security_objective_integrity, security_objective_availability ]
+      .select { |level| order.include?(level) }
+      .max_by { |level| order.index(level) }
+  end
+
   # #1116 — kept in step with OscalSspExportService's `default_roles`, which
   # builds from the same constant. If these diverged, the picker would offer a
   # role the export never declares, and the reference would dangle.

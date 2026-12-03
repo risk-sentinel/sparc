@@ -224,7 +224,10 @@ class OscalSspExportService
     sc["system-name-short"] = @document.system_name_short if @document.system_name_short.present?
     sc["description"] = @document.description.presence ||
                         "System Security Plan exported from SPARC for #{@document.name}"
-    sc["security-sensitivity-level"] = @document.security_sensitivity_level if @document.security_sensitivity_level.present?
+    # #1421 — derived from the objectives when nothing is recorded. It used to
+    # be omitted, and a consumer then treated a Moderate system as Low.
+    sensitivity = @document.security_sensitivity_level.presence || @document.derived_security_sensitivity_level
+    sc["security-sensitivity-level"] = sensitivity if sensitivity.present?
     sc["system-information"] = build_system_information
     sc["security-impact-level"] = build_security_impact_level if has_security_impact?
     sc["status"] = build_system_status
