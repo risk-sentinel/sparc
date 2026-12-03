@@ -919,21 +919,21 @@ class SspDocumentsController < ApplicationController
     seen_ids = []
 
     incoming.each do |it_params|
+      # #1412 — availability and the adjusted values (with their reasons) were
+      # never on the form, so C/I/A could not be set from Enrich.
       it_params = it_params.permit(:id, :title, :description,
-                                   :confidentiality_impact_base, :integrity_impact_base,
-                                   :availability_impact_base)
+                                   *SspInformationType::IMPACT_FIELDS)
       if it_params[:id].present? && existing_ids.include?(it_params[:id].to_i)
         record = @ssp_document.ssp_information_types.find(it_params[:id])
         record.update!(it_params.except(:id))
         seen_ids << record.id
       else
         record = @ssp_document.ssp_information_types.create!(
-          uuid: SecureRandom.uuid,
-          title: it_params[:title] || "Information Type",
-          description: it_params[:description] || "No description provided.",
-          confidentiality_impact_base: it_params[:confidentiality_impact_base],
-          integrity_impact_base: it_params[:integrity_impact_base],
-          availability_impact_base: it_params[:availability_impact_base]
+          it_params.slice(*SspInformationType::IMPACT_FIELDS).merge(
+            uuid: SecureRandom.uuid,
+            title: it_params[:title].presence || "Information Type",
+            description: it_params[:description].presence || "No description provided."
+          )
         )
         seen_ids << record.id
       end

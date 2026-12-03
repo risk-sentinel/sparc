@@ -58,20 +58,29 @@ RSpec.describe RepairColumnsArchivedByTheSquash do
                                "index_cdef_controls_on_document_and_source")
     end
 
-    # The defect that actually took production down: the boundary show page.
+    # The defect that actually took production down: the boundary show page,
+    # whose categorization read the archived columns. #1412 moved the
+    # information-type read onto the SSP, so the probe now names the archived
+    # columns directly: the query the page needs must fail before the repair
+    # and answer after it.
     it "makes the failing query answerable again" do
       boundary = create(:authorization_boundary)
       strip_the_archived_columns!
+      probe = lambda do
+        AuthorizationBoundary.where(id: boundary.id).pluck(:security_objective_confidentiality)
+        SspInformationType.where(authorization_boundary_id: boundary.id).count
+      end
       # A savepoint, because the failing query ABORTS the transaction and every
       # statement after it — including this migration's DDL — would then fail
       # with PG::InFailedSqlTransaction. Same distinction #968 turned on.
       expect {
-        ActiveRecord::Base.transaction(requires_new: true) { boundary.reload.security_objective(:confidentiality) }
+        ActiveRecord::Base.transaction(requires_new: true) { probe.call }
       }.to raise_error(ActiveRecord::StatementInvalid)
 
       migration.up
       [ AuthorizationBoundary, SspInformationType, CdefControl ].each(&:reset_column_information)
 
+      expect { probe.call }.not_to raise_error
       expect { boundary.reload.security_objective(:confidentiality) }.not_to raise_error
     end
   end
