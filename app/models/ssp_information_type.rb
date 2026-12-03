@@ -9,6 +9,12 @@ class SspInformationType < ApplicationRecord
   # through export without translation.
   IMPACT_LEVELS = %w[fips-199-low fips-199-moderate fips-199-high].freeze
 
+  # #1412 — the per-objective fields a person edits: SP 800-60's provisional
+  # value, the owner's adjusted value, and the reason for the adjustment.
+  IMPACT_FIELDS = %w[confidentiality integrity availability].flat_map { |o|
+    %I[#{o}_impact_base #{o}_impact_selected #{o}_impact_adjustment]
+  }.freeze
+
   # `fips-199-moderate` is a STORAGE value. Users read "Moderate".
   #
   # The derivation was copy-pasted as `.split("-").last.capitalize` in three

@@ -28,8 +28,10 @@ class SspEnrichForm
     data_flow_description
   ].freeze
 
-  INFO_TYPE_FIELDS = %i[title description confidentiality_impact_base integrity_impact_base
-                        availability_impact_base].freeze
+  # #1412 — every impact field: base, selected and the adjustment reason for C,
+  # I and A. Only the three base values were permitted, so availability's
+  # selected value and the adjusted values could not be set from Enrich.
+  INFO_TYPE_FIELDS = (%i[title description] + SspInformationType::IMPACT_FIELDS).freeze
   # #998 — the validation pair. The model refuses these on a component that is
   # not a validation, rather than storing them somewhere no exporter looks.
   COMPONENT_FIELDS = %i[component_type title description status_state validation_type

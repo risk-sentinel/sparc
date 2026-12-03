@@ -48,8 +48,21 @@ class AuthorizationBoundary < ApplicationRecord
   end
 
   # #940 S3 — the information types that DETERMINE this boundary's FIPS-199
-  # categorization. Inputs to the categorization, so they belong with it.
-  has_many :information_types, class_name: "SspInformationType", dependent: :nullify
+  # categorization. #1412: there is ONE copy of them, on the boundary's current
+  # SSP (where OSCAL puts them). The boundary used to read a second link
+  # (`ssp_information_types.authorization_boundary_id`) that no creation path
+  # set, so every type added after the 2026-09-18 backfill was invisible here.
+  def information_types
+    current_ssp_document&.ssp_information_types || SspInformationType.none
+  end
+
+  # The SSP this boundary's screens describe (BoundarySspSync.current_ssp).
+  def current_ssp_document
+    BoundarySspSync.current_ssp(self)
+  end
+
+  # #1412 — mirror the facts this boundary shares with its SSPs.
+  after_save { BoundarySspSync.from_boundary(self) }
 
   has_one  :ssp_document, dependent: :nullify
   has_one  :sap_document, dependent: :nullify

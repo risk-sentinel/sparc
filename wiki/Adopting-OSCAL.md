@@ -75,17 +75,23 @@ say what is inherited, what is shared, and what you operate.
 
 | You need | Where it lands |
 |---|---|
-| FIPS-199 categorization (confidentiality / integrity / availability) | `SspDocument#security_sensitivity_level` |
-| SP 800-60 information types | **Not modelled structurally today** — record in document metadata |
-| The baseline that follows from it | Profile bound to the boundary (`AuthorizationBoundary#profile_document`) |
+| SP 800-60 information types, each with a provisional and (optionally) an adjusted confidentiality / integrity / availability impact | The SSP's **Information types** (SSP → Enrich) |
+| FIPS-199 objectives (confidentiality / integrity / availability) | Recorded on the SSP (Enrich) **or** the boundary; the two stay the same |
+| The system's categorization | **Derived**: the high water mark of the information types' impacts, shown on the boundary's readiness section |
+| The baseline that follows from it | Set on the SSP or the boundary; the two stay the same |
 
 The categorization drives the baseline, and the baseline drives every control
 you will have to answer for. Getting it wrong is expensive in both directions —
 too high and you evidence controls that do not apply, too low and the package
 fails review.
 
-> Categorization lives on the **SSP**, not on the boundary, so it is recorded
-> when the SSP is created rather than at intake.
+> **The boundary and its SSP share these facts.** The C/I/A objectives, the
+> baseline, the short name, the date authorized and the authorization boundary
+> description are kept the same on both: a change on the SSP shows on the
+> boundary, and a change on the boundary shows on the SSP. A **published** SSP
+> keeps the values it was published with. An imported SSP fills only what the
+> boundary has not recorded; where the two disagree, the boundary's
+> **Metadata sync status** lists the field, and the readiness row says so.
 
 ---
 

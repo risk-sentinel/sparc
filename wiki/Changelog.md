@@ -4,6 +4,21 @@ All notable changes to SPARC are documented here. Versions follow semantic versi
 
 ---
 
+## v1.17.12 -- Bugs and security (unreleased)
+
+v1 receives fixes through 2027-02-01; see [Upgrading](Upgrading). Every fix here is also carried to v2.0.1.
+
+- **A boundary and its SSP keep shared facts in step** ([#1412](https://github.com/risk-sentinel/sparc/issues/1412)). The security objectives (C, I, A), authorization boundary description, baseline, short name and date authorized are now kept in step between a boundary and its SSP. An edit on either side updates the other. A published SSP is frozen and keeps the values it was published with. Importing an SSP, creating one, or moving one to another boundary fills only blanks. A disagreement is reported on the boundary page and in the adoption guide, never silently resolved.
+  - The adoption guide and readiness checks read the boundary's current SSP, so a correction shows up as soon as it is saved.
+  - Information types can be edited on the SSP's Enrich page: the provisional and adjusted C, I and A impact for each type, and the reason for an adjustment. The boundary shows the information types of its current SSP.
+  - Existing installs: a deferred data migration fills each side's blanks from the other and leaves disagreements on both sides for a person to settle.
+- **Security** ([#1413](https://github.com/risk-sentinel/sparc/pull/1413)):
+  - The UBI 10 base image moves to release 1796161733, which carries Red Hat's sqlite-libs fix. Four sqlite-libs HIGHs are retired.
+  - websocket-driver 0.9.1 fixes GHSA-7c6x-34q5-4g2j, alongside routine gem updates (puma 8.1.3, omniauth-oauth2 1.10.1, json 3.2.0, redis 6.1, addressable 2.10.0).
+  - libzstd CVE-2026-124851 has no upstream fix yet; it carries an approved risk-adjustment deviation, since nothing SPARC runs loads libzstd.
+
+---
+
 ## v2.0.0 -- A New Navigation (2026-11-24)
 
 A new way around SPARC, the first release of the **v2** line, tested by early adopters as the v1.18.0-rf prereleases. The **v1** line (v1.17.x) keeps the earlier navigation and receives fixes until v1 support ends; Docker Hub's `latest` stays on v1 until then. Not to be confused with the pre-reset v2.0.0 of March 2026 at the end of this page.

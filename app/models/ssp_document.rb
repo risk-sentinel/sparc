@@ -35,6 +35,12 @@ class SspDocument < ApplicationRecord
 
   include AttachmentSizeLimit
 
+  # #1412 — the facts this SSP shares with its boundary are mirrored both ways
+  # (BoundarySspSync). An import sets `boundary_sync_mode = :fill_blank` so it
+  # fills the boundary's blanks without overwriting what someone recorded.
+  attr_accessor :boundary_sync_mode
+  after_save { BoundarySspSync.from_ssp(self) }
+
   has_many :ssp_controls, dependent: :destroy
   has_one_attached :file
   limit_attachment_size :file, max: -> { SparcConfig.max_upload_bytes }

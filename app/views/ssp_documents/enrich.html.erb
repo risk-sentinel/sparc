@@ -235,74 +235,10 @@
       </summary>
       <div class="sparc-p-1r-125r" id="info-types-container" data-ssp-enrich-target="infoTypesContainer">
         <% @info_types.each_with_index do |it, idx| %>
-          <% it_id = "ssp-info-type-#{idx}" %>
-          <div class="info-type-entry sparc-enrich-item-card-alt">
-            <% if it.persisted? %><input type="hidden" name="ssp_document[information_types][][id]" value="<%= it.id %>"><% end %>
-            <div class="row row-cols-1 row-cols-md-2 g-2">
-              <div class="form-group sparc-mb-025">
-                <label class="sparc-fs-075" for="<%= it_id %>-title">Title</label>
-                <input type="text" id="<%= it_id %>-title" name="ssp_document[information_types][][title]" value="<%= it.title %>" class="form-control sparc-fs-085<%= field_invalid_class(it, :title) %>" <%= field_invalid_attributes(it, :title, "#{it_id}-title") %>>
-                <%= field_error_feedback(it, :title, "#{it_id}-title") %>
-              </div>
-              <div class="form-group sparc-mb-025">
-                <label class="sparc-fs-075" for="<%= it_id %>-description">Description</label>
-                <input type="text" id="<%= it_id %>-description" name="ssp_document[information_types][][description]" value="<%= it.description %>" class="form-control sparc-fs-085<%= field_invalid_class(it, :description) %>" <%= field_invalid_attributes(it, :description, "#{it_id}-description") %>>
-                <%= field_error_feedback(it, :description, "#{it_id}-description") %>
-              </div>
-              <div class="form-group sparc-mb-0">
-                <div class="sparc-fs-075">Confidentiality (Base)</div>
-                <select name="ssp_document[information_types][][confidentiality_impact_base]" aria-label="Confidentiality (Base)" class="form-control sparc-fs-085">
-                  <option value="">--</option>
-                  <% %w[fips-199-low fips-199-moderate fips-199-high].each do |v| %>
-                    <option value="<%= v %>" <%= "selected" if it.confidentiality_impact_base == v %>><%= fips_impact_label(v) %></option>
-                  <% end %>
-                </select>
-              </div>
-              <div class="form-group sparc-mb-0">
-                <div class="sparc-fs-075">Integrity (Base)</div>
-                <select name="ssp_document[information_types][][integrity_impact_base]" aria-label="Integrity (Base)" class="form-control sparc-fs-085">
-                  <option value="">--</option>
-                  <% %w[fips-199-low fips-199-moderate fips-199-high].each do |v| %>
-                    <option value="<%= v %>" <%= "selected" if it.integrity_impact_base == v %>><%= fips_impact_label(v) %></option>
-                  <% end %>
-                </select>
-              </div>
-            </div>
-            <% unless it.persisted? %><%= render "ssp_documents/enrich_remove_row" %><% end %>
-          </div>
+          <%= render "information_type_fields", it: it, idx: idx %>
         <% end %>
         <template data-ssp-enrich-target="infoTypeTemplate">
-          <div class="info-type-entry sparc-enrich-item-card-alt">
-            <div class="row row-cols-1 row-cols-md-2 g-2">
-              <div class="form-group sparc-mb-025">
-                <div class="sparc-fs-075">Title</div>
-                <input type="text" name="ssp_document[information_types][][title]" aria-label="Information Type Title" class="form-control sparc-fs-085" placeholder="Information Type">
-              </div>
-              <div class="form-group sparc-mb-025">
-                <div class="sparc-fs-075">Description</div>
-                <input type="text" name="ssp_document[information_types][][description]" aria-label="Information Type Description" class="form-control sparc-fs-085" placeholder="Description">
-              </div>
-              <div class="form-group sparc-mb-0">
-                <div class="sparc-fs-075">Confidentiality (Base)</div>
-                <select name="ssp_document[information_types][][confidentiality_impact_base]" aria-label="Confidentiality (Base)" class="form-control sparc-fs-085">
-                  <option value="">--</option>
-                  <option value="fips-199-low">Low</option>
-                  <option value="fips-199-moderate">Moderate</option>
-                  <option value="fips-199-high">High</option>
-                </select>
-              </div>
-              <div class="form-group sparc-mb-0">
-                <div class="sparc-fs-075">Integrity (Base)</div>
-                <select name="ssp_document[information_types][][integrity_impact_base]" aria-label="Integrity (Base)" class="form-control sparc-fs-085">
-                  <option value="">--</option>
-                  <option value="fips-199-low">Low</option>
-                  <option value="fips-199-moderate">Moderate</option>
-                  <option value="fips-199-high">High</option>
-                </select>
-              </div>
-            </div>
-            <%= render "ssp_documents/enrich_remove_row" %>
-          </div>
+          <%= render "information_type_fields", it: SspInformationType.new %>
         </template>
         <button type="button" data-action="ssp-enrich#addInfoType" class="sparc-action sparc-action--positive sparc-action--solid sparc-enrich-item-action">
           + Add Information Type

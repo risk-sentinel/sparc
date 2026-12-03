@@ -46,6 +46,20 @@ class BoundaryMetadataSyncService
   # for every BOUNDARY_METADATA_KEY where (a) the document has a setter
   # for that field AND (b) the values differ.
   def drift_for(document)
+    drift = metadata_drift_for(document)
+    # #1412 — an SSP shares C/I/A, baseline, short name, date authorized and
+    # the boundary description with its boundary (BoundarySspSync). Those are
+    # mirrored on every save, so a difference here is an import that met a
+    # recorded value, or a published SSP the boundary has moved on from.
+    if document.is_a?(SspDocument)
+      BoundarySspSync.differences(@boundary, document).each do |d|
+        drift[d.label] = { boundary: d.boundary, document: d.ssp }
+      end
+    end
+    drift
+  end
+
+  def metadata_drift_for(document)
     AuthorizationBoundary::BOUNDARY_METADATA_KEYS.each_with_object({}) do |key, acc|
       setter = FIELD_TO_SETTER[key]
       next unless setter && document.respond_to?(setter)
