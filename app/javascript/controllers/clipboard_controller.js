@@ -69,7 +69,7 @@ export default class ClipboardController extends Controller {
       // or a copy button that silently does nothing on a plain-http instance.
       // SPARC ships behind TLS postures it does not control (#858), so the
       // fallback stays. Remove it when insecure-context deployments do.
-      ok = document.execCommand("copy")
+      ok = document.execCommand("copy") // NOSONAR(javascript:S1874) insecure-context fallback, see above
     } catch {
       ok = false
     } finally {

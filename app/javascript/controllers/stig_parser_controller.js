@@ -63,24 +63,90 @@ export default class StigParserController extends Controller {
     // Store file reference for import
     this._file = file
 
-    const reader = new FileReader()
-    reader.onload = (e) => {
-      try {
-        this.parseSTIG(e.target.result)
-      } catch (err) {
-        this.showError(err.message)
-      } finally {
-        if (this.hasLoadingTarget) this.loadingTarget.classList.add("d-none")
-      }
-    }
-    reader.onerror = () => {
+    // readFile reports its own failures (#1401).
+    void this.readFile(file)
+  }
+
+  async readFile(file) {
+    let text
+    try {
+      text = await file.text()
+    } catch {
       this.showError("Failed to read file.")
-      if (this.hasLoadingTarget) this.loadingTarget.classList.add("d-none")
+      this.hideLoading()
+      return
     }
-    reader.readAsText(file)
+    try {
+      this.parseSTIG(text)
+    } catch (err) {
+      this.showError(err.message)
+    } finally {
+      this.hideLoading()
+    }
+  }
+
+  hideLoading() {
+    if (this.hasLoadingTarget) this.loadingTarget.classList.add("d-none")
   }
 
   // ── XCCDF Parser ────────────────────────────────────────────────
+
+  // One XCCDF <Rule> → a table row, or null when it carries no V/SV id.
+  parseRule(rule) {
+    const ruleId = rule.getAttribute("id") || ""
+    const severity = rule.getAttribute("severity") || ""
+
+    // V-ID from <version> element
+    const versionEl = this.qsel(rule, "version")[0]
+    const vulnId = versionEl?.textContent?.trim() || ""
+
+    const svMatch = ruleId.match(/(SV-\d+r?\d*)/i)
+    const vMatch = vulnId.match(/(V-\d+)/i) || ruleId.match(/(V-\d+)/i)
+
+    const svId = svMatch ? svMatch[1] : ""
+    const vId = vMatch ? vMatch[1] : ""
+
+    if (!svId && !vId) return null
+
+    const ccis = this.ruleCcis(rule)
+    const nistControls = this.nistControlsFor(ccis)
+
+    // Title and description
+    const title = this.qsel(rule, "title")[0]?.textContent?.trim() || ""
+    const descRaw = this.qsel(rule, "description")[0]?.textContent?.trim() || ""
+    // Bound the input before the tag-strip. `<[^>]+>` was O(n^2) on a long
+    // run of '<' with no closing '>' (measured: 20k chars ~157ms, 50k
+    // ~950ms), which a hostile STIG file could use to freeze the tab.
+    // `<[^<>]*>` cannot span a second '<', so each attempt stops at the next
+    // one and the scan is linear (javascript:S8786, #1401). The input cap
+    // stays: the result is truncated to 300 chars anyway.
+    const desc = descRaw
+      .slice(0, DESC_SCAN_LIMIT)
+      .replace(/<[^<>]*>/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 300)
+
+    return { ruleId, svId, vId, severity, ccis, nistControls, title, desc }
+  }
+
+  // The CCI ids a rule's <ident> elements name.
+  ruleCcis(rule) {
+    const ccis = []
+    for (const ident of this.qsel(rule, "ident")) {
+      const system = ident.getAttribute("system") || ""
+      const text = ident.textContent.trim()
+      if (system.includes("CCI") || /^CCI-/i.test(text)) ccis.push(text.toUpperCase())
+    }
+    return ccis
+  }
+
+  // The distinct NIST controls those CCIs resolve to, in CCI order.
+  nistControlsFor(ccis) {
+    const nist = ccis.map(cci => this.cciMap[cci]).filter(Boolean)
+    return [...new Set(nist)]
+  }
+
 
   parseSTIG(xmlString) {
     const parser = new DOMParser()
@@ -99,58 +165,8 @@ export default class StigParserController extends Controller {
     const ruleEls = [...this.qsel(doc, "Rule")]
 
     for (const rule of ruleEls) {
-      const ruleId = rule.getAttribute("id") || ""
-      const severity = rule.getAttribute("severity") || ""
-
-      // V-ID from <version> element
-      const versionEl = this.qsel(rule, "version")[0]
-      let vulnId = versionEl?.textContent?.trim() || ""
-
-      const svMatch = ruleId.match(/(SV-\d+r?\d*)/i)
-      const vMatch = vulnId.match(/(V-\d+)/i) || ruleId.match(/(V-\d+)/i)
-
-      const svId = svMatch ? svMatch[1] : ""
-      const vId = vMatch ? vMatch[1] : ""
-
-      if (!svId && !vId) continue
-
-      // CCI references
-      const ccis = []
-      const idents = [...this.qsel(rule, "ident")]
-      for (const ident of idents) {
-        const system = ident.getAttribute("system") || ""
-        const text = ident.textContent.trim()
-        if (system.includes("CCI") || text.match(/^CCI-/i)) {
-          ccis.push(text.toUpperCase())
-        }
-      }
-
-      // Resolve CCIs → NIST controls
-      const nistControls = []
-      for (const cci of ccis) {
-        const nist = this.cciMap[cci]
-        if (nist && !nistControls.includes(nist)) {
-          nistControls.push(nist)
-        }
-      }
-
-      // Title and description
-      const title = this.qsel(rule, "title")[0]?.textContent?.trim() || ""
-      const descRaw = this.qsel(rule, "description")[0]?.textContent?.trim() || ""
-      // Bound the input before the tag-strip. `<[^>]+>` was O(n^2) on a long
-      // run of '<' with no closing '>' (measured: 20k chars ~157ms, 50k
-      // ~950ms), which a hostile STIG file could use to freeze the tab.
-      // `<[^<>]*>` cannot span a second '<', so each attempt stops at the next
-      // one and the scan is linear (javascript:S8786, #1401). The input cap
-      // stays: the result is truncated to 300 chars anyway.
-      const desc = descRaw
-        .slice(0, DESC_SCAN_LIMIT)
-        .replace(/<[^<>]*>/g, " ")
-        .replace(/\s+/g, " ")
-        .trim()
-        .slice(0, 300)
-
-      this.rules.push({ ruleId, svId, vId, severity, ccis, nistControls, title, desc })
+      const parsed = this.parseRule(rule)
+      if (parsed) this.rules.push(parsed)
     }
 
     if (this.rules.length === 0) {
@@ -281,7 +297,7 @@ export default class StigParserController extends Controller {
     const tr = event.currentTarget
     const ruleId = tr.dataset.ruleId
     const existing = tr.nextElementSibling
-    if (existing && existing.classList.contains("sparc-stig-detail")) {
+    if (existing?.classList.contains("sparc-stig-detail")) {
       existing.remove()
       return
     }

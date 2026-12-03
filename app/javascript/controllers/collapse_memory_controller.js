@@ -77,7 +77,7 @@ export default class CollapseMemoryController extends Controller {
     this.sectionTargets.forEach((section) => {
       if (section.dataset.collapseMemoryPinned === "open") {
         section.classList.add("show")
-      } else if (Object.prototype.hasOwnProperty.call(saved, section.id)) {
+      } else if (Object.hasOwn(saved, section.id)) {
         section.classList.toggle("show", saved[section.id] === true)
       }
       this.sync(section)
