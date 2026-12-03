@@ -178,22 +178,22 @@
         <strong><%= SparcConfig.required_auth_methods.join(", ") %></strong>,
         and none of those is configured on this instance.
       </p>
+      <p class="mt-3 small">
+        See
+        <a href="https://github.com/risk-sentinel/sparc/blob/main/docs/ENVIRONMENT_VARIABLES.md"
+           target="_blank" rel="noopener" class="text-primary">
+          docs/ENVIRONMENT_VARIABLES.md
+        </a>
+        for configuration details.
+      </p>
     <% else %>
-      <h3 class="mb-2">Authentication Not Configured</h3>
-      <p class="text-body-secondary small">
-        No authentication methods are currently enabled.
-        Set one or more <code>SPARC_ENABLE_*</code> environment variables
-        to activate login.
+      <%# #1327 — no sign-in method configured. SPARC fails closed: nobody can
+          sign in and nothing behind sign-in is reachable. The visitor is told so
+          plainly; configuration detail is for the operator (boot log), not here. %>
+      <h3 class="mb-2">Sign-In Not Set Up</h3>
+      <p class="text-body-secondary small mb-0" data-testid="sign-in-not-set-up">
+        Sign-in is not set up on this instance. Contact your administrator.
       </p>
     <% end %>
-
-    <p class="mt-3 small">
-      See
-      <a href="https://github.com/risk-sentinel/sparc/blob/main/docs/ENVIRONMENT_VARIABLES.md"
-         target="_blank" rel="noopener" class="text-primary">
-        docs/ENVIRONMENT_VARIABLES.md
-      </a>
-      for configuration details.
-    </p>
   </div>
 <% end %>

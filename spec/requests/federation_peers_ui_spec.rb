@@ -51,17 +51,16 @@ RSpec.describe "Federation Peers UI", type: :request do
       expect(response).to have_http_status(:ok)
     end
 
-    # #885 — prove BOTH postures. With no auth configured every guard in the app
-    # no-ops by design; federation peers are no longer a special case. This is a
-    # deliberate behaviour change: the old hand-rolled gate refused non-admins
-    # even in a no-auth deployment, which was inconsistent with everything else.
-    it "does not gate when no authentication is configured" do
-      allow(SparcConfig).to receive(:any_auth_enabled?).and_return(false)
-      sign_in_as(create(:user))
+    # #885 — prove BOTH postures. #1327: with no sign-in method configured the
+    # guard applies exactly as it does everywhere else; nothing no-ops.
+    context "with no sign-in method configured" do
+      include_context "no sign-in method configured"
 
-      get federation_peers_path
-
-      expect(response).to have_http_status(:ok)
+      it "still refuses a user without back_matter.federate" do
+        sign_in_as(create(:user))
+        get federation_peers_path
+        expect(response).to redirect_to(root_path)
+      end
     end
   end
 

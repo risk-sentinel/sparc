@@ -171,14 +171,11 @@ class ReceivedDocumentsController < ApplicationController
   end
 
   def permission?(key)
-    !SparcConfig.any_auth_enabled? || current_user&.has_permission?(key, authorization_boundary_id: @boundary.id) || false
+    current_user&.has_permission?(key, authorization_boundary_id: @boundary.id) || false
   end
 
-  # AC-5: the same rule the review service enforces. With sign-in off there is
-  # no person to separate, so the controls are offered.
+  # AC-5: the same rule the review service enforces.
   def may_decide?(document)
-    return true unless SparcConfig.any_auth_enabled?
-
     ReceivedDocumentReviewService.may_decide?(document, current_user)
   end
 

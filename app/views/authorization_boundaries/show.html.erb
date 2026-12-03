@@ -68,7 +68,7 @@
               <% end %>
             <% end %>
             <%# #904 — which CDEFs this boundary needs, from the Terraform it is built from. %>
-            <% if !SparcConfig.any_auth_enabled? || current_user&.has_permission?("cdef.read") %>
+            <% if current_user&.has_permission?("cdef.read") %>
               <li><%= link_to "CDEF Coverage", new_cdef_coverage_path(authorization_boundary_id: boundary.id), class: "dropdown-item", data: { boundary_action: "cdef_coverage" } %></li>
             <% end %>
             <% has_documents = boundary.ssp_document.present? || boundary.sap_document.present? ||

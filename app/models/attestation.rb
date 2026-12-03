@@ -208,7 +208,6 @@ class Attestation < ApplicationRecord
   # predate it answer false and are REPORTED rather than rewritten; the
   # validation is what stops a new or re-saved claim from joining them.
   def attester_verified?
-    return true unless SparcConfig.any_auth_enabled?
     return false if attester_user.blank? || role.blank?
 
     boundary_id = evidence&.authorization_boundary_id
@@ -243,13 +242,10 @@ class Attestation < ApplicationRecord
     self.attester_email = attester_user.email if attester_email.blank?
   end
 
-  # The roster check. Mirrors the no-auth behaviour of every other guard in the
-  # app (`BoundaryScopedDocument`, `authorize_permission!`): with no auth method
-  # enabled there are no roles to check against, and a single-operator instance
-  # must not be locked out of its own evidence.
+  # The roster check. Applies in every configuration, like every other guard in
+  # the app (`BoundaryScopedDocument`, `authorize_permission!`); there is no
+  # open mode that skips it (#1327).
   def attester_holds_the_attested_role
-    return unless SparcConfig.any_auth_enabled?
-
     if attester_user.blank?
       errors.add(:attester_user, "must be a SPARC account — an attestation has to name someone checkable")
       return

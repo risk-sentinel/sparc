@@ -21,7 +21,7 @@
 # `@boundary = @document.authorization_boundary`.
 #
 # `authorize_permission!` (not a hand-rolled check) is deliberate: it carries the
-# admin bypass, honours `SparcConfig.any_auth_enabled?`, and emits the
+# admin bypass, refuses an unidentified caller (#1327), and emits the
 # `authorization_failure` audit event. A bespoke guard silently loses all three —
 # see `leveraged_authorizations`, which did exactly that.
 #

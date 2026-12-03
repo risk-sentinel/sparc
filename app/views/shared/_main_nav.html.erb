@@ -26,7 +26,7 @@
                       Assessment, Enterprise, the user menu
 %>
 <%# Reachability predicates, named once so every entry below reads clearly. %>
-<% show_boundary_docs      = !SparcConfig.any_auth_enabled? || signed_in? %>
+<% show_boundary_docs      = signed_in? %>
 <% show_controls_reference = controls_publicly_accessible? %>
 
     <nav class="navbar navbar-expand-xxl navbar-dark bg-dark sticky-top">
@@ -76,7 +76,7 @@
               link to the guide in a new tab, which is the old behaviour rather
               than a dead control. rel=noopener keeps that tab from touching
               this one. %>
-          <% if !SparcConfig.any_auth_enabled? || signed_in? %>
+          <% if signed_in? %>
             <li class="nav-item">
               <%= link_to contextual_help_path, class: "nav-link sparc-nav-btn",
                     target: "_blank", rel: "noopener noreferrer",
@@ -174,7 +174,7 @@
 
             <%# ── Home ── the dashboard requires a session, so an anonymous
                 visitor must not be offered a link that bounces to /login. %>
-            <% if !SparcConfig.any_auth_enabled? || signed_in? %>
+            <% if signed_in? %>
               <li class="nav-item">
                 <%= link_to "Home", root_path, class: "nav-link sparc-nav-btn" %>
               </li>
@@ -321,7 +321,7 @@
             </li>
 
             <%# ── OSCAL Overview ── also behind a session. %>
-            <% if !SparcConfig.any_auth_enabled? || signed_in? %>
+            <% if signed_in? %>
               <li class="nav-item">
                 <%= link_to "OSCAL", oscal_overview_path, class: "nav-link sparc-nav-btn",
                       title: "OSCAL Document Relationship Overview" %>

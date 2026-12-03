@@ -277,24 +277,18 @@ RSpec.describe Attestation, type: :model do
       end
     end
 
-    context "with NO auth method enabled" do
-      before { allow(SparcConfig).to receive(:any_auth_enabled?).and_return(false) }
+    # #1327 — this used to accept an unresolved attester when no sign-in method
+    # was configured. That mode is gone: the roster check applies in every
+    # configuration, so an attestation nobody can check is refused everywhere.
+    context "with no sign-in method configured" do
+      include_context "no sign-in method configured"
 
-      it "accepts an attestation with no resolved account, so a single-operator instance still works" do
-        expect(build(:attestation, :unverified, evidence: evidence)).to be_valid
+      it "still refuses an attestation with no resolved account" do
+        expect(build(:attestation, :unverified, evidence: evidence)).not_to be_valid
       end
 
-      # The consequence, stated so nobody has to infer it: with no auth there is
-      # no roster to check against, so the attester is NOT verified. An
-      # unauthenticated instance records assertions it cannot substantiate, and
-      # the advisory report is what surfaces them.
-      it "reports the attester as unverified rather than pretending it was checked" do
-        attestation = build(:attestation, :unverified, evidence: evidence)
-        attestation.save!
-
-        expect(attestation.attester_verified?).to be(true),
-          "attester_verified? answers true with no auth enabled — if this ever " \
-          "changes, the advisory migration's count changes with it"
+      it "does not report an unchecked attester as verified" do
+        expect(build(:attestation, :unverified, evidence: evidence).attester_verified?).to be(false)
       end
     end
   end
