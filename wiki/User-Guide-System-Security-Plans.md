@@ -93,7 +93,16 @@ Enrichment adds the OSCAL metadata an SSP needs beyond control narratives.
      authorization boundary.
    - **Components** — title, type, description for each system component.
    - **System users** — title and description.
-   - **Information types.**
+   - **Information types.** For each type, its SP 800-60 **provisional**
+     confidentiality, integrity and availability impact, and, where the system
+     owner adjusts one, the **adjusted** impact and the reason. The adjusted
+     value is the one in force. The boundary's categorization is the highest
+     impact in force across all types and objectives (FIPS-199).
+
+   The C/I/A objectives, baseline, short name, date authorized and
+   authorization boundary description entered here also appear on the SSP's
+   boundary, and an edit made on the boundary appears here. A published SSP
+   keeps the values it was published with.
 3. Save. The detail page now shows the **System Characteristics**,
    **Components**, and **Users** cards, and the OSCAL badge flips to
    **Enriched**.

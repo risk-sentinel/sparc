@@ -37,7 +37,7 @@ gem "activerecord-import"           # Bulk imports
 gem "caxlsx", "~> 4.5"             # Excel .xlsx generation
 gem "pagy", "~> 43.8"              # Pagination
 gem "sidekiq"                       # Background jobs
-gem "redis", "~> 6.0"              # For Sidekiq
+gem "redis", "~> 6.1"              # For Sidekiq
 gem "aws-sdk-s3"                    # File storage
 gem "aws-sdk-secretsmanager", "~> 1.149"  # Secrets Manager (ECS deployments)
 gem "aws-sdk-rds", "~> 1.337"           # IAM DB auth token generation
@@ -88,7 +88,7 @@ gem "rack-attack", "~> 6.7"                    # Rate limiting + throttling (#51
 gem "omniauth", "~> 2.4"                       # OAuth/OIDC foundation
 gem "omniauth-rails_csrf_protection", "~> 2.0" # CSRF protection for OmniAuth POST
 gem "omniauth-github", "~> 2.0"                # GitHub OAuth
-gem "omniauth-gitlab", "~> 4.0"                # GitLab OAuth
+gem "omniauth-gitlab", "~> 4.2"                # GitLab OAuth
 gem "omniauth_openid_connect", "~> 0.8"        # Generic OIDC (Okta, Keycloak, Entra ID)
 # faraday is transitive (openid_connect, swd, webfinger, rack-oauth2), but its
 # floor is load-bearing: json 3 rejects a positional options hash, and faraday

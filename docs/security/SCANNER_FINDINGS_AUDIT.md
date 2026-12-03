@@ -1,8 +1,38 @@
 # Scanner Findings Audit
 
-**Last reviewed:** 2026-11-23 (v1.17.11 as tagged — connections for FedRAMP, OSCAL, HDF and XCCDF)
+**Last reviewed:** 2026-12-02 (base image update for the sqlite-libs fix; see below)
 **Cadence:** every major SPARC release (enforced by `docs/dev/issue_rules.md`),
 or whenever a new suppression is added.
+
+> **Base image update (2026-12-02).** The security gate failed on every PR
+> with `hdf amend verify: 4 expired`: the four sqlite-libs HIGH deferrals
+> (CVE-2026-119373, -119374, -119379, -119586) reached their review dates.
+> Red Hat had shipped the fix, so the UBI 10 base moves to release 1796161733
+> (sqlite-libs 3.46.1-7.el10_3), and the Dependabot gem PRs #1406, #1407 and
+> #1409 ride along (websocket-driver 0.9.1 fixes GHSA-7c6x-34q5-4g2j). Real
+> rescans, not SBOMs, with grype 0.114.0 (DB built 2026-12-02 06:27 UTC) and
+> Trivy 0.74.0:
+>
+> | Image | Critical | High | Medium | Low |
+> |---|---|---|---|---|
+> | before: `sparc:1412-4ac5d0c8` (the v1.17.11 base) | **0** | **9** | 53 | 38 |
+> | after: `sparc:1413-cf6ea06d` (base 1796161733 + the gem bumps) | **0** | **4** | 47 | 37 |
+> | Trivy, after | 0 | 0 | 0 | 1 |
+>
+> - **Retired** (`sparc-findings.retired.yml`, verified absent on 2026-12-02):
+>   the four sqlite-libs HIGHs. Seven Medium/Low sqlite advisories went with them.
+> - **New, not fixed upstream:** libzstd CVE-2026-124851 (Red Hat 7.5, CNA 3.7),
+>   first reported by the 2026-12-02 database against the old base as well.
+>   Deferred with a `risk_adjustment` deviation **requested**: nothing SPARC runs
+>   loads libzstd. Awaiting the owner's approval.
+> - The other three HIGHs are the approved deviations already on record
+>   (openssl-libs CVE-2026-107494 and -124709, libpq CVE-2026-116328).
+> - cyrus-sasl-lib CVE-2026-129483 (approved deviation) is no longer reported:
+>   the package is unchanged (2.1.28-30.el10_2), but the 2026-12-02 database no
+>   longer carries a Red Hat RHEL 10 record for it. Not retired: a missing
+>   record is not a fix. It stays on record until its review.
+> - Trivy's one Low is the on-disk `json` residual recorded at v1.17.11.
+> - **bundle-audit:** no vulnerabilities.
 
 > **v1.17.11 release rescan (2026-11-23).** Real rescan of the image built from
 > the tagged code (arm64, `sparc:v1.17.11` `1e66b856e942`, the tree of
