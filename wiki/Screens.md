@@ -566,17 +566,6 @@ Moves an SSP to another published baseline (#1330). Shows what the change does f
 
 Adds what an SSP lacks of its own baseline (#1337): the controls it selects, with their items, and the items missing from controls the SSP already has. It shows the counts first. Nothing that exists is changed or removed; a published SSP is refused.
 
-#### SSP Editor
-
-| | |
-|---|---|
-| **Route** | `GET /ssp_documents/:id/editor` |
-| **Controller** | `SspDocumentsController#editor` |
-| **Auth** | Required |
-| **Reached from** | By URL (`/ssp_documents/:id/editor`) |
-
-Dedicated inline editing interface using Turbo Frames for control field updates without full page reloads.
-
 #### CDEF List
 
 | | |
@@ -1457,7 +1446,7 @@ Most list screens show their totals (e.g. document count, control count, complet
 
 ### Turbo Frames
 
-Used for inline editing of control fields in SSP and SAR detail views. The edit/view toggle is handled via vanilla JavaScript (`toggleEdit()` function) rather than Turbo Frame replacement, but the SSP editor view (`/ssp_documents/:id/editor`) uses full Turbo Frame-based field updates.
+Used for inline editing of control fields in SSP and SAR detail views. The edit/view toggle is handled via vanilla JavaScript (`toggleEdit()` function) rather than Turbo Frame replacement. There is no separate SSP editor page: an SSP is edited on its own page (see [Where an SSP is edited](User-Guide-System-Security-Plans#where-an-ssp-is-edited)).
 
 ### Status Polling
 

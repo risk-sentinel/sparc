@@ -303,9 +303,26 @@ A few things worth knowing:
   `control-origination` prop per value on the statement, and its expected
   completion a line in the statement's remarks.
 
-For heads-down editing of the control-level notes, open the dedicated
-**Editor** (`/ssp_documents/:id/editor`), which updates them without full page
-reloads. Items are answered on the control card.
+### Where an SSP is edited
+
+Everything in an SSP is edited from its own page, or through the API:
+
+- **A control's Edit form**: each item's response, status, origination, roles,
+  expected completion and remarks, and the control's notes, in one Save
+  ([above](#how-to-document-control-implementations)).
+- **Add Reference** on a control: back-matter references.
+- **Edit** on the SSP header: the document's details, such as its name and
+  description.
+- **Enrich**: system characteristics; components, users and information types;
+  importing components from CDEFs; [declaring roles](#declaring-the-roles-an-ssp-uses);
+  importing the boundary's users; importing back-matter references
+  ([How to enrich an SSP](#how-to-enrich-an-ssp)).
+- **Refresh Inherited**: pulls the current text from linked CDEFs into
+  inherited items.
+- **Change baseline**: moves the SSP to another published baseline
+  ([below](#changing-the-baseline-an-ssp-is-based-on)).
+- **API**: `PUT /api/v1/ssp_documents/:id/update_fields`, and the field-import
+  preview and confirm endpoints ([API Reference](API-Reference)).
 
 ## Changing the baseline an SSP is based on
 
