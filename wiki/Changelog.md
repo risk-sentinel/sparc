@@ -23,6 +23,13 @@ v1 receives fixes through 2027-02-01; see [Upgrading](Upgrading). Every fix here
   - **Sensitivity level:** an SSP with C/I/A objectives and no recorded level exports the highest of them, the FIPS-199 rule. A recorded level is kept.
   - **Assessment plan:** an assessment results export names its plan: the linked SAP, else its boundary's SAP. With no plan anywhere it is refused with the reason, instead of pointing at `#`.
   - **Signed exports:** set `SPARC_EXPORT_SIGNING_KEY` and every OSCAL export can be verified at rest with a detached Ed25519 signature at `…/export/signature`; the public keys are listed at `/api/v1/federation/identity`. Without a key, exports are unsigned and a warning is logged at boot. See [Configuration](Configuration).
+- **Every gem is verified at install** ([#1382](https://github.com/risk-sentinel/sparc/issues/1382)). `Gemfile.lock` records a SHA-256 for each gem, and Bundler refuses one whose hash differs. The image installs exactly the Bundler that wrote the lockfile.
+- **Code-scanning findings cleared** ([#1401](https://github.com/risk-sentinel/sparc/issues/1401)):
+  - CI no longer hands a network response to an interpreter, and its Python tools install only pre-built, lock-pinned packages.
+  - The image's Ruby and jemalloc downloads are checked by the build itself as well as by `sha256sum`.
+  - The heat-map cells, family filters and summary chips are real buttons, so Enter and Space work the way they do everywhere else. Icons that only decorate are hidden from screen readers.
+  - With "reduce motion" set in your operating system, notices and cards no longer slide or lift.
+  - No colour changed.
 - **Security** ([#1413](https://github.com/risk-sentinel/sparc/pull/1413)):
   - The UBI 10 base image moves to release 1796161733, which carries Red Hat's sqlite-libs fix. Four sqlite-libs HIGHs are retired.
   - websocket-driver 0.9.1 fixes GHSA-7c6x-34q5-4g2j, alongside routine gem updates (puma 8.1.3, omniauth-oauth2 1.10.1, json 3.2.0, redis 6.1, addressable 2.10.0).
