@@ -119,7 +119,8 @@ class Api::V1::AuthoritativeSourcesController < Api::V1::BaseController
     since = parse_since(params[:since])
     bundle = AuthoritativeSourceFederationService.build_export_bundle(
       peer:  @peer,
-      since: since
+      since: since,
+      scope: :authoritative
     )
 
     audit_log("authoritative_sources_export",

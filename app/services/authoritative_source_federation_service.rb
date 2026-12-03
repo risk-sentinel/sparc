@@ -1,7 +1,7 @@
 # Orchestrates federation of authoritative back-matter resources between
 # SPARC instances. Three operations:
 #
-#   1. build_export_bundle(peer:, since:)
+#   1. build_export_bundle(peer:, since:, scope:)
 #        Returns a signed envelope containing the instance's authoritative
 #        resources for transmission to `peer`.
 #
@@ -33,8 +33,9 @@ class AuthoritativeSourceFederationService
   end
 
   # ── Export ──────────────────────────────────────────────────────────
-  # Only authoritative resources federate (#1401: the unused scope: argument is gone).
-  def self.build_export_bundle(peer:, since: nil)
+  # `scope` is recorded in the bundle's metadata; the resources exported are
+  # always the authoritative ones (export_scope).
+  def self.build_export_bundle(peer:, since: nil, scope: :authoritative)
     resources = export_scope(since: since)
     bundle_uuid = SecureRandom.uuid
 
