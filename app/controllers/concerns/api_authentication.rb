@@ -6,14 +6,15 @@
 # 2. oidc            — OIDC JWT tokens only (validated via JWKS)
 # 3. hybrid          — JWTs for human users + SPARC tokens for service accounts
 #
-# Backward-compatible: skips authentication entirely when no auth
-# methods are enabled (SparcConfig.any_auth_enabled? == false).
+# Every request needs a valid token (#1327). There is no anonymous mode:
+# with no sign-in method configured a request without a token is still 401.
 #
 # NIST 800-53 Controls:
 #   IA-2 Identification and Authentication (Organizational Users)
 #   IA-5 Authenticator Management (SHA-256 token digest, JWT signature verification)
 #   IA-8 Non-Organizational User Identification (OIDC JWT federation)
 #   SC-13 Cryptographic Protection (secure token generation, RS256 JWT verification)
+#   AC-3  Access Enforcement (no token, no access, in every configuration, #1327)
 # See: docs/compliance/nist-sp800-53-rev5-mapping.md
 module ApiAuthentication
   extend ActiveSupport::Concern
@@ -27,13 +28,6 @@ module ApiAuthentication
   # ── Main entry point ──────────────────────────────────────────────────────
 
   def authenticate_api_token!
-    # Backward compat: if no auth is enabled, allow anonymous access
-    unless SparcConfig.any_auth_enabled?
-      @current_user = User.first
-      @current_auth_mode = "none"
-      return
-    end
-
     token_string = extract_bearer_token
     if token_string.blank?
       render json: { error: "Missing or invalid Authorization header. Use: Authorization: Bearer <token>" },

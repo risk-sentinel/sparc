@@ -245,7 +245,7 @@ See [RBAC](RBAC) for the full role and permission matrix.
 
 | Symptom | Likely cause | What to do |
 |---|---|---|
-| No sign-in form or buttons / "no auth configured" message | Instance has no auth method enabled | An admin must enable one (see `ENVIRONMENT_VARIABLES.md` / [Configuration](Configuration)) |
+| "Sign-in is not set up on this instance" | No sign-in method is configured, so nobody can sign in and every page sends you here | Contact your administrator; they must enable a sign-in method (see [Configuration](Configuration)) |
 | Implementation/Assessment menus missing | Not signed in | Sign in; those layers require authentication |
 | A boundary or document isn't visible | Not a member of that boundary, or lacking the role | Ask an admin to add you / grant the role ([RBAC](RBAC)) |
 | Admin menu absent | You are not an Instance Admin | Expected — only Instance Admins see it |

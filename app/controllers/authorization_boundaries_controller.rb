@@ -233,13 +233,12 @@ class AuthorizationBoundariesController < ApplicationController
   # Documents belonging to no boundary that this user may be offered (#929).
   #
   # Follows the same rule as BoundaryScopedDocument#boundary_scoped_relation:
-  # a no-auth instance behaves as it always did, and once auth is enabled a
-  # boundary-less SSP/SAP/SAR/POA&M is visible to Instance-Admins only (#952).
+  # a boundary-less SSP/SAP/SAR/POA&M is visible to Instance-Admins only (#952),
+  # in every configuration (#1327).
   # A non-admin therefore sees an empty list here and repairs an orphan by
   # asking an admin — deliberate, and the reason the empty state says so.
   def attachable_candidates(document_class)
     orphans = document_class.where(authorization_boundary_id: nil).order(created_at: :desc)
-    return orphans unless SparcConfig.any_auth_enabled?
     return orphans if current_user&.instance_administrator?
 
     document_class.none

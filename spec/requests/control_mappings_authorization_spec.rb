@@ -144,15 +144,21 @@ RSpec.describe "Control Mappings Authorization", type: :request do
 
   # ── Auth Disabled ──────────────────────────────────────────────────────
 
-  describe "when auth is disabled" do
-    before do
-      allow(SparcConfig).to receive(:any_auth_enabled?).and_return(false)
-    end
+  # #1327 — this used to be "when auth is disabled, allow any user to write".
+  # No sign-in method configured grants nothing: a session that exists anyway
+  # still needs the permission.
+  describe "with no sign-in method configured" do
+    include_context "no sign-in method configured"
 
-    it "allows any user to access write actions" do
+    it "refuses a signed-in user without the write permission" do
       sign_in_as(viewer_user)
       get new_control_mapping_path
-      expect(response).to have_http_status(:ok)
+      expect(response).to redirect_to(root_path)
+    end
+
+    it "sends an unidentified visitor to sign in" do
+      get new_control_mapping_path
+      expect(response).to redirect_to(login_path)
     end
   end
 end

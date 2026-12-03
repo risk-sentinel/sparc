@@ -32,7 +32,7 @@ class AuthorizationBoundary < ApplicationRecord
   # what the show page's guard answers, so a listed boundary always opens and an
   # unlisted one never does:
   #
-  #   * auth disabled, an administrator, or an instance-level read grant
+  #   * an administrator, or an instance-level read grant
   #     (Global Viewer): every boundary;
   #   * otherwise: the boundaries a role grants read on.
   #
@@ -40,7 +40,6 @@ class AuthorizationBoundary < ApplicationRecord
   # and the boundary list listed the whole instance, disclosing other systems'
   # names and statuses to people with no role on them.
   def self.visible_to(user)
-    return all unless SparcConfig.any_auth_enabled?
     return none if user.nil?
     return all if user.has_permission?(READ_PERMISSION)
 

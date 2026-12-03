@@ -6,7 +6,7 @@
 #
 # Model requirement: the document class has an optional `authorization_boundary_id`.
 #
-# Rules (all no-ops when no auth method is enabled — backward compatible):
+# Rules (enforced in every configuration; there is no open mode, #1327):
 #   - index/collection: Instance-Admin sees all; other users see records in the
 #     boundaries they have any role on PLUS "global" records (nil boundary).
 #   - read of a specific record: global (nil-boundary) records are open to any
@@ -58,7 +58,6 @@ module BoundaryScopedDocument
   # somewhere else (the homepage's card badges) counts the SAME relation the
   # page lists. The instance method below delegates here.
   def self.scope(relation, user:, global_fallback:)
-    return relation unless SparcConfig.any_auth_enabled?
     return relation if user&.instance_administrator?
 
     boundary_ids = user ? user.authorization_boundaries.ids : []
@@ -86,8 +85,6 @@ module BoundaryScopedDocument
 
   # before_action for read (member) actions.
   def authorize_document_read!
-    return unless SparcConfig.any_auth_enabled?
-
     record = bsd_document_record
     return if record.nil?                              # collection action / not loaded
 
@@ -113,8 +110,6 @@ module BoundaryScopedDocument
   # looked at, and a user with write on boundary A could move a document into
   # boundary B without holding anything on B.
   def authorize_document_write!
-    return unless SparcConfig.any_auth_enabled?
-
     record = bsd_document_record
     current_id   = record&.authorization_boundary_id
     requested_id = requested_boundary_id

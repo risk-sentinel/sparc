@@ -85,6 +85,12 @@ RSpec.describe "Navigation inventory (1.18.0-rf phase 0)", type: :request do
     expect(nav.map { |e| e["menu"] }).not_to include("Account")
   end
 
+  # #1327 — this viewer used to be offered the whole navigation.
+  it "offers an instance with no sign-in method only the public pages" do
+    nav = NavInventory.load.fetch("postures").fetch("no_sign_in_method")
+    expect(nav.map { |e| e["path"] }).to contain_exactly("/about", "/about/resources")
+  end
+
   it "never offers the member an administrator screen" do
     nav = NavInventory.load.fetch("postures").fetch("signed_in_member")
     expect(nav.map { |e| e["path"] }.grep(%r{\A/admin/})).to be_empty

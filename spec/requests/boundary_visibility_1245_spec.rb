@@ -46,10 +46,12 @@ RSpec.describe "Boundary visibility and the boundary list (#1245 #1247 #1250)", 
       expect(AuthorizationBoundary.visible_to(user)).to contain_exactly(mine)
     end
 
-    it "is nothing without a grant, and everything with auth disabled" do
+    # #1327 — the second half used to be "and everything with auth disabled".
+    it "is nothing without a grant, and nothing for nobody in any configuration" do
       expect(AuthorizationBoundary.visible_to(user)).to be_empty
+      expect(AuthorizationBoundary.visible_to(nil)).to be_empty
       allow(SparcConfig).to receive(:any_auth_enabled?).and_return(false)
-      expect(AuthorizationBoundary.visible_to(nil)).to include(mine, theirs)
+      expect(AuthorizationBoundary.visible_to(nil)).to be_empty
     end
   end
 

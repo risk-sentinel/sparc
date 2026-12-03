@@ -8,6 +8,9 @@ All notable changes to SPARC are documented here. Versions follow semantic versi
 
 v1 receives fixes through 2027-02-01; see [Upgrading](Upgrading). Every fix here is also carried to v2.0.1.
 
+- **An instance with no sign-in method configured fails closed** ([#1327](https://github.com/risk-sentinel/sparc/issues/1327)). Until now, with every sign-in method off, SPARC skipped authorization entirely. Every page opened to anyone, and an API request with no token acted as the first user, normally an administrator.
+  - **What changes for you:** if your instance has no sign-in method configured, after this upgrade **nobody can use it until you configure one**. Every page sends visitors to `/login`, which says sign-in is not set up. The API answers 401 without a valid token. A warning is logged at boot. An instance with any sign-in method configured is unaffected.
+  - No authorization check is skipped in any configuration now. The control library is readable without signing in only when `SPARC_PUBLIC_CATALOGS=true`, as before.
 - **A boundary and its SSP keep shared facts in step** ([#1412](https://github.com/risk-sentinel/sparc/issues/1412)). The security objectives (C, I, A), authorization boundary description, baseline, short name and date authorized are now kept in step between a boundary and its SSP. An edit on either side updates the other. A published SSP is frozen and keeps the values it was published with. Importing an SSP, creating one, or moving one to another boundary fills only blanks. A disagreement is reported on the boundary page and in the adoption guide, never silently resolved.
   - The adoption guide and readiness checks read the boundary's current SSP, so a correction shows up as soon as it is saved.
   - Information types can be edited on the SSP's Enrich page: the provisional and adjusted C, I and A impact for each type, and the reason for an adjustment. The boundary shows the information types of its current SSP.

@@ -255,6 +255,13 @@ Notes on behaviour:
 All authentication methods default to **disabled** (whitelist
 approach). Enable one or more to activate the login page at `/login`.
 
+**With no method enabled, SPARC fails closed** (#1327): it starts, logs a
+warning at boot, and nobody can sign in. Every page except the public ones
+redirects to `/login`, which says sign-in is not set up; every API request
+without a valid token answers `401`; the library is readable only when
+`SPARC_PUBLIC_CATALOGS=true`. Before v1.17.12 this state left every page and
+the API open.
+
 ### Local Login
 
 <!-- markdownlint-disable MD013 MD034 -->
