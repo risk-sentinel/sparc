@@ -40,9 +40,12 @@ RSpec.describe "AuthorizationBoundaries", type: :request do
     it "sizes the POA&M count consistently with the other tiles" do
       get authorization_boundary_path(ab)
       # Every hero-tile-count now carries the 1rem override; none inherits 2rem.
+      # #1109 — the override is the sparc-fs-1r class, not an inline style.
       counts = response.body.scan(/sparc-hero-tile-count[^>]*>/)
       expect(counts).to be_present
-      expect(counts).to all(include("font-size: 1rem"))
+      expect(counts).to all(include("sparc-fs-1r"))
+      theme = Rails.root.join("app/assets/stylesheets/sparc-theme.css").read
+      expect(theme).to match(/^\.sparc-fs-1r \{ font-size: 1rem !important; \}/)
     end
   end
 
