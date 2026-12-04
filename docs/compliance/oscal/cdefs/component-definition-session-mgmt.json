@@ -3,9 +3,9 @@
     "uuid": "e521153c-6465-4350-9744-541bd79bb2e1",
     "metadata": {
       "title": "SPARC Session Management and Cryptographic Protection",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "oscal-version": "1.2.3",
-      "last-modified": "2026-12-03T00:00:00Z",
+      "last-modified": "2026-12-04T00:00:00Z",
       "roles": [
         {
           "id": "prepared-by",
@@ -79,6 +79,12 @@
                 "control-id": "sc-13",
                 "description": "SPARC employs FIPS-validated cryptographic algorithms: bcrypt for password hashing with configurable cost factor, SHA-256 for API token digest storage, RS256 (RSA with SHA-256) for JWT signature verification of Okta-issued tokens in API authentication, and TLS 1.2+ for transport encryption. The API validates JWTs using the RS256 algorithm with public keys fetched from the OIDC provider's JWKS endpoint. The Rails framework handles cryptographic operations through OpenSSL bindings that support FIPS-compliant algorithm implementations. Federation bundles (#372) are signed and verified using HMAC-SHA256 (FIPS 198-1) via OpenSSL::HMAC; canonical-JSON encoding ensures stable signatures regardless of object key ordering. Stored federation peer credentials use ActiveSupport::MessageEncryptor (AES-GCM authenticated encryption) keyed via SparcKeyDerivation. OSCAL exports are signed with Ed25519 (EdDSA, FIPS 186-5) over their RFC 8785 canonical form (#1423): a detached signature at …/export/signature binds the document's SHA-256 to its uuid, type, key id and time of signing. With a key configured, an export that cannot be signed is refused (503), never served unsigned.",
                 "remarks": "Implemented in app/models/user.rb (bcrypt), app/models/api_token.rb (SHA-256), app/controllers/concerns/api_authentication.rb (JWT RS256 verification), config/environments/production.rb (TLS), app/services/federation_bundle_signing_service.rb (HMAC-SHA256), app/models/federation_peer.rb (AES-GCM via MessageEncryptor). Tested by spec/models/user_spec.rb, spec/models/api_token_spec.rb, spec/services/federation_bundle_signing_service_spec.rb."
+              },
+              {
+                "uuid": "31022e32-4330-4eb6-a718-392b4571207c",
+                "control-id": "sc-18",
+                "description": "SPARC restricts mobile code in the browser with an enforcing Content-Security-Policy. script-src admits only self, the pinned CDN and a fresh 128-bit per-request nonce, so no injected inline script runs. As of #1109 style-src carries no 'unsafe-inline' either: every page style is a class in the application stylesheet, and no view or JavaScript-built markup carries a style= attribute, so injected inline style (CSS-selector exfiltration, in-page restyling) is blocked. The one inline <style> the pages rely on, Turbo's progress bar, carries the same request nonce. Two responses relax style-src only, never script-src: the OSCAL overview, whose Mermaid diagram writes a <style> into its SVG, and the help center's 404 page, a static file with its own <style>. Neither renders user-supplied content. The login page narrows form-action to the enabled sign-in providers (#593); every other page keeps form-action 'self'. Violations are reported to /security/csp-violations.",
+                "remarks": "Implemented in config/initializers/content_security_policy.rb (directives, nonce on script-src and style-src), app/controllers/home_controller.rb (overview exception), app/controllers/help_controller.rb (404 exception), app/controllers/sessions_controller.rb (form-action). Held by spec/views/inline_style_ratchet_spec.rb (views at zero inline styles, mailers exempt), spec/security/js_inline_style_1109_spec.rb (no style= in JavaScript-built markup) and spec/requests/csp_style_src_1109_spec.rb (header, both directions); the latter two are mutation-checked."
               },
               {
                 "uuid": "e7a0b3c5-4d16-4f98-be69-a60a8b1d24f0",
