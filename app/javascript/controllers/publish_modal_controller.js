@@ -237,10 +237,12 @@ export default class PublishModalController extends Controller {
       }
       if (contactEmail) party["email-addresses"] = [contactEmail]
 
-      fields.push(["metadata_fixes[parties]", JSON.stringify([party])])
-      fields.push(["metadata_fixes[responsible_parties]", JSON.stringify([
-        { "role-id": "prepared-by", "party-uuids": [partyUuid] }
-      ])])
+      fields.push(
+        ["metadata_fixes[parties]", JSON.stringify([party])],
+        ["metadata_fixes[responsible_parties]", JSON.stringify([
+          { "role-id": "prepared-by", "party-uuids": [partyUuid] }
+        ])]
+      )
     }
     return fields
   }
