@@ -35,7 +35,7 @@
           <a href="#" class="navbar-brand d-flex align-items-center" data-action="click->video-easter-egg#play">
             <%= image_tag "sparc_logo.png", alt: "SPARC", class: "sparc-navbar-logo" %>
           </a>
-          <span class="badge text-bg-dark d-none d-sm-inline-block" style="font-size: 0.65rem;">v<%= SparcConfig::VERSION %></span>
+          <span class="badge text-bg-dark d-none d-sm-inline-block sparc-fs-065">v<%= SparcConfig::VERSION %></span>
         </div>
         <%# ── Persistent controls (#1042) — the SECOND tier ──────────────────
            Two independent tiers, which is the whole point:
@@ -117,7 +117,7 @@
                       </span>
                       <div>
                         <div class="fw-semibold small"><%= current_user.display_label %></div>
-                        <div class="text-body-secondary" style="font-size: 0.75rem;"><%= current_user.email %></div>
+                        <div class="text-body-secondary sparc-fs-075"><%= current_user.email %></div>
                       </div>
                     </div>
                   </li>
@@ -260,26 +260,26 @@
                     <% if admin_access? %>
                       <li><%= link_to admin_organizations_path, class: "dropdown-item d-flex align-items-center gap-2" do %>
                         <span>&#127970;</span> Organizations
-                        <span class="badge bg-secondary ms-auto" style="font-size: 0.65rem;"><%= Organization.count %></span>
+                        <span class="badge bg-secondary ms-auto sparc-fs-065"><%= Organization.count %></span>
                       <% end %></li>
                       <li><%= link_to admin_service_accounts_path, class: "dropdown-item d-flex align-items-center gap-2" do %>
                         <span>&#128272;</span> Service Accounts
                       <% end %></li>
                     <% end %>
                     <li><hr class="dropdown-divider"></li>
-                    <li class="sparc-dropdown-header" style="font-size: 0.7rem; padding: 0.25rem 1rem; color: rgba(255,255,255,0.5);">Authorization Boundaries</li>
+                    <li class="sparc-dropdown-header sparc-fs-07 sparc-p-025-1r sparc-color-white-50">Authorization Boundaries</li>
                     <% if boundaries.any? %>
                       <% boundaries.each do |ab| %>
                         <li><%= link_to authorization_boundary_path(ab), class: "dropdown-item d-flex align-items-center justify-content-between gap-2" do %>
-                          <span class="text-truncate" style="max-width: 160px;"><%= ab.name %></span>
-                          <span class="badge rounded-pill sparc-status--<%= ab_status_variant(ab.status) %>" style="font-size: 0.65rem; padding: 0.1rem 0.4rem;">
+                          <span class="text-truncate sparc-maxw-160px"><%= ab.name %></span>
+                          <span class="badge rounded-pill sparc-status--<%= ab_status_variant(ab.status) %> sparc-fs-065 sparc-p-01-04">
                             <%= ab.status.capitalize %>
                           </span>
                         <% end %></li>
                       <% end %>
                       <li><hr class="dropdown-divider"></li>
                     <% else %>
-                      <li class="px-3 py-2"><span class="text-body-secondary" style="font-size: 0.8rem;">No boundaries assigned</span></li>
+                      <li class="px-3 py-2"><span class="text-body-secondary sparc-fs-08">No boundaries assigned</span></li>
                       <li><hr class="dropdown-divider"></li>
                     <% end %>
                     <li><%= link_to authorization_boundaries_path, class: "dropdown-item" do %>

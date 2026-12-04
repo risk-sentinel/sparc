@@ -7,11 +7,11 @@
   <div class="mt-2">
     <span class="fw-semibold small text-body-secondary">
       References
-      <span class="badge bg-secondary" style="font-size: 0.6rem;"><%= ctrl_refs.size %></span>
+      <span class="badge bg-secondary sparc-fs-06"><%= ctrl_refs.size %></span>
     </span>
     <div class="d-flex flex-wrap gap-2 mt-1">
       <% ctrl_refs.each do |resource| %>
-        <span class="badge bg-body-secondary text-body d-inline-flex align-items-center gap-1" style="font-size: 0.75rem; font-weight: 500;">
+        <span class="badge bg-body-secondary text-body d-inline-flex align-items-center gap-1 sparc-fs-075 sparc-fw-500">
           <%# #897 — safe_external_url, not .href: a stored javascript: scheme is a live
               XSS link even though ERB escapes the value. nil falls back to plain text. %>
           <% if (safe_href = safe_external_url(resource.href)) %>

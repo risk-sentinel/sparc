@@ -4528,3 +4528,43 @@ table.sparc-viewer-changes, table.sparc-viewer-errors { table-layout: fixed; wid
   .sparc-viewer-row > dd { border-top: 0; padding-top: 0; }
   .sparc-viewer-section__body { padding-left: 1rem; }
 }
+
+/* ── #1109 — the sweep tail ─────────────────────────────────────────────────
+   The last inline styles, so `style-src 'unsafe-inline'` can be removed. Same
+   rules as #1047: reuse a utility before naming one; font-size utilities carry
+   !important because they replace an inline style that beat Bootstrap's own
+   rules (`.badge`, `.btn-sm`), and a plain class loses to those. */
+.sparc-fs-055 { font-size: 0.55rem !important; }
+/* The OSCAL repeater rows (links, origins): fixed-basis inputs beside growing ones. */
+.sparc-flex-2-1-250px { flex: 2 1 250px; }
+.sparc-flex-0-0-110px { flex: 0 0 110px; }
+.sparc-flex-1-1-220px { flex: 1 1 220px; }
+/* The back-matter resource row (shared form fields and the section's list). */
+.sparc-flex-2 { flex: 2; }
+.sparc-flex-3 { flex: 3; }
+.sparc-minw-60px { min-width: 60px; }
+.sparc-minw-100px { min-width: 100px; }
+.sparc-minw-120px { min-width: 120px; }
+.sparc-minw-140px { min-width: 140px; }
+.sparc-minw-180px { min-width: 180px; }
+/* The navbar's boundary menu: its group header and status pills. */
+.sparc-p-025-1r { padding: 0.25rem 1rem; }
+.sparc-p-01-04 { padding: 0.1rem 0.4rem; }
+.sparc-maxw-160px { max-width: 160px; }
+/* The boundary strip above a document. Declarations exactly as the inline style
+   had them. NOTE: on `.sparc-card` the background and border-left COLOUR lose to
+   that class's `!important` surface/border colours — they did as inline styles
+   too, so the strip has always rendered untinted. Kept, not fixed: this sweep
+   changes no pixels. */
+.sparc-boundary-strip { margin-bottom: 1rem; padding: 0.65rem 1rem; }
+.sparc-boundary-strip--linked { background: rgba(52,152,219,0.04); border-left: 3px solid rgba(52,152,219,0.4); }
+.sparc-boundary-strip--unlinked { background: rgba(243,156,18,0.06); border-left: 3px solid rgba(243,156,18,0.5); }
+.sparc-ms-05 { margin-left: 0.5rem; }
+/* Small shared pieces: a muted timestamp, scroll boxes for long lists of
+   affected controls, a summary card's padding, a level pill's spacing. */
+.sparc-opacity-07 { opacity: 0.7; }
+.sparc-scroll-y-150 { max-height: 150px; overflow-y: auto; }
+.sparc-scroll-y-200 { max-height: 200px; overflow-y: auto; }
+.sparc-p-075-1r { padding: 0.75rem 1rem; }
+.sparc-d-inline-block { display: inline-block; }
+.sparc-mb-01 { margin-bottom: 0.1rem; }

@@ -15,7 +15,7 @@
 
 <div class="card mb-4 data-quality-card <%= has_warnings ? 'data-quality-card--warnings' : 'data-quality-card--clean' %>">
   <details<%= " open" if has_warnings %>>
-    <summary class="card-header d-flex align-items-center justify-content-between" style="cursor: pointer; list-style: none;">
+    <summary class="card-header d-flex align-items-center justify-content-between sparc-cursor-pointer sparc-list-none">
       <div class="d-flex align-items-center gap-2">
         <span class="data-quality-arrow">&#9658;</span>
         <strong>Data Quality</strong>
@@ -37,7 +37,7 @@
         <%= button_to "Re-validate", revalidate_path, method: :patch,
             class: "sparc-action sparc-action--info sparc-action--outline sparc-action--sm",
             data: { turbo_confirm: "Re-run quality validation on this catalog?" },
-            form: { style: "display: inline;" } %>
+            form: { class: "sparc-d-inline" } %>
       </div>
     </summary>
 
@@ -76,7 +76,7 @@
                   <% if control_ids.any? %>
                     <div class="mt-2">
                       <strong>Affected:</strong>
-                      <div class="mt-1" style="max-height: 200px; overflow-y: auto;">
+                      <div class="mt-1 sparc-scroll-y-200">
                         <% control_ids.each do |cid| %>
                           <span class="badge bg-light text-dark border me-1 mb-1"><%= cid %></span>
                         <% end %>
