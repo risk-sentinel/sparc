@@ -1547,7 +1547,7 @@
     "meta-refresh::meta[http-equiv=\"refresh\"]"
   ],
   "profile_new": [
-    "color-contrast::.col:nth-child(2) > .bg-body-secondary.p-3.rounded > .fw-bold"
+    "color-contrast::.sparc-color-success"
   ],
   "profile_show": [],
   "promotion_queue": [],
