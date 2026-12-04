@@ -3,9 +3,9 @@
     so a second <html>/navbar would be nested inside the first. %>
 <%= turbo_frame_tag "help_drawer" do %>
   <div class="sparc-guide-content">
-    <%# Sanitised in UserGuideLibrary#markdown_to_html, so this is already a
-        SafeBuffer — no `.html_safe` needed, and adding one back would defeat
-        the sanitisation. Same rule as help/show.html.erb. %>
-    <%= @guide.html %>
+    <%# Sanitised in UserGuideLibrary#markdown_to_html. drawer_guide_html swaps
+        each Mermaid diagram for a link to the full guide (#1109: the drawer runs
+        under the opening page's CSP, which blocks Mermaid's inline <style>). %>
+    <%= drawer_guide_html(@guide) %>
   </div>
 <% end %>

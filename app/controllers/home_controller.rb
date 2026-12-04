@@ -1,16 +1,9 @@
 class HomeController < ApplicationController
-  # #1109 — the one page that keeps style-src 'unsafe-inline'. Mermaid renders
-  # the relationship diagram as an SVG carrying its own <style>, and offers no
-  # nonce for it. Browsers IGNORE 'unsafe-inline' when the directive also holds a
-  # nonce, so this action drops the style-src nonce as well; script-src keeps
-  # its nonce. Every other page: no 'unsafe-inline' (config/initializers/
-  # content_security_policy.rb).
-  #
-  # NIST 800-53: SC-18 (Mobile Code — CSP)
-  content_security_policy(only: :oscal_overview) do |policy|
-    policy.style_src :self, :unsafe_inline, "https://cdn.jsdelivr.net"
-  end
-  before_action(only: :oscal_overview) { request.content_security_policy_nonce_directives = %w[script-src] }
+  include InlineStyleException
+
+  # #1109 — the relationship diagram is Mermaid, which styles its SVG with an
+  # inline <style>. See InlineStyleException. NIST 800-53: SC-18.
+  allow_inline_styles only: :oscal_overview
 
   # #1243 — each layer card carries the count of the page its View button opens,
   # and that count is the one THAT page shows this user, so a badge never

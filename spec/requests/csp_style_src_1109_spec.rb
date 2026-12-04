@@ -74,6 +74,52 @@ RSpec.describe "CSP style-src without 'unsafe-inline' (#1109)", type: :request d
     end
   end
 
+  # Mermaid pages: the help guides draw their diagrams with Mermaid too.
+  describe "a help guide page (Mermaid)" do
+    before do
+      sign_in_as(admin)
+      get help_guide_path("system-security-plans")
+    end
+
+    it "keeps 'unsafe-inline' in style-src, drops the style-src nonce, keeps the script-src nonce" do
+      expect(response).to have_http_status(:ok)
+      expect(directive("style-src")).to include("'unsafe-inline'")
+      expect(nonce_in(directive("style-src"))).to be_nil
+      expect(nonce_in(directive("script-src"))).to be_present
+    end
+  end
+
+  # The drawer is inserted into the page that opened it and runs under THAT
+  # page's CSP, so its own response carries no exception, and its diagrams are
+  # links to the full guide instead (HelpHelper#drawer_guide_html).
+  describe "the help drawer variant" do
+    before do
+      sign_in_as(admin)
+      get help_guide_path("system-security-plans", drawer: "1")
+    end
+
+    # A bare Turbo Frame, no layout, so there is no csp-nonce meta to compare;
+    # the header itself must still be strict.
+    it "carries no style-src exception of its own" do
+      expect(directive("style-src")).not_to include("'unsafe-inline'")
+      expect(nonce_in(directive("style-src"))).to be_present
+    end
+
+    it "replaces each Mermaid diagram with a link to the full guide" do
+      expect(response.body).not_to include('class="mermaid"')
+      expect(response.body).to include(HelpHelper::DRAWER_DIAGRAM_LINK_TEXT)
+    end
+  end
+
+  describe "the help index" do
+    before do
+      sign_in_as(admin)
+      get help_path
+    end
+
+    it_behaves_like "a strict style-src"
+  end
+
   describe "the overview's exception does not leak" do
     it "leaves the next request's style-src strict" do
       sign_in_as(admin)

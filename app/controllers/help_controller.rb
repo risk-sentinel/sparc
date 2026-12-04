@@ -4,8 +4,18 @@
 # Content is the wiki User Guides shipped in the image, so it is offline-capable
 # and versioned with the deployment.
 #
-# NIST SP 800-53: N/A — informational pages; no security-critical logic.
+# NIST SP 800-53: SC-18 — the guide pages relax style-src for Mermaid
+# (InlineStyleException); otherwise informational, no security-critical logic.
 class HelpController < ApplicationController
+  include InlineStyleException
+
+  # #1109 — 14 of the 16 guides carry Mermaid diagrams, which style their SVG
+  # with an inline <style>; see InlineStyleException. Full guide pages only: the
+  # drawer variant is inserted into whatever page opened it and gets THAT page's
+  # CSP, so it swaps each diagram for a link here instead (drawer.html.erb).
+  # NIST 800-53: SC-18.
+  allow_inline_styles only: :show, unless: -> { params[:drawer] == "1" }
+
   # Guide images are static doc assets; skip the password-reset gate so a
   # freshly-seeded admin can still load screenshots (they render inside pages
   # the gate already allows once cleared, but the image subrequests must not
@@ -48,16 +58,10 @@ class HelpController < ApplicationController
   private
 
   # #1109 — public/404.html styles itself with a <style> block, which carries no
-  # nonce. Rendered through a controller it gets the page CSP, whose style-src no
-  # longer allows 'unsafe-inline', so the page would lose its styling. This one
-  # response keeps its CSP but lets its own <style> apply: 'unsafe-inline' and no
-  # style-src nonce (a nonce makes browsers ignore 'unsafe-inline'). The same
-  # file served for any other 404, by ShowExceptions, carries no CSP header.
+  # nonce; see InlineStyleException. The same file served for any other 404, by
+  # ShowExceptions, carries no CSP header at all.
   def not_found
-    policy = current_content_security_policy
-    policy.style_src :self, :unsafe_inline, "https://cdn.jsdelivr.net"
-    request.content_security_policy = policy
-    request.content_security_policy_nonce_directives = %w[script-src]
+    allow_inline_styles!
     render file: Rails.root.join("public/404.html"), status: :not_found, layout: false
   end
 end

@@ -39,19 +39,14 @@ RSpec.describe "Help Center", type: :request do
       expect(response).to have_http_status(:not_found)
     end
 
-    # #1109 — the 404 page's own <style> block must still apply under the CSP;
-    # a found guide keeps the strict style-src.
-    it "lets the 404 page's own <style> apply, and nothing else is relaxed" do
+    # #1109 — the 404 page's own <style> block must still apply under the CSP.
+    it "lets the 404 page's own <style> apply, with script-src still nonced" do
       get help_guide_path("no-such-guide")
       style = response.headers["Content-Security-Policy"].to_s[/style-src[^;]*/]
       expect(style).to include("'unsafe-inline'")
       expect(style).not_to include("'nonce-")
       expect(response.headers["Content-Security-Policy"].to_s[/script-src[^;]*/]).to include("'nonce-")
       expect(response.body).to include("<style")
-
-      get help_guide_path("system-security-plans")
-      expect(response).to have_http_status(:ok)
-      expect(response.headers["Content-Security-Policy"].to_s[/style-src[^;]*/]).not_to include("'unsafe-inline'")
     end
   end
 

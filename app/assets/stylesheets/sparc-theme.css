@@ -4653,3 +4653,6 @@ table.sparc-viewer-changes, table.sparc-viewer-errors { table-layout: fixed; wid
 
 /* An empty baseline cell's dash. */
 .sparc-color-ddd { color: #ddd; }
+
+/* The help drawer's stand-in for a Mermaid diagram (#1109, HelpHelper). */
+.sparc-guide-diagram-link { margin: 0.75rem 0; font-size: 0.9rem; }
