@@ -87,7 +87,7 @@ export default class OscalMetadataController extends Controller {
       }
     }
 
-    const merged = Object.assign({}, advanced)
+    const merged = { ...advanced }
     if (roles.length) merged.roles = roles
     if (parties.length) merged.parties = parties
     if (revisions.length) merged.revisions = revisions

@@ -176,7 +176,8 @@ RUN COMMIT="$(git -C /src rev-parse --short HEAD)" \
 RUN ACTUAL="$(go version -m /out/hdf | awk '$2 == "golang.org/x/text" { print $3 }' | sed 's/^v//')" \
     && [ -n "${ACTUAL}" ] \
     && [ "$(printf '%s\n%s\n' "${XTEXT_VERSION}" "${ACTUAL}" | sort -V | head -1)" = "${XTEXT_VERSION}" ] \
-      || { echo "FAIL: /out/hdf carries x/text v${ACTUAL:-<none>}, below the v${XTEXT_VERSION} floor (GO-2026-6629)" >&2; \
+      || { echo "FAIL: /out/hdf carries x/text v${ACTUAL:-<none>}," \
+                "below the v${XTEXT_VERSION} floor (GO-2026-6629)" >&2; \
            go version -m /out/hdf | grep "golang.org/x/text" >&2; exit 1; }
 # And assert the toolchain, which is the finding this stage exists to close.
 # `go build` silently uses whatever toolchain the image carries; if the FROM
@@ -210,15 +211,22 @@ RUN microdnf install -y --nodocs --setopt=install_weak_deps=0 \
     && microdnf clean all
 
 # jemalloc from source -> /usr/local/lib/libjemalloc.so.2 (LD_PRELOAD'd at runtime)
-RUN curl -sSfL --proto '=https' --tlsv1.2 "https://github.com/jemalloc/jemalloc/releases/download/${JEMALLOC_VERSION}/jemalloc-${JEMALLOC_VERSION}.tar.bz2" -o /tmp/jemalloc.tar.bz2 \
-    && echo "${JEMALLOC_SHA256}  /tmp/jemalloc.tar.bz2" | sha256sum -c - \
+# ADD --checksum (#1401, sonar docker:S7026): BuildKit refuses the download when
+# its SHA-256 differs from the pinned ARG. The sha256sum below stays as a second,
+# independent check, so the tarball is verified even if ADD's check ever regressed.
+ADD --checksum=sha256:${JEMALLOC_SHA256} \
+    "https://github.com/jemalloc/jemalloc/releases/download/${JEMALLOC_VERSION}/jemalloc-${JEMALLOC_VERSION}.tar.bz2" \
+    /tmp/jemalloc.tar.bz2
+RUN echo "${JEMALLOC_SHA256}  /tmp/jemalloc.tar.bz2" | sha256sum -c - \
     && mkdir -p /tmp/jemalloc && tar -xjf /tmp/jemalloc.tar.bz2 -C /tmp/jemalloc --strip-components=1 \
     && cd /tmp/jemalloc && ./configure --prefix=/usr/local && make -j"$(nproc)" && make install \
     && rm -rf /tmp/jemalloc*
 
-# Ruby from source -> /usr/local
-RUN curl -sSfL --proto '=https' --tlsv1.2 "https://cache.ruby-lang.org/pub/ruby/${RUBY_MAJOR}/ruby-${RUBY_VERSION}.tar.gz" -o /tmp/ruby.tar.gz \
-    && echo "${RUBY_SHA256}  /tmp/ruby.tar.gz" | sha256sum -c - \
+# Ruby from source -> /usr/local (verified the same two ways as jemalloc above)
+ADD --checksum=sha256:${RUBY_SHA256} \
+    "https://cache.ruby-lang.org/pub/ruby/${RUBY_MAJOR}/ruby-${RUBY_VERSION}.tar.gz" \
+    /tmp/ruby.tar.gz
+RUN echo "${RUBY_SHA256}  /tmp/ruby.tar.gz" | sha256sum -c - \
     && mkdir -p /tmp/ruby && tar -xzf /tmp/ruby.tar.gz -C /tmp/ruby --strip-components=1 \
     && cd /tmp/ruby && ./configure --prefix=/usr/local --enable-shared --disable-install-doc \
     && make -j"$(nproc)" && make install && rm -rf /tmp/ruby*
@@ -281,7 +289,15 @@ COPY Gemfile Gemfile.lock ./
 # loudly rather than quietly resolving something new and shipping it.
 # Verified safe before adding: `BUNDLE_FROZEN=true bundle check` exits 0 against
 # the committed lock, and Gemfile.lock is clean in git.
-RUN gem install bundler --no-document \
+#
+# #1382 — install exactly the Bundler that wrote Gemfile.lock (its BUNDLED WITH
+# line). Bundler 2.6+ checks every gem against the lockfile's CHECKSUMS section
+# and refuses one whose SHA-256 differs; an unpinned `gem install bundler` could
+# one day resolve to a version that behaves differently. Read from the lockfile
+# so the pin and the lock can never disagree.
+RUN BUNDLER_VERSION="$(awk '/^BUNDLED WITH/ { getline; print $1 }' Gemfile.lock)" \
+    && [ -n "${BUNDLER_VERSION}" ] \
+    && gem install bundler -v "${BUNDLER_VERSION}" --no-document \
     && bundle config set --local frozen true \
     && bundle install \
     && rm -rf ~/.bundle "${BUNDLE_PATH}"/ruby/*/cache "${BUNDLE_PATH}"/ruby/*/bundler/gems/*/.git \

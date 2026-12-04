@@ -17,16 +17,14 @@
 
 require "json"
 
-rev5_catalog = ControlCatalog.find_by("name ILIKE ?", "%800-53%5%") ||
-               ControlCatalog.find_by("name ILIKE ?", "%Rev 5%") ||
-               ControlCatalog.find_by("name ILIKE ?", "%Revision 5%")
-rev4_catalog = ControlCatalog.find_by("name ILIKE ?", "%800-53%4%") ||
-               ControlCatalog.find_by("name ILIKE ?", "%Rev 4%") ||
-               ControlCatalog.find_by("name ILIKE ?", "%Revision 4%")
+# The first catalog whose name matches any of the patterns, in pattern order.
+catalog_named = ->(*patterns) { patterns.lazy.filter_map { |p| ControlCatalog.find_by("name ILIKE ?", p) }.first }
+rev5_catalog = catalog_named.("%800-53%5%", "%Rev 5%", "%Revision 5%")
+rev4_catalog = catalog_named.("%800-53%4%", "%Rev 4%", "%Revision 4%")
 
 json_path = Rails.root.join("lib/data_mappings/nist_sp800_53_rev5_to_rev4.json")
 skip_reason =
-  if !(rev5_catalog && rev4_catalog)
+  if rev5_catalog.nil? || rev4_catalog.nil?
     "Rev 4 or Rev 5 catalog not found (Rev 5: #{rev5_catalog&.name.inspect}, Rev 4: #{rev4_catalog&.name.inspect})"
   elsif !File.exist?(json_path)
     "Mapping JSON not found at #{json_path} — run `bin/rake nist_rev_mappings:generate`"

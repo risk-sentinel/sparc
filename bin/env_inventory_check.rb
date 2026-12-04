@@ -118,8 +118,8 @@ module EnvInventory
     current = Set.new
     struck = Set.new
     File.foreach(File.join(root, path)) do |line|
-      cell = line[/\A\|\s*([^|]+?)\s*\|/, 1] or next
-      name = cell[NAME] or next
+      cell = line[/\A\|\s*([^|]+?)\s*\|/, 1] || next
+      name = cell[NAME] || next
       next unless cell.delete("`~*").strip == name
 
       (cell.include?("~~") ? struck : current) << name

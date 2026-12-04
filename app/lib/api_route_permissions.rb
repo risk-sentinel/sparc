@@ -30,6 +30,24 @@ module ApiRoutePermissions
   CONNECTIONS_MANAGE = [ "connections.manage" ].freeze
   EXCHANGE_REVIEW = [ "exchange.review" ].freeze
 
+  # #1401 — permission keys the rules below name three or more times (ruby:S1192).
+  AUTHORIZATION_BOUNDARIES_READ = "authorization_boundaries.read"
+  BACK_MATTER_APPROVE_PROMOTION = "back_matter.approve_promotion"
+  BACK_MATTER_FEDERATE = "back_matter.federate"
+  BACK_MATTER_WRITE = "back_matter.write"
+  CATALOGS_WRITE = "catalogs.write"
+  CONVERTERS_WRITE = "converters.write"
+  EVIDENCE_READ = "evidence.read"
+  EVIDENCE_WRITE = "evidence.write"
+  POAM_READ = "poam.read"
+  POAM_WRITE = "poam.write"
+  PROFILES_WRITE = "profiles.write"
+  ROLE_POLICY_MANAGER = "role:policy_manager"
+  SAR_READ = "sar.read"
+  SAR_WRITE = "sar.write"
+  SSP_READ = "ssp.read"
+  SSP_WRITE = "ssp.write"
+
   RULES = {
     # ── Discovery, sessions, reference ───────────────────────────────────
     "discovery"              => { read: :authenticated },
@@ -49,119 +67,119 @@ module ApiRoutePermissions
     # key: `catalogs.read`, `profiles.read` and `mappings.read` were removed
     # (see Role::PERMISSION_KEYS), and `cdef.read` gates the coverage analysis,
     # not reading a CDEF.
-    "control_catalogs"        => { read: :authenticated, write: [ "catalogs.write" ],
-                                   actions: { "approve" => [ "catalogs.approve", "role:policy_manager" ],
-                                              "reject"  => [ "catalogs.approve", "role:policy_manager" ] } },
-    "control_families"        => { read: :authenticated, write: [ "catalogs.write" ] },
-    "catalog_controls"        => { read: :authenticated, write: [ "catalogs.write" ] },
-    "ksi_catalog"             => { read: :authenticated, write: [ "catalogs.write" ] },
-    "profile_documents"       => { read: :authenticated, write: [ "profiles.write" ],
-                                   actions: { "approve" => [ "profiles.approve", "role:policy_manager" ],
-                                              "reject"  => [ "profiles.approve", "role:policy_manager" ] } },
-    "baseline_parameters"     => { read: :authenticated, write: [ "profiles.write" ],
-                                   actions: { "import_preview" => [ "profiles.write" ] } },
+    "control_catalogs"        => { read: :authenticated, write: [ CATALOGS_WRITE ],
+                                   actions: { "approve" => [ "catalogs.approve", ROLE_POLICY_MANAGER ],
+                                              "reject"  => [ "catalogs.approve", ROLE_POLICY_MANAGER ] } },
+    "control_families"        => { read: :authenticated, write: [ CATALOGS_WRITE ] },
+    "catalog_controls"        => { read: :authenticated, write: [ CATALOGS_WRITE ] },
+    "ksi_catalog"             => { read: :authenticated, write: [ CATALOGS_WRITE ] },
+    "profile_documents"       => { read: :authenticated, write: [ PROFILES_WRITE ],
+                                   actions: { "approve" => [ "profiles.approve", ROLE_POLICY_MANAGER ],
+                                              "reject"  => [ "profiles.approve", ROLE_POLICY_MANAGER ] } },
+    "baseline_parameters"     => { read: :authenticated, write: [ PROFILES_WRITE ],
+                                   actions: { "import_preview" => [ PROFILES_WRITE ] } },
     # #1258 — a grant on any boundary passes here; which CDEFs it writes is
     # CdefWriteAccess, in the controllers.
     "cdef_documents"          => { read: :authenticated, write: [ "cdef.write" ],
-                                   actions: { "approve"      => [ "cdef.approve", "role:policy_manager" ],
-                                              "reject"       => [ "cdef.approve", "role:policy_manager" ],
+                                   actions: { "approve"      => [ "cdef.approve", ROLE_POLICY_MANAGER ],
+                                              "reject"       => [ "cdef.approve", ROLE_POLICY_MANAGER ],
                                               "bulk_destroy" => :admin,
-                                              "import_fields_preview" => [ "converters.write" ],
-                                              "import_fields_confirm" => [ "converters.write" ],
-                                              "bulk_apply_converter_preview" => [ "converters.write" ],
-                                              "bulk_apply_converter_confirm" => [ "converters.write" ] } },
+                                              "import_fields_preview" => [ CONVERTERS_WRITE ],
+                                              "import_fields_confirm" => [ CONVERTERS_WRITE ],
+                                              "bulk_apply_converter_preview" => [ CONVERTERS_WRITE ],
+                                              "bulk_apply_converter_confirm" => [ CONVERTERS_WRITE ] } },
     "cdef_coverage"           => { read: [ "cdef.read" ], write: [ "cdef.write" ],
                                    # Deletes any run the caller can see (scoped), with no permission check.
                                    actions: { "destroy_run" => :authenticated } },
     "control_mappings"        => { read: :authenticated, write: [ "mappings.write" ] },
     "control_mapping_entries" => { read: :authenticated, write: [ "mappings.write" ] },
-    "converters"              => { read: :authenticated, write: [ "converters.write" ] },
-    "converter_entries"       => { read: :authenticated, write: [ "converters.write" ] },
+    "converters"              => { read: :authenticated, write: [ CONVERTERS_WRITE ] },
+    "converter_entries"       => { read: :authenticated, write: [ CONVERTERS_WRITE ] },
 
     # ── Boundary-scoped documents ───────────────────────────────────────
     # A collection read follows the read key. The index itself admits any
     # caller but lists only records they may read, so without the key it is
     # an empty list, which discovery does not advertise as usable.
-    "ssp_documents"          => { read: [ "ssp.read" ], write: [ "ssp.write" ] },
-    "ssp_components"         => { read: [ "ssp.read" ], write: [ "ssp.write" ] },
-    "ssp_control_statements" => { read: [ "ssp.read" ], write: [ "ssp.write" ] },
-    "ssp_roles"              => { read: [ "ssp.read" ], write: [ "ssp.write" ] },
+    "ssp_documents"          => { read: [ SSP_READ ], write: [ SSP_WRITE ] },
+    "ssp_components"         => { read: [ SSP_READ ], write: [ SSP_WRITE ] },
+    "ssp_control_statements" => { read: [ SSP_READ ], write: [ SSP_WRITE ] },
+    "ssp_roles"              => { read: [ SSP_READ ], write: [ SSP_WRITE ] },
     "sap_documents"          => { read: [ "sap.read" ], write: [ "sap.write" ] },
-    "sar_documents"          => { read: [ "sar.read" ], write: [ "sar.write" ] },
-    "sar_objectives"         => { read: [ "sar.read" ], write: [ "sar.write" ] },
-    "sar_risks"              => { read: [ "sar.read" ], write: [ "sar.write" ] },
-    "poam_documents"         => { read: [ "poam.read" ], write: [ "poam.write" ] },
-    "poam_risks"             => { read: [ "poam.read" ], write: [ "poam.write" ] },
-    "poam_items"             => { read: [ "poam.read" ], write: [ "poam.write" ] },
-    "poam_findings"          => { read: [ "poam.read" ], write: [ "poam.write" ] },
-    "poam_observations"      => { read: [ "poam.read" ], write: [ "poam.write" ] },
-    "poam_local_components"  => { read: [ "poam.read" ], write: [ "poam.write" ] },
-    "poam_milestones"        => { read: [ "poam.read" ], write: [ "poam.write" ] },
-    "poam_remediations"      => { read: [ "poam.read" ], write: [ "poam.write" ] },
+    "sar_documents"          => { read: [ SAR_READ ], write: [ SAR_WRITE ] },
+    "sar_objectives"         => { read: [ SAR_READ ], write: [ SAR_WRITE ] },
+    "sar_risks"              => { read: [ SAR_READ ], write: [ SAR_WRITE ] },
+    "poam_documents"         => { read: [ POAM_READ ], write: [ POAM_WRITE ] },
+    "poam_risks"             => { read: [ POAM_READ ], write: [ POAM_WRITE ] },
+    "poam_items"             => { read: [ POAM_READ ], write: [ POAM_WRITE ] },
+    "poam_findings"          => { read: [ POAM_READ ], write: [ POAM_WRITE ] },
+    "poam_observations"      => { read: [ POAM_READ ], write: [ POAM_WRITE ] },
+    "poam_local_components"  => { read: [ POAM_READ ], write: [ POAM_WRITE ] },
+    "poam_milestones"        => { read: [ POAM_READ ], write: [ POAM_WRITE ] },
+    "poam_remediations"      => { read: [ POAM_READ ], write: [ POAM_WRITE ] },
 
     # ── Authorization boundaries ─────────────────────────────────────────
-    "authorization_boundaries" => { read: [ "authorization_boundaries.read" ],
+    "authorization_boundaries" => { read: [ AUTHORIZATION_BOUNDARIES_READ ],
                                     write: [ "authorization_boundaries.write" ],
                                     actions: { "destroy" => :admin, "bulk_destroy" => :admin,
                                                # BoundaryOrganizationAssigner: an org admin may assign an unassigned boundary.
                                                "assign_organization" => :authenticated } },
-    "authorization_boundary_memberships" => { read: [ "authorization_boundaries.read" ],
+    "authorization_boundary_memberships" => { read: [ AUTHORIZATION_BOUNDARIES_READ ],
                                               write: [ "authorization_boundaries.manage_members" ] },
-    "boundary_readiness"       => { read: [ "authorization_boundaries.read" ] },
-    "hdf_systems"              => { read: { all: [ "authorization_boundaries.read", "ssp.read" ] } },
+    "boundary_readiness"       => { read: [ AUTHORIZATION_BOUNDARIES_READ ] },
+    "hdf_systems"              => { read: { all: [ AUTHORIZATION_BOUNDARIES_READ, SSP_READ ] } },
     # Membership of the leveraging boundary, checked by the controller.
     "leveraged_authorizations" => { read: :authenticated, write: :authenticated },
     # #1249 — a boundary's own back-matter, checked against that boundary.
-    "boundary_back_matter_resources" => { read: { all: [ "authorization_boundaries.read", "back_matter.read" ] },
-                                          write: [ "back_matter.write" ] },
+    "boundary_back_matter_resources" => { read: { all: [ AUTHORIZATION_BOUNDARIES_READ, "back_matter.read" ] },
+                                          write: [ BACK_MATTER_WRITE ] },
 
     # ── Evidence, scans, KSI validations, findings ──────────────────────
-    "evidences"              => { read: [ "evidence.read" ], write: [ "evidence.write" ] },
-    "evidence_control_links" => { read: [ "evidence.read" ], write: [ "evidence.write" ] },
-    "attestations"           => { read: [ "evidence.read" ], write: [ "evidence.write" ] },
-    "attester_eligibility"   => { read: [ "evidence.write" ] },
-    "aggregations"           => { write: [ "evidence.write" ] },
-    "scan_runs"              => { read: [ "evidence.read" ], write: [ "evidence.write" ] },
-    "scanner_findings"       => { read: [ "evidence.read" ] },
-    "finding_dispositions"   => { read: [ "evidence.read" ], write: [ "evidence.write" ],
+    "evidences"              => { read: [ EVIDENCE_READ ], write: [ EVIDENCE_WRITE ] },
+    "evidence_control_links" => { read: [ EVIDENCE_READ ], write: [ EVIDENCE_WRITE ] },
+    "attestations"           => { read: [ EVIDENCE_READ ], write: [ EVIDENCE_WRITE ] },
+    "attester_eligibility"   => { read: [ EVIDENCE_WRITE ] },
+    "aggregations"           => { write: [ EVIDENCE_WRITE ] },
+    "scan_runs"              => { read: [ EVIDENCE_READ ], write: [ EVIDENCE_WRITE ] },
+    "scanner_findings"       => { read: [ EVIDENCE_READ ] },
+    "finding_dispositions"   => { read: [ EVIDENCE_READ ], write: [ EVIDENCE_WRITE ],
                                   actions: { "approve" => [ "amendment.approve" ],
                                              "reject"  => [ "amendment.approve" ] } },
-    "hdf_amendments"         => { read: [ "evidence.read" ] },
+    "hdf_amendments"         => { read: [ EVIDENCE_READ ] },
     # #1354 / #1384 — the FedRAMP evaluation of each vulnerability, checked
     # against the boundary in the path, as the dispositions beside it are.
-    "fedramp_evaluations"    => { read: [ "evidence.read" ], write: [ "evidence.write" ] },
+    "fedramp_evaluations"    => { read: [ EVIDENCE_READ ], write: [ EVIDENCE_WRITE ] },
     # #1390 — the boundary's answer to each FedRAMP rule and KSI (the SDR),
     # checked against the boundary in the path, as its FedRAMP evaluations are.
-    "fedramp_statements"     => { read: [ "evidence.read" ], write: [ "evidence.write" ] },
+    "fedramp_statements"     => { read: [ EVIDENCE_READ ], write: [ EVIDENCE_WRITE ] },
     # #1390 — significant changes (SCN) follow evidence.*; incidents are
     # sensitive and have permissions of their own.
-    "fedramp_significant_changes" => { read: [ "evidence.read" ], write: [ "evidence.write" ] },
+    "fedramp_significant_changes" => { read: [ EVIDENCE_READ ], write: [ EVIDENCE_WRITE ] },
     "fedramp_incidents"      => { read: [ "incident.read" ], write: [ "incident.write" ] },
     # The Ongoing Certification Report summarizes incidents: the controller
     # also requires incident.read.
-    "fedramp_ongoing_reports" => { read: [ "evidence.read" ], write: [ "evidence.write" ] },
-    "disposition_poams"      => { read: [ "evidence.read" ] }, # #1368
-    "hdf_packages"           => { read: [ "evidence.read" ] },
-    "ksi_validations"        => { read: [ "evidence.read" ], write: [ "evidence.write" ],
+    "fedramp_ongoing_reports" => { read: [ EVIDENCE_READ ], write: [ EVIDENCE_WRITE ] },
+    "disposition_poams"      => { read: [ EVIDENCE_READ ] }, # #1368
+    "hdf_packages"           => { read: [ EVIDENCE_READ ] },
+    "ksi_validations"        => { read: [ EVIDENCE_READ ], write: [ EVIDENCE_WRITE ],
                                   actions: { "destroy" => :admin } },
 
     # ── Back matter, authoritative sources, federation ──────────────────
-    "back_matter_resources" => { read: [ "back_matter.read" ], write: [ "back_matter.write" ],
+    "back_matter_resources" => { read: [ "back_matter.read" ], write: [ BACK_MATTER_WRITE ],
                                  actions: {
-                                   "promote"           => [ "back_matter.promote", "back_matter.write" ],
-                                   "approve_promotion" => [ "back_matter.approve_promotion" ],
-                                   "reject_promotion"  => [ "back_matter.approve_promotion" ],
-                                   "promotion_queue"   => [ "back_matter.approve_promotion" ],
-                                   "bulk"              => [ "back_matter.bulk_import", "back_matter.write" ],
-                                   "archive"           => [ "back_matter.archive", "back_matter.write" ],
-                                   "restore"           => [ "back_matter.archive", "back_matter.write" ]
+                                   "promote"           => [ "back_matter.promote", BACK_MATTER_WRITE ],
+                                   "approve_promotion" => [ BACK_MATTER_APPROVE_PROMOTION ],
+                                   "reject_promotion"  => [ BACK_MATTER_APPROVE_PROMOTION ],
+                                   "promotion_queue"   => [ BACK_MATTER_APPROVE_PROMOTION ],
+                                   "bulk"              => [ "back_matter.bulk_import", BACK_MATTER_WRITE ],
+                                   "archive"           => [ "back_matter.archive", BACK_MATTER_WRITE ],
+                                   "restore"           => [ "back_matter.archive", BACK_MATTER_WRITE ]
                                  } },
     # Reads and create are scoped to the caller's organization, with no permission check.
-    "authoritative_sources" => { read: :authenticated, write: [ "back_matter.write" ],
+    "authoritative_sources" => { read: :authenticated, write: [ BACK_MATTER_WRITE ],
                                  actions: { "create" => :authenticated,
-                                            "export" => [ "back_matter.federate" ],
-                                            "import" => [ "back_matter.federate" ] } },
-    "federation_peers"      => { read: [ "back_matter.federate" ], write: [ "back_matter.federate" ] },
+                                            "export" => [ BACK_MATTER_FEDERATE ],
+                                            "import" => [ BACK_MATTER_FEDERATE ] } },
+    "federation_peers"      => { read: [ BACK_MATTER_FEDERATE ], write: [ BACK_MATTER_FEDERATE ] },
 
     # ── Exchange: connections, received documents, the exchange index (#1354)
     # Connections are instance-level: the controllers check connections.manage
@@ -174,13 +192,13 @@ module ApiRoutePermissions
     # A provider's push: signed with a key pinned on the connection, no token.
     "exchange_pushes"           => { write: :signed },
     # Received documents are checked against the boundary in the path.
-    "received_documents"        => { read: [ "evidence.read" ], write: [ "exchange.upload" ],
+    "received_documents"        => { read: [ EVIDENCE_READ ], write: [ "exchange.upload" ],
                                      actions: { "accept"  => EXCHANGE_REVIEW,
                                                 "respond" => EXCHANGE_REVIEW,
                                                 "reject"  => EXCHANGE_REVIEW } },
-    "exchange_indexes"          => { read: [ "evidence.read" ] },
+    "exchange_indexes"          => { read: [ EVIDENCE_READ ] },
     # FedRAMP's vulnerability reports for the boundary in the path (VER-RPT-VDT / -AVI).
-    "fedramp_reports"           => { read: [ "evidence.read" ] },
+    "fedramp_reports"           => { read: [ EVIDENCE_READ ] },
 
     # ── Administration ──────────────────────────────────────────────────
     "users"                  => { read: :admin, write: :admin,

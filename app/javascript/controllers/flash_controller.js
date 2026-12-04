@@ -53,6 +53,12 @@ export default class FlashController extends Controller {
 
   fadeOut(el) {
     el.classList.add("dismissing")
+    // With reduced motion there is no fade (application.css, #1401), so no
+    // animationend will ever fire: remove the flash now.
+    if (getComputedStyle(el).animationName === "none") {
+      el.remove()
+      return
+    }
     el.addEventListener("animationend", () => el.remove(), { once: true })
   }
 }

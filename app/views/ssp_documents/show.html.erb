@@ -133,19 +133,17 @@
     <div class="d-flex flex-wrap sparc-gap-045 sparc-flex-1">
       <% total_by_status.each do |status, count| %>
         <% next if count == 0 %>
-        <div class="summary-chip sparc-summary-chip sparc-border-l-3 <%= accent_class(ssp_status_color(status)) %>"
+        <%# A native button (#1401): Enter and Space activate it without any
+            keydown bindings, and it is in the tab order by default. %>
+        <button type="button"
+             class="summary-chip sparc-summary-chip sparc-border-l-3 <%= accent_class(ssp_status_color(status)) %>"
              data-filter-value="<%= status %>"
-             role="button"
-             tabindex="0"
              title="Click to filter: <%= status %>"
-             <%# Matches the CDEF/Profile/SAP chips: a bare action defaults to
-                 click, which a div never receives from the keyboard.
-                 Web:MouseEventWithoutKeyboardEquivalentCheck %>
-             data-action="click->heatmap-chip#apply keydown.enter->heatmap-chip#apply keydown.space->heatmap-chip#apply"
+             data-action="heatmap-chip#apply"
              data-heatmap-chip-filter-param="<%= status %>">
-          <div class="sparc-chip-count"><%= count %></div>
-          <div class="sparc-chip-label"><%= status %></div>
-        </div>
+          <span class="sparc-chip-count d-block"><%= count %></span>
+          <span class="sparc-chip-label d-block"><%= status %></span>
+        </button>
       <% end %>
     </div>
   </div>

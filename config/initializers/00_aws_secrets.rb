@@ -23,6 +23,8 @@
 #   CM-6  Configuration Settings (env var injection from centralized secret)
 # See: docs/compliance/nist-sp800-53-rev5-mapping.md
 
+require "json"
+
 # #1133 — the boot cannot load its configuration from Secrets Manager. Defined
 # here because this file runs before autoload.
 module SparcSecrets
@@ -41,7 +43,6 @@ if secrets_enabled
   # Required here, not at the top (#1133): the SDK is loaded only when this
   # deployment uses Secrets Manager, and this file runs before autoload.
   require "aws-sdk-secretsmanager"
-  require "json"
 
   # Explicit nil default: the blank? check below raises a specific,
   # actionable message. A no-default ENV.fetch would pre-empt it with an

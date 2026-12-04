@@ -106,7 +106,7 @@ class HdfTriageController < ApplicationController
     bundle = HdfPackageService.new(@boundary).build
     send_data JSON.pretty_generate(bundle),
               filename: "#{@boundary.slug || @boundary.uuid}-hdf-package.json",
-              type: "application/json", disposition: "attachment"
+              type: :json, disposition: "attachment"
   end
 
   def disposition
@@ -160,7 +160,7 @@ class HdfTriageController < ApplicationController
     doc = HdfAmendmentExportService.new(@boundary).export(verify: false)
     send_data JSON.pretty_generate(doc),
               filename: "#{@boundary.slug || @boundary.uuid}-amendments.hdf.json",
-              type: "application/json", disposition: "attachment"
+              type: :json, disposition: "attachment"
   rescue HdfAmendmentExportService::NoDispositions,
          HdfAmendmentExportService::UnexportableDisposition => e
     redirect_to triage_path, error: e.message
@@ -175,7 +175,7 @@ class HdfTriageController < ApplicationController
               metadata: { risks: Array(doc.dig("plan-of-action-and-milestones", "risks")).size })
     send_data JSON.pretty_generate(doc),
               filename: "#{@boundary.slug || @boundary.uuid}-poam.oscal.json",
-              type: "application/json", disposition: "attachment"
+              type: :json, disposition: "attachment"
   rescue DispositionPoamExportService::MissingNistFields, HdfAmendmentExportService::UnexportableDisposition,
          HdfRunner::Error, OscalValidationError => e
     redirect_to triage_path, error: "OSCAL POA&M not exported: #{e.message}"

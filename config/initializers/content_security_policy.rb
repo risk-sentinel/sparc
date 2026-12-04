@@ -21,10 +21,11 @@
 
 Rails.application.configure do
   config.content_security_policy do |policy|
+    cdn = "https://cdn.jsdelivr.net"
     policy.default_src :self
-    policy.script_src  :self, "https://cdn.jsdelivr.net"
-    policy.style_src   :self, :unsafe_inline, "https://cdn.jsdelivr.net"
-    policy.font_src    :self, :data, "https://cdn.jsdelivr.net"
+    policy.script_src  :self, cdn
+    policy.style_src   :self, :unsafe_inline, cdn
+    policy.font_src    :self, :data, cdn
     policy.img_src     :self, :data, :https
     policy.connect_src :self
     policy.object_src  :none
