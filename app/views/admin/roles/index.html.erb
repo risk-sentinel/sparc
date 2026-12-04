@@ -30,7 +30,7 @@
                 <%= role.scope.capitalize %>
               </span>
             </td>
-            <td class="small text-body-secondary" style="max-width: 300px;"><%= truncate(role.description.to_s, length: 80) %></td>
+            <td class="small text-body-secondary sparc-maxw-300px"><%= truncate(role.description.to_s, length: 80) %></td>
             <td><%= role.user_roles.count %></td>
             <td><%= role.sort_order %></td>
             <td class="text-end">

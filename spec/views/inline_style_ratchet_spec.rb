@@ -22,6 +22,8 @@ RSpec.describe "inline style= in views (#1047 ratchet)", type: :view do
   # Lower this with every slice. Never raise it.
   #
   # #1109 slice 1 took the 17 shared partials from 73 to 0 (244 -> 166).
+  # #1109 slices 2-4 took the other 68 views from 154 to 0 (166 -> 12). The 12
+  # left are the three mailers, exempt: email is not rendered under the page CSP.
   #
   # Slice 9 took control_catalogs/import.html.erb from 34 to 0 and introduced the
   # first SURFACE tokens: --sparc-ink / --sparc-ink-deep. Those two navies were
@@ -67,7 +69,7 @@ RSpec.describe "inline style= in views (#1047 ratchet)", type: :view do
   # This is the ONE circumstance in which the ceiling may go up — a correction
   # to what is being counted, never a regression in what is being guarded. Any
   # later increase is a rot-back and must be rejected.
-  let(:ceiling) { 166 }
+  let(:ceiling) { 12 }
 
   # A SECOND guard, learned the hard way in slice 4.
   #

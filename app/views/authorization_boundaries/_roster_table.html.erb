@@ -42,7 +42,7 @@
                   <%= link_to "Edit", edit_authorization_boundary_membership_path(boundary, p.membership), class: "sparc-action sparc-action--primary sparc-action--outline sparc-action--sm" %>
                   <%= button_to "Remove", authorization_boundary_membership_path(boundary, p.membership), method: :delete,
                         class: "sparc-action sparc-action--danger sparc-action--outline sparc-action--sm",
-                        form: { data: { turbo_confirm: "Remove this member? This cannot be undone." }, style: "display: inline;" } %>
+                        form: { data: { turbo_confirm: "Remove this member? This cannot be undone." }, class: "sparc-d-inline" } %>
                 </div>
               <% else %>
                 <span class="text-body-secondary small">Managed in admin</span>
