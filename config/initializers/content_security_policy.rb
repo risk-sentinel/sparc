@@ -8,8 +8,16 @@
 # directive at request time. Pages without nonce'd inline scripts have no
 # inline JS to begin with, so they're unaffected by the enforce flip.
 #
+# style-src carries no 'unsafe-inline' as of #1109 (the end of the #1047 sweep):
+# no view or Stimulus-built markup carries a style= attribute, which the CSP
+# would now block. Styles are classes in sparc-theme.css; a style set through
+# the CSSOM (element.style) is not governed by style-src and still applies. The
+# one page that keeps 'unsafe-inline' is the OSCAL overview, whose Mermaid
+# diagram writes a <style> into its SVG (HomeController#oscal_overview).
+# spec/views/inline_style_ratchet_spec.rb holds views at zero (mailers exempt:
+# email is not rendered under this header).
+#
 # Deferred to follow-up #528 (post-v1.7.0):
-#   - Remove 'unsafe-inline' from style-src (Bootstrap inline-style refactor)
 #   - Refactor remaining inline scripts into Stimulus controllers / ES modules
 #   - Add report-uri / report-to + collector backend
 #   - Trusted Types adoption
@@ -24,7 +32,8 @@ Rails.application.configure do
     cdn = "https://cdn.jsdelivr.net"
     policy.default_src :self
     policy.script_src  :self, cdn
-    policy.style_src   :self, :unsafe_inline, cdn
+    # NIST 800-53 SI-10 / SC-18 — no inline style attribute is honoured (#1109).
+    policy.style_src   :self, cdn
     policy.font_src    :self, :data, cdn
     policy.img_src     :self, :data, :https
     policy.connect_src :self
@@ -50,7 +59,11 @@ Rails.application.configure do
   # session id can craft inline scripts that the nonce-allowlist accepts.
   # SecureRandom.base64(16) produces a fresh 128-bit nonce per request.
   config.content_security_policy_nonce_generator = ->(_request) { SecureRandom.base64(16) }
-  config.content_security_policy_nonce_directives = %w[script-src]
+  # style-src carries the nonce too (#1109), which is Rails' default. The one
+  # inline <style> the pages rely on is Turbo's progress bar, which reads this
+  # nonce from csp_meta_tag. A style= ATTRIBUTE cannot carry a nonce, so it
+  # stays blocked.
+  config.content_security_policy_nonce_directives = %w[script-src style-src]
 
   # Enforcing mode as of v1.7.0 (#514). Violations are now BLOCKED, not
   # just reported. All inline <script> tags in app/views carry a matching
