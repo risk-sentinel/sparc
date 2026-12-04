@@ -31,6 +31,10 @@ v1 receives fixes through 2027-02-01; see [Upgrading](Upgrading). Every fix here
   - With "reduce motion" set in your operating system, notices and cards no longer slide or lift.
   - No colour changed.
   - webauthn 3.5.2 fixes GHSA-97v8-p42x-qfhv (a substring match on a security key's origin). SPARC was not exposed: it gives webauthn its allowed origins as a list, and the flaw needs a single string.
+- **Injected styles are blocked** ([#1109](https://github.com/risk-sentinel/sparc/issues/1109)). The Content-Security-Policy no longer allows inline styles (`style-src` without `'unsafe-inline'`), as scripts already were not. Someone who managed to inject markup could restyle a page or use CSS to read values out of it; now the browser refuses the injected style. Pages should look exactly as before: every screen was compared, pixel for pixel, with how it looked before the change.
+  - Pages with diagrams keep inline styles for the diagrams only: the OSCAL overview and the help guides. The help drawer shows a link to the full guide in place of each diagram, because it opens inside other pages. The help center's "page not found" keeps its own styling too.
+  - Email is unaffected.
+  - If a page looks unstyled after upgrading, the browser console names the blocked style; please report it.
 - **Security** ([#1413](https://github.com/risk-sentinel/sparc/pull/1413)):
   - The UBI 10 base image moves to release 1796161733, which carries Red Hat's sqlite-libs fix. Four sqlite-libs HIGHs are retired.
   - websocket-driver 0.9.1 fixes GHSA-7c6x-34q5-4g2j, alongside routine gem updates (puma 8.1.3, omniauth-oauth2 1.10.1, json 3.2.0, redis 6.1, addressable 2.10.0).
