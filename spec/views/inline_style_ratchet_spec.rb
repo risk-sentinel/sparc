@@ -182,7 +182,13 @@ RSpec.describe "inline style= in views (#1047 ratchet)", type: :view do
     /style="[^"]*"/,      # <div style="...">
     /style='[^']*'/,      # <div style='...'>
     /style:\s*"[^"]*"/,   # link_to ..., style: "..."
-    /style:\s*'[^']*'/    # link_to ..., style: '...'
+    /style:\s*'[^']*'/,   # link_to ..., style: '...'
+    # #1109 — a style passed as a VARIABLE or expression. Five _item_actions
+    # partials built `size = "padding: ...; font-size: ..."` and passed
+    # `style: size`, which none of the forms above match, so 72 inline styles
+    # per document index went uncounted, and were found only when the browser
+    # blocked them after 'unsafe-inline' came out.
+    /(?<![\w])style:\s*(?!["'\s])[A-Za-z_@][\w.@\[\]()]*/
   ].freeze
 
   # The SAME defect in the HELPER form, which the guard above cannot see.
