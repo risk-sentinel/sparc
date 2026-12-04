@@ -95,7 +95,7 @@
       <div class="sparc-readiness-bar">
         <% { complete: "Complete", partial: "Partial", absent: "Not started", optional_none: "None (optional)", not_modelled: "Not modelled" }.each do |state, label| %>
           <% next if summary[state].to_i.zero? %>
-          <span class="sparc-readiness-bar__seg sparc-readiness-bar__seg--<%= state %>" style="flex-grow: <%= summary[state] %>;"
+          <span class="sparc-readiness-bar__seg sparc-readiness-bar__seg--<%= state %>" data-controller="bar" data-bar-grow-value="<%= summary[state] %>"
                 title="<%= label %>: <%= summary[state] %>" data-state="<%= state %>"></span>
         <% end %>
       </div>

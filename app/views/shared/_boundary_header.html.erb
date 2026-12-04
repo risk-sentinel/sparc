@@ -10,9 +10,9 @@
     the boundary; the warning for a document with none stays. %>
 <% if ab && shell_nav? %>
 <% elsif ab %>
-  <div class="sparc-card" style="margin-bottom: 1rem; padding: 0.65rem 1rem; background: rgba(52,152,219,0.04); border-left: 3px solid rgba(52,152,219,0.4);">
-    <div style="font-size: 0.78rem; color: var(--bs-secondary-color);">Boundary</div>
-    <div style="font-size: 0.95rem; font-weight: 500;">
+  <div class="sparc-card sparc-boundary-strip sparc-boundary-strip--linked">
+    <div class="sparc-fs-078 sparc-color-secondary">Boundary</div>
+    <div class="sparc-fs-095 sparc-fw-500">
       <%= link_to ab.name, authorization_boundary_path(ab), class: "text-decoration-none" %>
       <% if (title = ab.system_title).present? %>
         <span class="text-body-secondary sparc-fw-400 sparc-fs-085">&middot; System: <%= title %></span>

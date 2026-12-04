@@ -15,11 +15,16 @@ import { Controller } from "@hotwired/stimulus"
 // Markup contract:
 //   <div class="sparc-bar-fill" data-controller="bar" data-bar-pct-value="73.4">
 //
+// #1109 — a segment that takes its SHARE of a flex row instead (the boundary
+// readiness bar): data-bar-grow-value sets flex-grow. Same reason: a count is
+// continuous, so it cannot be a class.
+//   <span class="sparc-readiness-bar__seg" data-controller="bar" data-bar-grow-value="3">
+//
 // The class starts the bar at width 0, so with JS unavailable the bar renders
 // empty rather than full — an under-report, which is the safe direction for a
 // compliance figure.
 export default class BarController extends Controller {
-  static values = { pct: Number }
+  static values = { pct: Number, grow: Number }
 
   connect() {
     this.render()
@@ -29,7 +34,15 @@ export default class BarController extends Controller {
     this.render()
   }
 
+  growValueChanged() {
+    this.render()
+  }
+
   render() {
+    if (this.hasGrowValue) {
+      this.element.style.flexGrow = String(Math.max(this.growValue, 0))
+      return
+    }
     const pct = Number.isFinite(this.pctValue) ? this.pctValue : 0
     this.element.style.width = `${Math.min(Math.max(pct, 0), 100)}%`
   }

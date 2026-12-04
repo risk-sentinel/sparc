@@ -24,7 +24,7 @@
     <%= button_to "Re-validate", revalidate_path, method: :patch,
         class: "sparc-action sparc-action--info sparc-action--outline sparc-action--sm",
         data: { turbo_confirm: "Re-run quality validation on this catalog?" },
-        form: { style: "display: inline;" } %>
+        form: { class: "sparc-d-inline" } %>
   </div>
   <details<%= " open" if has_warnings %>>
     <summary class="card-header d-flex align-items-center justify-content-between sparc-cursor-pointer sparc-list-none">
