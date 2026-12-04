@@ -199,7 +199,7 @@
     <div class="mb-4">
       <h6 class="fw-semibold">Remarks</h6>
       <% if remarks.present? %>
-        <div style="white-space: pre-wrap;" class="small"><%= remarks %></div>
+        <div class="small sparc-prewrap"><%= remarks %></div>
       <% else %>
         <p class="text-body-tertiary small fst-italic">No remarks</p>
       <% end %>
@@ -394,7 +394,7 @@
 
         <%# ── Advanced: Raw JSON for structured fields ── %>
         <details class="mb-3" open>
-          <summary class="form-label small fw-semibold" style="cursor: pointer;">Advanced: Responsible Parties, Properties, Links, Document IDs, Locations</summary>
+          <summary class="form-label small fw-semibold sparc-cursor-pointer">Advanced: Responsible Parties, Properties, Links, Document IDs, Locations</summary>
           <% advanced_data = metadata.slice("responsible-parties", "props", "links", "document-ids", "locations")
              # Pre-populate with template structure for empty fields
              advanced_template = {

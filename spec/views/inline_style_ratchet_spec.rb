@@ -21,6 +21,10 @@ RSpec.describe "inline style= in views (#1047 ratchet)", type: :view do
 
   # Lower this with every slice. Never raise it.
   #
+  # #1109 slice 1 took the 17 shared partials from 73 to 0 (244 -> 166).
+  # #1109 slices 2-4 took the other 68 views from 154 to 0 (166 -> 12). The 12
+  # left are the three mailers, exempt: email is not rendered under the page CSP.
+  #
   # Slice 9 took control_catalogs/import.html.erb from 34 to 0 and introduced the
   # first SURFACE tokens: --sparc-ink / --sparc-ink-deep. Those two navies were
   # hand-written 25 times across both stylesheets and the views with no name;
@@ -178,7 +182,13 @@ RSpec.describe "inline style= in views (#1047 ratchet)", type: :view do
     /style="[^"]*"/,      # <div style="...">
     /style='[^']*'/,      # <div style='...'>
     /style:\s*"[^"]*"/,   # link_to ..., style: "..."
-    /style:\s*'[^']*'/    # link_to ..., style: '...'
+    /style:\s*'[^']*'/,   # link_to ..., style: '...'
+    # #1109 — a style passed as a VARIABLE or expression. Five _item_actions
+    # partials built `size = "padding: ...; font-size: ..."` and passed
+    # `style: size`, which none of the forms above match, so 72 inline styles
+    # per document index went uncounted, and were found only when the browser
+    # blocked them after 'unsafe-inline' came out.
+    /(?<![\w])style:\s*(?!["'\s])[A-Za-z_@][\w.@\[\]()]*/
   ].freeze
 
   # The SAME defect in the HELPER form, which the guard above cannot see.

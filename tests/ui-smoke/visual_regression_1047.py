@@ -150,15 +150,28 @@ def _shoot_bounded(page, label: str, path: str, out_dir: Path) -> bool:
     if stale.exists():
         stale.unlink()  # the same page fitted whole on a previous run
 
-    bands = math.ceil(dims["h"] / BAND_CSS_HEIGHT)
-    for i in range(bands):
-        y = i * BAND_CSS_HEIGHT
-        dest = out_dir / f"{label}{BAND_SEP}{i:03d}.png"
-        page.screenshot(
-            path=str(dest), full_page=True,
-            clip={"x": 0, "y": y, "width": dims["w"],
-                  "height": min(BAND_CSS_HEIGHT, dims["h"] - y)},
-        )
+    # #1109 — bands are VIEWPORT shots: the viewport is one band tall and the
+    # page is scrolled to each band in turn. The previous method, a full_page
+    # capture clipped to the band, made Chromium render the WHOLE page for
+    # every band; the demo SSP (420,889 css px, disclosures expanded) took ~2
+    # minutes a band and 53 bands, and the default 30s timeout stopped the
+    # capture outright. A viewport shot renders one band: ~2s.
+    #
+    # Bands step by BAND_STEP, a little less than a band, because the navbar is
+    # sticky-top: after a scroll it covers the top of the viewport, and the
+    # overlap puts whatever it hides into the previous band. A baseline and the
+    # capture it is compared with must both be taken this way.
+    page.set_viewport_size({"width": cap.VIEWPORT["width"], "height": BAND_CSS_HEIGHT})
+    try:
+        bands = 1 + max(0, math.ceil((dims["h"] - BAND_CSS_HEIGHT) / BAND_STEP))
+        for i in range(bands):
+            dest = out_dir / f"{label}{BAND_SEP}{i:03d}.png"
+            page.evaluate(f"window.scrollTo(0, {i * BAND_STEP})")
+            page.wait_for_timeout(200)
+            page.screenshot(path=str(dest), full_page=False, timeout=BAND_TIMEOUT_MS)
+    finally:
+        page.evaluate("window.scrollTo(0, 0)")
+        page.set_viewport_size(cap.VIEWPORT)
     print(f"  ✓ {label:32s} {path}  -> {bands} bands  "
           f"({dims['w']}x{dims['h']} css = {device_px / 1e6:,.0f}M device px, "
           f"over the {MAX_DEVICE_PIXELS / 1e6:,.0f}M ceiling)")
@@ -201,6 +214,10 @@ MAX_DEVICE_PIXELS = 200_000_000
 # One band, in CSS px. At the 1440 viewport and DEVICE_SCALE 2 that is a
 # 2880x16000 bitmap (~184 MB) — comfortably inside the ceiling.
 BAND_CSS_HEIGHT = 8000
+# Banded capture (see _shoot_bounded): scroll step, a band less the sticky
+# navbar's reach plus margin, and the per-band screenshot timeout (ms).
+BAND_STEP = BAND_CSS_HEIGHT - 120
+BAND_TIMEOUT_MS = 60_000
 
 # Marks a banded capture: `ssp_show__band007.png`. `_compare` matches captures by
 # filename, so bands compare band-for-band with no special casing, and a page
@@ -255,6 +272,25 @@ EXTRA_STATIC = [
     ("ssp_wizard_new", "/ssp_documents/wizard"),
     ("catalog_import", "/control_catalogs/import"),
     ("stig_parser", "/converters/stig_parser"),
+    # #1109 — the sweep tail's screens the inventory did not reach.
+    ("oscal_overview", "/oscal-overview"),
+    ("webauthn_credentials", "/webauthn_credentials"),
+    ("profile_select_catalog", "/profile_documents/select_catalog"),
+    # A converter RECORD, by its demo-seed slug: the index's first link is the
+    # STIG parser tool, not a converter. (No CDEF edit screen: every demo CDEF
+    # is AWS Labs or published, and both redirect edit to the show page, which
+    # would compare the wrong screen under this label.)
+    ("converter_show", "/converters/disa-cci-nist-sp-800-53"),
+]
+
+# #1109 — show pages outside `pages.py`, discovered from their index the same
+# way SHOW_PAGES are: (label, index_path, prefix).
+EXTRA_SHOW = [
+    ("admin_service_account_show", "/admin/service_accounts", "/admin/service_accounts"),
+    ("authoritative_source_show", "/authoritative_sources", "/authoritative_sources"),
+    ("control_mapping_show", "/control_mappings", "/control_mappings"),
+    ("evidence_show", "/evidences", "/evidences"),
+    ("federation_peer_show", "/federation_peers", "/federation_peers"),
 ]
 
 # Member routes hung off a document that is discovered at runtime: the show URL
@@ -295,6 +331,32 @@ LINK_FROM_SHOW = [
 # and that is a different screen.
 EDIT_FROM_SHOW = [
     ("catalog_control_edit", "control_family_show", "/controls/", "/edit"),
+    # #1109 — item-level forms, reached from the document that lists them.
+    ("poam_item_edit", "poam_show", "/poam_items/", "/edit"),
+    ("profile_control_edit", "profile_show", "/profile_controls/", "/edit"),
+]
+
+# #1109 — member and nested routes appended to ANY captured screen, including
+# ones resolved by LINK_FROM_SHOW / EDIT_FROM_SHOW. Runs last for that reason;
+# EXTRA_FROM_SHOW runs before those lists and cannot see their results.
+# (label, from_label, suffix)
+EXTRA_FROM_ANY = [
+    ("admin_service_account_edit", "admin_service_account_show", "/edit"),
+    ("authoritative_source_edit", "authoritative_source_show", "/edit"),
+    # Without ?type= the action redirects to the boundary page.
+    ("authorization_boundary_attach", "authorization_boundary_show", "/attach_document?type=ssp"),
+    ("boundary_environment_new", "authorization_boundary_show", "/boundaries/new"),
+    ("control_family_new", "control_catalog_show", "/control_families/new"),
+    ("control_family_edit", "control_family_show", "/edit"),
+    ("catalog_control_new", "control_family_show", "/catalog_controls/new"),
+    ("poam_item_new", "poam_show", "/poam_items/new"),
+    ("poam_finding_new", "poam_show", "/poam_findings/new"),
+    ("poam_observation_new", "poam_show", "/poam_observations/new"),
+    ("poam_risk_new", "poam_show", "/poam_risks/new"),
+    ("poam_remediation_new", "poam_show", "/poam_remediations/new"),
+    ("poam_local_component_new", "poam_show", "/poam_local_components/new"),
+    ("profile_control_new", "profile_show", "/profile_controls/new"),
+    ("profile_manage_controls", "profile_show", "/manage_controls"),
 ]
 
 
@@ -442,6 +504,22 @@ def _capture(out_dir: Path, pin_from: Path | None = None, only: set[str] | None 
             resolved[label] = path
             ok, fail = (ok + 1, fail) if cap._shoot(page, label, path, out_dir) else (ok, fail + 1)
 
+        for label, index_path, prefix in EXTRA_SHOW:
+            if not want(label):
+                continue
+            href = pinned.get(label) or cap._first_show_href(page, index_path, prefix)
+            if not href:
+                print(f"  – {label:32s} no record on this deployment — skipped")
+                skipped += 1
+                continue
+            resolved[label] = href
+            if cap._shoot(page, label, href, out_dir):
+                ok += 1
+            else:
+                fail += 1
+                if label in pinned:
+                    drifted.append((label, href))
+
         for label, from_label, suffix in EXTRA_FROM_SHOW:
             if not want(label):
                 continue
@@ -493,6 +571,23 @@ def _capture(out_dir: Path, pin_from: Path | None = None, only: set[str] | None 
                 ok += 1
             else:
                 fail += 1
+
+        for label, from_label, suffix in EXTRA_FROM_ANY:
+            if not want(label):
+                continue
+            base = pinned.get(label) or resolved.get(from_label) or pinned.get(from_label)
+            if not base:
+                print(f"  – {label:32s} needs {from_label}, which was not captured — skipped")
+                skipped += 1
+                continue
+            href = base if base.endswith(suffix) else base + suffix
+            resolved[label] = href
+            if cap._shoot(page, label, href, out_dir):
+                ok += 1
+            else:
+                fail += 1
+                if label in pinned:
+                    drifted.append((label, href))
 
         browser.close()
 
@@ -859,6 +954,14 @@ def _check_cascade(pin_from: Path | None) -> int:
             href = pinned.get(label) or cap._first_show_href(page, index_path, index_path)
             if href:
                 targets.append((label, href))
+        # #1109 — the static and index-discovered extras: the cascade check
+        # never visited EXTRA_STATIC before, so the STIG parser, the catalog
+        # import and the SSP wizard were captured but never cascade-checked.
+        targets.extend(EXTRA_STATIC)
+        for label, index_path, prefix in EXTRA_SHOW:
+            href = pinned.get(label) or cap._first_show_href(page, index_path, prefix)
+            if href:
+                targets.append((label, href))
         for label, from_label, needle in LINK_FROM_SHOW:
             href = pinned.get(label)
             if not href:
@@ -884,6 +987,16 @@ def _check_cascade(pin_from: Path | None) -> int:
             # are the only ones carrying the converted form controls, the check
             # skipped every element it existed to inspect and reported PASS.
             # Only the FROM label's url needs the suffix.
+            pinned_self = pinned.get(label)
+            if pinned_self:
+                targets.append((label, pinned_self))
+                continue
+            base = pinned.get(from_label) or next(
+                (h for lbl, h in targets if lbl == from_label), None)
+            if base:
+                targets.append((label, base.rstrip("/") + suffix))
+
+        for label, from_label, suffix in EXTRA_FROM_ANY:
             pinned_self = pinned.get(label)
             if pinned_self:
                 targets.append((label, pinned_self))

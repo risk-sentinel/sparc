@@ -27,7 +27,7 @@
   <%# More than one SSP claims this boundary; the SSP tile below shows only
       one of them. Named here so the right one can be kept and the others
       re-linked from their own pages. %>
-  <div class="sparc-card mb-3" role="alert" style="padding: 0.65rem 1rem; border-left: 3px solid rgba(243,156,18,0.6);">
+  <div class="sparc-card mb-3 sparc-boundary-alert" role="alert">
     <strong><%= @linked_ssps.size %> system security plans point at this boundary.</strong>
     <span class="text-body-secondary">A boundary has one SSP; the tiles below show only one of them.
       Open each and keep the right one linked:</span>
@@ -66,7 +66,7 @@
                 <%= link_to "Edit", edit_authorization_boundary_boundary_path(boundary, environment), class: "sparc-action sparc-action--primary sparc-action--outline sparc-action--sm" %>
                 <%= button_to "Delete", authorization_boundary_boundary_path(boundary, environment), method: :delete,
                       class: "sparc-action sparc-action--danger sparc-action--outline sparc-action--sm",
-                      form: { data: { turbo_confirm: "Delete this environment? This cannot be undone." }, style: "display: inline;" } %>
+                      form: { data: { turbo_confirm: "Delete this environment? This cannot be undone." }, class: "sparc-d-inline" } %>
               </div>
             <% end %>
           </div>

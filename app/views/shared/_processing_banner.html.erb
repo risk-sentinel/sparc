@@ -32,7 +32,7 @@
     <p class="sparc-processing-text">
       <%= document.error_message.presence || "An unknown error occurred." %>
     </p>
-    <div style="margin-top: 1.25rem;">
+    <div class="sparc-mt-125r">
       <%= link_to "← #{back_label}", back_path, class: "sparc-btn-ghost" %>
     </div>
   </div>
@@ -45,23 +45,23 @@
       for more than <%= stuck_minutes %> minutes with no progress. The parsing
       job may have failed silently or never been queued.
     </p>
-    <p class="sparc-processing-text-muted" style="font-size: 0.85rem;">
+    <p class="sparc-processing-text-muted sparc-fs-085">
       Try deleting and re-uploading the document. If this keeps happening,
       contact an administrator to check the background job queue.
     </p>
-    <div style="margin-top: 1.25rem;">
+    <div class="sparc-mt-125r">
       <%= link_to "← #{back_label}", back_path, class: "sparc-btn-ghost" %>
     </div>
   </div>
 <% else %>
   <div class="sparc-processing-banner">
-    <div style="margin-bottom: 0.75rem;">
+    <div class="sparc-mb-075">
       <span class="sparc-spinner"></span>
     </div>
     <h2 class="sparc-processing-title sparc-processing-title-pending"><%= title %></h2>
 
     <% if progress_message.present? %>
-      <p class="sparc-processing-text-muted" style="margin-bottom: 0.25rem;">
+      <p class="sparc-processing-text-muted sparc-mb-025">
         <strong><%= document.original_filename %></strong>
       </p>
       <p class="sparc-processing-text-muted">
@@ -75,7 +75,7 @@
     <% end %>
 
     <% if started_at.present? %>
-      <p class="sparc-processing-text-muted" style="font-size: 0.75rem; opacity: 0.7;">
+      <p class="sparc-processing-text-muted sparc-fs-075 sparc-opacity-07">
         Started <%= time_ago_in_words(Time.parse(started_at)) %> ago
       </p>
     <% end %>

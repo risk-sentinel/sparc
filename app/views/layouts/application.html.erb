@@ -21,6 +21,12 @@
     <meta name="turbo-cache-control" content="no-cache">
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
+    <%# #1109 — a page with an inline-style exception (InlineStyleException)
+        must be loaded in full: a Turbo Drive visit swaps the body but keeps the
+        PREVIOUS page's CSP, so the exception would not apply. %>
+    <% if @inline_style_exception %>
+      <meta name="turbo-visit-control" content="reload">
+    <% end %>
 
     <%# #936 — without these a browser falls back to /favicon.ico, which did not
         exist, so a saved SPARC URL showed the generic globe. All same-origin, so
@@ -74,7 +80,10 @@
       controller to set a flash, so the feedback has to come from the client. %>
   <%# 1.18.0-rf — sparc-shell marks the new navigation, so the page frame's
       styles apply. %>
-  <body data-controller="video-easter-egg details-arrow submit-feedback help-drawer" class="sparc-shell">
+  <%# #1109 — and LEAVING a page with an inline-style exception loads the next
+      one in full too, or its relaxed style-src would carry over to a page that
+      should be strict (InlineStyleException). %>
+  <body data-controller="video-easter-egg details-arrow submit-feedback help-drawer" class="sparc-shell"<%= ' data-turbo="false"'.html_safe if @inline_style_exception %>>
     <%= render "shared/skip_link" %>
     <%# #1289 — the icon sprite, once per page; IconHelper#icon draws from it. %>
     <%= render "shared/icon_sprite" %>

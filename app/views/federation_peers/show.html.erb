@@ -8,11 +8,11 @@
       <div class="d-flex gap-2">
         <%= button_to "Pull now", sync_federation_peer_path(@peer), method: :post,
                       class: "sparc-action sparc-action--info sparc-action--outline",
-                      form: { style: "display:inline-block;" } %>
+                      form: { class: "sparc-d-inline-block" } %>
         <%= link_to "Edit", edit_federation_peer_path(@peer), class: "sparc-action sparc-action--primary sparc-action--outline" %>
         <%= button_to "Delete", federation_peer_path(@peer), method: :delete,
                       class: "sparc-action sparc-action--danger sparc-action--outline",
-                      form: { style: "display:inline-block;",
+                      form: { class: "sparc-d-inline-block",
                               data: { turbo_confirm: "Remove peer #{@peer.name}? Imported resources are kept." } } %>
       </div>
     </div>

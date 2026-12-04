@@ -1,9 +1,9 @@
-<div class="card" style="max-width: 640px; margin: 0 auto;">
+<div class="card sparc-maxw-640px sparc-mx-auto">
   <div class="mb-4">
-    <div class="text-body-secondary" style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.25rem;">
-      <%= link_to @profile_document.name, profile_document_path(@profile_document), class: "text-primary", style: "text-decoration: none;" %>
+    <div class="text-body-secondary sparc-fs-075 sparc-tt-uppercase sparc-ls-008em sparc-mb-025">
+      <%= link_to @profile_document.name, profile_document_path(@profile_document), class: "text-primary sparc-td-none" %>
     </div>
-    <h2 style="margin: 0;">Add Control</h2>
+    <h2 class="sparc-m-0">Add Control</h2>
   </div>
 
   <%= render "form", profile_control: @profile_control, profile_document: @profile_document %>

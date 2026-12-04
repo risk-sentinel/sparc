@@ -44,8 +44,8 @@ export default class CdefControlController extends Controller {
         if (data.success) {
           const display = document.getElementById(`field-display-${controlId}-${fieldName}`)
           display.innerHTML = value
-            ? '<div style="white-space: pre-wrap;">' + this.#escapeHtml(value) + "</div>"
-            : '<span class="text-body-tertiary fst-italic" style="font-size: 0.82rem;">Click &#x270E; to add</span>'
+            ? '<div class="sparc-prewrap">' + this.#escapeHtml(value) + "</div>"
+            : '<span class="text-body-tertiary fst-italic sparc-fs-082">Click &#x270E; to add</span>'
           this.#toggleField(controlId, fieldName)
         } else {
           alert("Error: " + (data.error || "Unknown error"))

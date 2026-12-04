@@ -7,10 +7,10 @@
     compact — true in a card, where there is less width than a table cell
 %>
 <% doc = local_assigns[:doc] %>
-<% size = local_assigns.fetch(:compact, false) ? "padding: 0.2rem 0.5rem; font-size: 0.75rem;" : "padding: 0.25rem 0.6rem; font-size: 0.78rem;" %>
+<% size = local_assigns.fetch(:compact, false) ? "sparc-p-02-05 sparc-fs-075" : "sparc-p-025-06 sparc-fs-078" %>
 
 <div class="d-flex flex-wrap gap-1 align-items-center">
-  <%= link_to "View", poam_document_path(doc), class: "sparc-action sparc-action--neutral sparc-action--outline sparc-action--sm", style: size %>
+  <%= link_to "View", poam_document_path(doc), class: "sparc-action sparc-action--neutral sparc-action--outline sparc-action--sm #{size}" %>
   <% if doc.completed? %>
     <%# #451 A1: shared partial routes dropdown clicks through the
         Stimulus modal that surfaces specific validation errors. %>
@@ -23,7 +23,6 @@
           document_type: "POAM" %>
   <% end %>
   <%= button_to "Delete", poam_document_path(doc), method: :delete,
-        class: "sparc-action sparc-action--danger sparc-action--outline sparc-action--sm",
-        style: size,
-        form: { data: { turbo_confirm: "Delete '#{doc.name}'? This cannot be undone." }, style: "display: inline;" } %>
+        class: "sparc-action sparc-action--danger sparc-action--outline sparc-action--sm #{size}",
+        form: { data: { turbo_confirm: "Delete '#{doc.name}'? This cannot be undone." }, class: "sparc-d-inline" } %>
 </div>

@@ -13,21 +13,21 @@
 %>
 
 <% if parts.any? %>
-  <details style="margin-top: 0.35rem;">
-    <summary class="text-body-secondary" style="cursor: pointer; font-size: 0.78rem;">
+  <details class="sparc-mt-035">
+    <summary class="text-body-secondary sparc-cursor-pointer sparc-fs-078">
       Catalog Parts (<%= pluralize(parts.size, "part") %>) — read-only
     </summary>
-    <div class="mt-2" style="border-left: 2px solid rgba(127,140,141,0.25); padding-left: 0.6rem;">
+    <div class="mt-2 sparc-parts-branch">
       <% render_part = ->(part, depth) {
         children = by_parent[part.part_id] || []
       %>
-        <div style="margin-bottom: 0.4rem; padding-left: <%= depth * 0.75 %>rem;">
-          <div style="font-size: 0.74rem;">
-            <span class="badge bg-body-secondary" style="font-weight: 500;"><%= part.part_name %></span>
-            <code style="font-size: 0.74rem;"><%= part.label.presence || part.part_id %></code>
+        <div class="sparc-mb-04 sparc-indent-<%= [depth, 8].min %>">
+          <div class="sparc-fs-074">
+            <span class="badge bg-body-secondary sparc-fw-500"><%= part.part_name %></span>
+            <code class="sparc-fs-074"><%= part.label.presence || part.part_id %></code>
           </div>
           <% if part.prose.present? %>
-            <div class="text-body-secondary" style="font-size: 0.78rem; margin-top: 0.15rem;">
+            <div class="text-body-secondary sparc-fs-078 sparc-mt-015">
               <%= part.prose %>
             </div>
           <% end %>
