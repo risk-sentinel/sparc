@@ -47,7 +47,17 @@ class HelpController < ApplicationController
 
   private
 
+  # #1109 — public/404.html styles itself with a <style> block, which carries no
+  # nonce. Rendered through a controller it gets the page CSP, whose style-src no
+  # longer allows 'unsafe-inline', so the page would lose its styling. This one
+  # response keeps its CSP but lets its own <style> apply: 'unsafe-inline' and no
+  # style-src nonce (a nonce makes browsers ignore 'unsafe-inline'). The same
+  # file served for any other 404, by ShowExceptions, carries no CSP header.
   def not_found
+    policy = current_content_security_policy
+    policy.style_src :self, :unsafe_inline, "https://cdn.jsdelivr.net"
+    request.content_security_policy = policy
+    request.content_security_policy_nonce_directives = %w[script-src]
     render file: Rails.root.join("public/404.html"), status: :not_found, layout: false
   end
 end
