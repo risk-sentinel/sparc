@@ -25,5 +25,5 @@
   <%= button_to "Delete", poam_document_path(doc), method: :delete,
         class: "sparc-action sparc-action--danger sparc-action--outline sparc-action--sm",
         style: size,
-        form: { data: { turbo_confirm: "Delete '#{doc.name}'? This cannot be undone." }, style: "display: inline;" } %>
+        form: { data: { turbo_confirm: "Delete '#{doc.name}'? This cannot be undone." }, class: "sparc-d-inline" } %>
 </div>

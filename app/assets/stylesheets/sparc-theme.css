@@ -4568,3 +4568,60 @@ table.sparc-viewer-changes, table.sparc-viewer-errors { table-layout: fixed; wid
 .sparc-p-075-1r { padding: 0.75rem 1rem; }
 .sparc-d-inline-block { display: inline-block; }
 .sparc-mb-01 { margin-bottom: 0.1rem; }
+
+/* Nesting depth as a class. `style="padding-left: <%= depth * 0.75 %>rem"`
+   cannot survive the directive's removal. 0.75rem per level, as before; the
+   deepest catalog part measured is depth 4, and callers clamp at 8. !important
+   because depth 0 sets a table cell's padding-left to 0, which the inline style
+   won against Bootstrap's `.table > :not(caption) > * > *` (0,1,1). */
+.sparc-indent-0 { padding-left: 0 !important; }
+.sparc-indent-1 { padding-left: 0.75rem !important; }
+.sparc-indent-2 { padding-left: 1.5rem !important; }
+.sparc-indent-3 { padding-left: 2.25rem !important; }
+.sparc-indent-4 { padding-left: 3rem !important; }
+.sparc-indent-5 { padding-left: 3.75rem !important; }
+.sparc-indent-6 { padding-left: 4.5rem !important; }
+.sparc-indent-7 { padding-left: 5.25rem !important; }
+.sparc-indent-8 { padding-left: 6rem !important; }
+
+/* A left accent read from Bootstrap's success colour, for the one callout that
+   used it rather than a fixed hex. Consumed by .sparc-border-l-3. */
+.sparc-accent--bs-success { --sparc-accent: var(--bs-success); }
+
+/* Single values the remaining views used. */
+.sparc-color-success { color: var(--bs-success); }
+.sparc-color-link { color: var(--bs-link-color); }
+.sparc-color-aaa { color: #aaa; }
+.sparc-p-125r { padding: 1.25rem; }
+.sparc-p-05-1r { padding: 0.5rem 1rem; }
+.sparc-p-025-05 { padding: 0.25rem 0.5rem; }
+.sparc-p-025-06 { padding: 0.25rem 0.6rem; }
+.sparc-fs-074 { font-size: 0.74rem !important; }
+.sparc-ls-006r { letter-spacing: 0.06rem; }
+.sparc-ls-008em { letter-spacing: 0.08em; }
+.sparc-self-center { align-self: center; }
+.sparc-me-05 { margin-right: 0.5rem; }
+.sparc-w-80px { width: 80px; }
+.sparc-w-120px { width: 120px; }
+.sparc-w-5r { width: 5rem; }
+.sparc-w-11r { width: 11rem; }
+.sparc-maxw-300px { max-width: 300px; }
+.sparc-maxw-640px { max-width: 640px; }
+.sparc-maxw-700px { max-width: 700px; }
+.sparc-maxw-720px { max-width: 720px; }
+.sparc-maxw-900px { max-width: 900px; }
+.sparc-maxw-22r { max-width: 22rem; }
+.sparc-maxw-60r { max-width: 60rem; }
+.sparc-minw-18r { min-width: 18rem; }
+.sparc-scroll-y-16r { max-height: 16rem; overflow-y: auto; }
+.sparc-img-block { max-width: 100%; display: block; }
+.sparc-img-fit { max-width: 100%; height: auto; }
+
+/* Components with one shape each. */
+.sparc-scroll-panel { max-height: 600px; overflow-y: auto; border: 1px solid #dee2e6; border-radius: 0.375rem; padding: 1rem; }
+.sparc-parts-branch { border-left: 2px solid rgba(127,140,141,0.25); padding-left: 0.6rem; }
+.sparc-statement-block--cdef { background: rgba(155,89,182,0.04); border-color: rgba(155,89,182,0.18); border-left: 3px solid #9b59b6; margin-top: 0.75rem; }
+.sparc-avatar--xl { width: 128px; height: 128px; font-size: 3rem; }
+/* The boundary page's warning row. On .sparc-card the border-left colour loses
+   to its !important border colour, as it did inline; kept as rendered. */
+.sparc-boundary-alert { padding: 0.65rem 1rem; border-left: 3px solid rgba(243,156,18,0.6); }

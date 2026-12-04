@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { setVisible } from "controllers/visibility"
 
 // Stimulus controller for family-level control selection in profile creation
 // and management pages.
@@ -41,11 +42,11 @@ export default class FamilySelectorController extends Controller {
   catalogChanged() {
     const catalogId = this.catalogSelectTarget.value
     if (!catalogId) {
-      this.controlsSectionTarget.style.display = "none"
+      setVisible(this.controlsSectionTarget, false)
       return
     }
 
-    this.controlsSectionTarget.style.display = "block"
+    setVisible(this.controlsSectionTarget, true)
     this.controlsListTarget.innerHTML = '<p class="text-muted">Loading controls...</p>'
 
     fetch(`${this.catalogUrlValue}/${catalogId}.json`)

@@ -14,7 +14,7 @@
     <div class="d-flex gap-3 align-items-center">
       <%= f.submit "Upload and Convert", class: "sparc-action sparc-action--info sparc-action--solid" %>
       <%= link_to "or Create from Wizard", wizard_sar_documents_path,
-            style: "color: var(--bs-link-color); font-size: 0.9rem;" %>
+            class: "sparc-color-link sparc-fs-09" %>
       <%= link_to "Cancel", sar_documents_path, class: "sparc-action sparc-action--neutral sparc-action--ghost" %>
     </div>
   <% end %>
@@ -49,14 +49,14 @@
 
 <div class="card">
   <h3>Import Notes</h3>
-  <div class="text-body-secondary" style="font-size: 0.9rem; line-height: 1.6;">
+  <div class="text-body-secondary sparc-fs-09 sparc-lh-16">
     <p class="mb-0"><strong>OSCAL (JSON, XML, YAML)</strong> &mdash; OSCAL Assessment Results files are auto-detected and require no column mapping.</p>
   </div>
 </div>
 
 <div class="card">
   <h3>Supported OSCAL Formats</h3>
-  <table class="table table-sm mb-0" style="font-size: 0.85rem;">
+  <table class="table table-sm mb-0 sparc-fs-085">
     <thead><tr><th>Format</th><th>Extension</th><th>Root Key / Element</th></tr></thead>
     <tbody>
       <tr><td>OSCAL JSON</td><td><code>.json</code></td><td><code>assessment-results</code></td></tr>

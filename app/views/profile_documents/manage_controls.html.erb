@@ -38,7 +38,7 @@
     </div>
 
     <div data-family-selector-target="controlsList"
-         style="max-height: 600px; overflow-y: auto; border: 1px solid #dee2e6; border-radius: 0.375rem; padding: 1rem;">
+         class="sparc-scroll-panel">
       <% @families.each do |family| %>
         <% controls = family.catalog_controls.sort_by { |c| c.sort_id || c.control_id } %>
         <% next if controls.empty? %>

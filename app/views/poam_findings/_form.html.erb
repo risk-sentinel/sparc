@@ -25,8 +25,8 @@
   <%# OSCAL Finding Target (#424) — required by schema for valid export.
        The target identifies which control statement / objective this
        finding is against, plus the assessor's status determination. %>
-  <div class="bg-body-secondary rounded-3 mt-3 p-3" style="border-left: 4px solid #2980b9;">
-    <h5 class="sparc-heading-controls" style="font-size: 0.95rem;">Finding Target</h5>
+  <div class="bg-body-secondary rounded-3 mt-3 p-3 sparc-accent--ocean sparc-border-l-4">
+    <h5 class="sparc-heading-controls sparc-fs-095">Finding Target</h5>
     <p class="text-body-secondary small mb-3">
       Required by OSCAL — without these the finding fails schema validation on export.
     </p>
@@ -79,7 +79,7 @@
     <%= f.text_area :remarks, class: "form-control", rows: 2 %>
   </div>
 
-  <hr class="border-top" style="border: none; margin: 1.5rem 0;">
+  <hr class="border-top sparc-hr-plain">
   <%= render "shared/oscal_props_array",   param_key: "poam_finding", record: poam_finding %>
   <%= render "shared/oscal_links_array",   param_key: "poam_finding", record: poam_finding %>
   <%= render "shared/oscal_origins_array", param_key: "poam_finding", record: poam_finding,

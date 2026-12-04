@@ -54,7 +54,7 @@
         <% records.each do |evidence| %>
           <tr>
             <td>
-              <strong><%= link_to evidence.title, evidence, class: "text-primary", style: "text-decoration: none;" %></strong>
+              <strong><%= link_to evidence.title, evidence, class: "text-primary sparc-td-none" %></strong>
               <% if evidence.description.present? %>
                 <br><span class="text-body-secondary small"><%= truncate(evidence.description, length: 60) %></span>
               <% end %>
