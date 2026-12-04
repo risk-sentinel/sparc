@@ -4625,3 +4625,31 @@ table.sparc-viewer-changes, table.sparc-viewer-errors { table-layout: fixed; wid
 /* The boundary page's warning row. On .sparc-card the border-left colour loses
    to its !important border colour, as it did inline; kept as rendered. */
 .sparc-boundary-alert { padding: 0.65rem 1rem; border-left: 3px solid rgba(243,156,18,0.6); }
+
+/* ── #1109 — markup the Stimulus controllers build ────────────────────────────
+   A `style=` attribute inside innerHTML is blocked exactly like one in a view,
+   so these are classes too. (element.style / style.cssText writes go through
+   the CSSOM, which `style-src` does not govern, and stay.)
+
+   The two confirmation dialogs (OSCAL export, profile publish). Declarations
+   as they were; the publish dialog's fixed text colours are its own. */
+.sparc-js-dialog__head { text-align: center; margin-bottom: 1rem; }
+.sparc-js-dialog__head--roomy { margin-bottom: 1.25rem; }
+.sparc-js-dialog__title { margin: 0 0 0.5rem; font-weight: 600; }
+.sparc-js-dialog__title--fixed { color: #333; }
+.sparc-js-dialog__lead { margin: 0 0 0.25rem; font-size: 0.92rem; line-height: 1.5; text-align: center; }
+.sparc-js-dialog__text { margin: 0 0 1rem; color: #555; font-size: 0.95rem; line-height: 1.5; }
+.sparc-js-dialog__text--last { margin-bottom: 1.5rem; }
+.sparc-js-dialog__errors { margin: 0.75rem 0 1rem; background: rgba(231,76,60,0.06); border: 1px solid rgba(231,76,60,0.15); border-radius: 6px; padding: 0.6rem 0.8rem; }
+.sparc-js-dialog__errors-summary { cursor: pointer; font-size: 0.82rem; font-weight: 500; color: var(--bs-body-color, #555); }
+.sparc-js-dialog__errors-list { margin: 0.5rem 0 0; padding-left: 1.2rem; font-size: 0.78rem; color: var(--bs-body-color, #666); line-height: 1.5; }
+.sparc-ta-center { text-align: center; }
+
+/* STIG parser result cells: inside a .table, so the colour needs !important to
+   beat `.table > :not(caption) > * > *` and the hover rule, as the inline
+   colour did. */
+.sparc-stig-id--vuln { color: var(--sparc-warning) !important; }
+.sparc-stig-id--rule { color: var(--sparc-primary) !important; }
+
+/* An empty baseline cell's dash. */
+.sparc-color-ddd { color: #ddd; }

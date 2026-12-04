@@ -118,11 +118,11 @@ export default class BaselineEditorController extends Controller {
     const colorMap = { "LOW": "badge-ok", "MODERATE": "badge-info", "HIGH": "badge-warn" }
 
     if (levels.length === 0) {
-      badgeContainer.innerHTML = '<span style="color: #ddd;">&mdash;</span>'
+      badgeContainer.innerHTML = '<span class="sparc-color-ddd">&mdash;</span>'
     } else {
       badgeContainer.innerHTML = levels.map(level => {
         const cls = colorMap[level.toUpperCase()] || "bg-body-secondary"
-        return `<span class="${cls} rounded fw-semibold" style="padding: 0.15rem 0.45rem; font-size: 0.72rem; white-space: nowrap; display: inline-block; margin-bottom: 0.1rem;">${this.escapeHtml(level.toUpperCase())}</span>`
+        return `<span class="${cls} rounded fw-semibold sparc-p-015-045 sparc-fs-072 sparc-ws-nowrap sparc-d-inline-block sparc-mb-01">${this.escapeHtml(level.toUpperCase())}</span>`
       }).join(" ")
     }
   }
