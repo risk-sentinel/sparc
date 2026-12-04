@@ -313,13 +313,26 @@ class TestBringUpToBaseline:
         assert again.json()["data"]["items_added"] == 0
 
     @pytest.mark.validation
-    def test_an_ssp_with_no_baseline_is_refused_with_422(
-        self, admin_client: httpx.Client, ssp_doc: dict[str, Any]
-    ) -> None:
-        for method in ("get", "post"):
-            resp = getattr(admin_client, method)(f"{PATH}/{ssp_doc['slug']}/bring_up_to_baseline")
-            assert_error_envelope(resp, expected_status=422)
-            assert "no baseline" in resp.json()["error"]
+    def test_an_ssp_with_no_baseline_is_refused_with_422(self, admin_client: httpx.Client) -> None:
+        # #1412: a new SSP takes a blank baseline from its boundary, so an SSP
+        # with NO baseline needs a boundary with none. phase2-boundary-* is the
+        # name the suite's orphan cleanup sweeps if teardown is missed.
+        boundaries = "/api/v1/authorization_boundaries"
+        resp = admin_client.post(boundaries, json={"authorization_boundary": {
+            "name": f"phase2-boundary-{uuid.uuid4().hex[:8]}",
+            "description": "No baseline (#1337 refusal check)"}})
+        assert resp.status_code in (200, 201), resp.text
+        boundary = resp.json().get("data") or resp.json()
+        ssp = _create_ssp(admin_client, boundary["id"])
+        try:
+            assert ssp.get("profile_document_id") is None, "the SSP was given a baseline"
+            for method in ("get", "post"):
+                resp = getattr(admin_client, method)(f"{PATH}/{ssp['slug']}/bring_up_to_baseline")
+                assert_error_envelope(resp, expected_status=422)
+                assert "no baseline" in resp.json()["error"]
+        finally:
+            _delete_ssp(admin_client, ssp["slug"])
+            admin_client.delete(f"{boundaries}/{boundary['id']}")
 
     @pytest.mark.auth
     def test_apply_is_refused_to_a_read_only_user(

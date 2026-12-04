@@ -69,7 +69,8 @@ def test_enrich_reaches_the_adoption_guide(authed_page, base_url, boundary_with_
     entry.get_by_label("Availability (provisional)").select_option("fips-199-low")
 
     page.get_by_role("button", name="Save Enrichment Data").click()
-    page.wait_for_url(f"**/ssp_documents/{ssp['slug']}", timeout=15000)
+    # v2 (#1340): a good save stays on Enrich, where you were, with a notice.
+    expect(page.get_by_text("SSP enrichment data saved.")).to_be_visible(timeout=15000)
 
     page.goto(f"{base_url}/authorization_boundaries/{boundary['slug']}")
     page.wait_for_load_state("domcontentloaded")
