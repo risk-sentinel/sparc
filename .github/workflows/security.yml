@@ -989,11 +989,9 @@ jobs:
             "sboms/ruby/sbom-ruby.cdx.json" \
             "sboms/trivy-fs/trivy-fs-sbom.cdx.json" \
             "sboms/syft-container/syft-container-sbom.json"; do
-            if [ -f "$sbom" ]; then
-              if ! grype "sbom:$sbom" --fail-on "${GRYPE_FAIL_ON}" -o table > /dev/null 2>&1; then
-                echo "::error::Grype found ${GRYPE_FAIL_ON}+ vulnerabilities in $sbom"
-                FAILED=1
-              fi
+            if [ -f "$sbom" ] && ! grype "sbom:$sbom" --fail-on "${GRYPE_FAIL_ON}" -o table > /dev/null 2>&1; then
+              echo "::error::Grype found ${GRYPE_FAIL_ON}+ vulnerabilities in $sbom"
+              FAILED=1
             fi
           done
           exit $FAILED
@@ -2124,7 +2122,7 @@ jobs:
           if [ -f "$MANIFEST" ]; then
             echo "" >> $GITHUB_STEP_SUMMARY
             while read -r entry optional _rest; do
-              case "$entry" in ''|'#'*) continue ;; esac
+              case "$entry" in ''|'#'*) continue ;; *) ;; esac
               if [ -f "amended/$entry.hdf.json" ]; then
                 continue
               fi
@@ -2315,11 +2313,13 @@ jobs:
           cp .github/oscal-metadata.json sparc-compliance/
 
           # Manifest for sparc-iac to verify completeness
-          HDF_FILES=$(ls sparc-compliance/hdf/*.hdf.json 2>/dev/null | jq -R -s 'split("\n") | map(select(length > 0) | split("/") | last)')
-          CDEF_FILES=$(ls sparc-compliance/cdefs/*.json 2>/dev/null | jq -R -s 'split("\n") | map(select(length > 0) | split("/") | last)')
-          SBOM_FILES=$(ls sparc-compliance/sbom/*.json 2>/dev/null | jq -R -s 'split("\n") | map(select(length > 0) | split("/") | last)')
-          SARIF_FILES=$(ls sparc-compliance/sarif/*.sarif* 2>/dev/null | jq -R -s 'split("\n") | map(select(length > 0) | split("/") | last)')
-          LICENSE_FILES=$(ls sparc-compliance/licenses/* 2>/dev/null | jq -R -s 'split("\n") | map(select(length > 0) | split("/") | last)')
+          # One filter for every list: newline-separated paths -> JSON array of basenames.
+          BASENAMES='split("\n") | map(select(length > 0) | split("/") | last)'
+          HDF_FILES=$(ls sparc-compliance/hdf/*.hdf.json 2>/dev/null | jq -R -s "$BASENAMES")
+          CDEF_FILES=$(ls sparc-compliance/cdefs/*.json 2>/dev/null | jq -R -s "$BASENAMES")
+          SBOM_FILES=$(ls sparc-compliance/sbom/*.json 2>/dev/null | jq -R -s "$BASENAMES")
+          SARIF_FILES=$(ls sparc-compliance/sarif/*.sarif* 2>/dev/null | jq -R -s "$BASENAMES")
+          LICENSE_FILES=$(ls sparc-compliance/licenses/* 2>/dev/null | jq -R -s "$BASENAMES")
           jq -n \
             --arg sid "sparc-application" \
             --arg repo "risk-sentinel/sparc" \
@@ -2458,8 +2458,11 @@ jobs:
         with:
           python-version: '3.12'
 
+      # #1401: wheels only, every file checked against a pinned hash.
       - name: Install matplotlib
-        run: pip install matplotlib
+        run: |
+          pip install --only-binary :all: --require-hashes \
+            -r scripts/ci/requirements-pipeline-chart.txt
 
       - name: Collect durations from all workflows for this commit
         env:

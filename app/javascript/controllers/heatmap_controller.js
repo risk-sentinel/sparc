@@ -182,6 +182,9 @@ export default class HeatmapController extends Controller {
 
     if (event.key === "Enter" || event.key === " ") {
       const target = event.target
+      // A native <button> already turns Enter/Space into one click (#1401);
+      // clicking it again here would toggle the filter straight back off.
+      if (target.tagName === "BUTTON") return
       if (target.matches("[data-action*='heatmap#filterByCell']") ||
           target.matches("[data-action*='heatmap#filterByFamily']") ||
           target.matches("[data-action*='heatmap#filterByChip']")) {

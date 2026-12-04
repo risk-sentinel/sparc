@@ -23,7 +23,7 @@ module JsonCanonicalizer
   SHORT_ESCAPES = { "\b" => "\\b", "\t" => "\\t", "\n" => "\\n", "\f" => "\\f", "\r" => "\\r",
                     "\"" => "\\\"", "\\" => "\\\\" }.freeze
 
-  module_function
+  extend self
 
   # value: a parsed JSON value (Hash, Array, String, Integer, Float, true,
   # false, nil). Returns the canonical UTF-8 string.
@@ -89,19 +89,24 @@ module JsonCanonicalizer
     k = digits.length
     n = exponent # the decimal point sits after `n` digits
 
-    text =
-      if k <= n && n <= 21
-        digits + ("0" * (n - k))
-      elsif n.positive? && n <= 21
-        "#{digits[0, n]}.#{digits[n..]}"
-      elsif n > -6 && n <= 0
-        "0.#{'0' * -n}#{digits}"
-      else
-        e = n - 1
-        mantissa = k == 1 ? digits : "#{digits[0]}.#{digits[1..]}"
-        "#{mantissa}e#{e.negative? ? '-' : '+'}#{e.abs}"
-      end
+    text = decimal_text(digits, k, n)
     negative ? "-#{text}" : text
+  end
+
+  # Number::toString steps 6-10: where the decimal point and exponent go, for
+  # `k` significant `digits` with the point after `n` of them.
+  def decimal_text(digits, k, n)
+    if k <= n && n <= 21
+      digits + ("0" * (n - k))
+    elsif n.positive? && n <= 21
+      "#{digits[0, n]}.#{digits[n..]}"
+    elsif n > -6 && n <= 0
+      "0.#{'0' * -n}#{digits}"
+    else
+      e = n - 1
+      mantissa = k == 1 ? digits : "#{digits[0]}.#{digits[1..]}"
+      "#{mantissa}e#{e.negative? ? '-' : '+'}#{e.abs}"
+    end
   end
 
   # The shortest decimal digits that round-trip to `float` (Ruby's Float#to_s

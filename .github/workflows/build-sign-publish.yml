@@ -369,8 +369,10 @@ jobs:
         run: |
           set -euo pipefail
           . /tmp/smoke-env.sh
-          uv sync --locked
-          uv run pytest -q
+          # #1401: wheels only, from the lockfile; the test project itself is a
+          # no-op build, so it is not installed (same pattern as ci.yml).
+          uv sync --locked --no-build --no-install-project
+          uv run --no-sync pytest -q
 
       # SPARC_SMOKE_PUBLIC_CATALOGS is DECLARED, not inferred. test_public_
       # controls_974.py refuses to run without it and never skips — #885
@@ -386,12 +388,12 @@ jobs:
         run: |
           set -euo pipefail
           . /tmp/smoke-env.sh
-          uv sync --locked
-          uv run playwright install --with-deps chromium
+          uv sync --locked --no-build --no-install-project
+          uv run --no-sync playwright install --with-deps chromium
           # #858 aborts the run if SPARC_SMOKE_BASE_URL disagrees with the
           # target's configured scheme/port — both come from smoke-prep, so they
           # agree by construction.
-          uv run pytest -q --browser chromium
+          uv run --no-sync pytest -q --browser chromium
 
       # BOTH DIRECTIONS. A release gate that only ever proved the secure default
       # would say nothing about the posture an operator actually opts into, and
@@ -431,7 +433,7 @@ jobs:
           # agnostic and was proven above. The declared flag is INDEPENDENTLY
           # confirmed against the app, so a stack that failed to flip fails here
           # rather than passing on a stale posture.
-          uv run pytest -q --browser chromium test_public_controls_974.py
+          uv run --no-sync pytest -q --browser chromium test_public_controls_974.py
 
       - name: Container logs (on failure)
         if: failure()
@@ -768,10 +770,14 @@ jobs:
           # verb for this — the registry API's DELETE is on a manifest, which
           # would remove the image the release tag also points at.
           if [ -n "${DOCKERHUB_TOKEN:-}" ]; then
-            HUB_JWT=$(curl -sS -X POST https://hub.docker.com/v2/users/login \
+            # #1401: the login response is DATA. It is written to a file and
+            # jq reads one field; no interpreter is handed network output.
+            HUB_LOGIN=$(mktemp)
+            curl -sS -o "$HUB_LOGIN" -X POST https://hub.docker.com/v2/users/login \
               -H "Content-Type: application/json" \
-              -d "{\"username\":\"${DOCKERHUB_USERNAME}\",\"password\":\"${DOCKERHUB_TOKEN}\"}" \
-              | python3 -c 'import json,sys; print(json.load(sys.stdin).get("token",""))')
+              -d "{\"username\":\"${DOCKERHUB_USERNAME}\",\"password\":\"${DOCKERHUB_TOKEN}\"}"
+            HUB_JWT=$(jq -r '.token // ""' "$HUB_LOGIN")
+            rm -f "$HUB_LOGIN"
             for slug in linux-amd64 linux-arm64; do
               tag="${STAGE_PREFIX}-${slug}"
               code=$(curl -sS -o /dev/null -w '%{http_code}' -X DELETE \

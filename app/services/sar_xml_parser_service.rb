@@ -12,6 +12,10 @@ class SarXmlParserService
   ROLE_ID          = "role-id".freeze
   MEDIA_TYPE       = "media-type".freeze
   XMLNS_ORIGIN     = "xmlns:origin".freeze
+  RESPONSIBLE_PARTIES = "responsible-parties".freeze
+  INCLUDE_ALL         = "include-all".freeze
+  SUBJECT_UUID        = "subject-uuid".freeze
+  SUBJECT_XPATH       = "xmlns:subject".freeze
 
   OSCAL_NS = "http://csrc.nist.gov/ns/oscal/1.0".freeze
 
@@ -38,6 +42,15 @@ class SarXmlParserService
 
   private
 
+  def responsible_parties(node, ns)
+    node.xpath("xmlns:responsible-party", ns).map { |rp| responsible_party_to_hash(rp) }
+  end
+
+  # OSCAL's include-all is an empty object when present.
+  def include_all(node, ns)
+    node.at_xpath("xmlns:include-all", ns) ? {} : nil
+  end
+
   # ── Top-level assembly ───────────────────────────────────────────
 
   def build_ar_hash(root)
@@ -63,7 +76,7 @@ class SarXmlParserService
       "revisions"     => node.xpath("xmlns:revisions/xmlns:revision", ns).map { |r| revision_to_hash(r) }.presence,
       "roles"         => node.xpath("xmlns:role", ns).map { |r| role_to_hash(r) },
       "parties"       => node.xpath("xmlns:party", ns).map { |p| party_to_hash(p) },
-      "responsible-parties" => node.xpath("xmlns:responsible-party", ns).map { |rp| responsible_party_to_hash(rp) },
+      RESPONSIBLE_PARTIES => responsible_parties(node, ns),
       "remarks"       => text(node, "remarks")
     }.compact
   end
@@ -189,7 +202,7 @@ class SarXmlParserService
   def control_selection_to_hash(node)
     {
       "description"      => text(node, "description"),
-      "include-all"      => node.at_xpath("xmlns:include-all", ns) ? {} : nil,
+      INCLUDE_ALL      => include_all(node, ns),
       "include-controls" => node.xpath("xmlns:include-control", ns).map { |c| { CONTROL_ID => c[CONTROL_ID] } },
       "exclude-controls" => node.xpath("xmlns:exclude-control", ns).map { |c| { CONTROL_ID => c[CONTROL_ID] } }.presence
     }.compact
@@ -197,7 +210,7 @@ class SarXmlParserService
 
   def control_objective_selection_to_hash(node)
     {
-      "include-all"       => node.at_xpath("xmlns:include-all", ns) ? {} : nil,
+      INCLUDE_ALL       => include_all(node, ns),
       "include-objectives" => node.xpath("xmlns:include-objective", ns).map { |o| { "objective-id" => o["objective-id"] } }.presence
     }.compact
   end
@@ -255,11 +268,11 @@ class SarXmlParserService
       "task-uuid"           => node["task-uuid"],
       "props"               => parse_props(node).presence,
       "links"               => parse_links(node).presence,
-      "responsible-parties" => node.xpath("xmlns:responsible-party", ns).map { |rp| responsible_party_to_hash(rp) }.presence,
-      "subjects"            => node.xpath("xmlns:subject", ns).map { |s| assessment_subject_to_hash(s) }.presence,
+      RESPONSIBLE_PARTIES => responsible_parties(node, ns).presence,
+      "subjects"            => node.xpath(SUBJECT_XPATH, ns).map { |s| assessment_subject_to_hash(s) }.presence,
       "identified-subject"  => identified && {
         "subject-placeholder-uuid" => identified["subject-placeholder-uuid"],
-        "subjects"                 => identified.xpath("xmlns:subject", ns).map { |s| assessment_subject_to_hash(s) }
+        "subjects"                 => identified.xpath(SUBJECT_XPATH, ns).map { |s| assessment_subject_to_hash(s) }
       },
       "remarks"             => text(node, "remarks")
     }.compact
@@ -272,7 +285,7 @@ class SarXmlParserService
       "description"      => text(node, "description"),
       "props"            => parse_props(node).presence,
       "links"            => parse_links(node).presence,
-      "include-all"      => node.at_xpath("xmlns:include-all", ns) ? {} : nil,
+      INCLUDE_ALL      => include_all(node, ns),
       "include-subjects" => node.xpath("xmlns:include-subject", ns).map { |r| subject_reference_to_hash(r) }.presence,
       "exclude-subjects" => node.xpath("xmlns:exclude-subject", ns).map { |r| subject_reference_to_hash(r) }.presence,
       "remarks"          => text(node, "remarks")
@@ -283,7 +296,7 @@ class SarXmlParserService
   # rather than emitted on export.
   def subject_reference_to_hash(node)
     {
-      "subject-uuid" => node["subject-uuid"],
+      SUBJECT_UUID => node[SUBJECT_UUID],
       "type"         => node["type"],
       "title"        => text(node, "title"),
       "props"        => parse_props(node).presence,
@@ -294,7 +307,7 @@ class SarXmlParserService
 
   def attestation_to_hash(node)
     {
-      "responsible-parties" => node.xpath("xmlns:responsible-party", ns).map { |rp| responsible_party_to_hash(rp) },
+      RESPONSIBLE_PARTIES => responsible_parties(node, ns),
       "parts"               => node.xpath("xmlns:part", ns).map { |p| part_to_hash(p) }
     }.compact
   end
@@ -321,7 +334,7 @@ class SarXmlParserService
       "methods"            => node.xpath("xmlns:method", ns).map(&:text),
       "types"              => node.xpath("xmlns:type", ns).map(&:text),
       "origins"            => node.xpath(XMLNS_ORIGIN, ns).map { |o| origin_to_hash(o) },
-      "subjects"           => node.xpath("xmlns:subject", ns).map { |s| subject_to_hash(s) },
+      "subjects"           => node.xpath(SUBJECT_XPATH, ns).map { |s| subject_to_hash(s) },
       "relevant-evidence"  => node.xpath("xmlns:relevant-evidence", ns).map { |re| relevant_evidence_to_hash(re) },
       "collected"          => text(node, "collected"),
       "expires"            => text(node, "expires"),
@@ -339,7 +352,7 @@ class SarXmlParserService
 
   def subject_to_hash(node)
     {
-      "subject-uuid" => node["subject-uuid"],
+      SUBJECT_UUID => node[SUBJECT_UUID],
       "type"         => node["type"],
       "title"        => text(node, "title"),
       "props"        => parse_props(node),

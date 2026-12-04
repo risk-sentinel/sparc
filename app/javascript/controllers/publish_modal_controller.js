@@ -204,37 +204,47 @@ export default class PublishModalController extends Controller {
     field("_method", "PATCH")
     field("authenticity_token", this.csrfTokenValue)
 
-    // Gather inline fixes if the fix fields are visible
-    if (isVisible(this.fixFieldsTarget)) {  // #1047 — computed, not the attribute
-      const creatorName = this.hasCreatorNameTarget ? this.creatorNameTarget.value.trim() : ""
-      const contactName = this.hasContactNameTarget ? this.contactNameTarget.value.trim() : ""
-      const contactEmail = this.hasContactEmailTarget ? this.contactEmailTarget.value.trim() : ""
-      const contactType = this.hasContactTypeTarget ? this.contactTypeTarget.value : "organization"
-
-      if (creatorName) {
-        field("metadata_fixes[roles]", JSON.stringify([
-          { "id": "prepared-by", "title": creatorName }
-        ]))
-      }
-
-      if (contactName) {
-        const partyUuid = crypto.randomUUID()
-        const party = {
-          "uuid": partyUuid,
-          "type": contactType,
-          "name": contactName
-        }
-        if (contactEmail) party["email-addresses"] = [contactEmail]
-
-        field("metadata_fixes[parties]", JSON.stringify([party]))
-        field("metadata_fixes[responsible_parties]", JSON.stringify([
-          { "role-id": "prepared-by", "party-uuids": [partyUuid] }
-        ]))
-      }
-    }
+    // Inline metadata fixes, when the fix fields are showing.
+    for (const [name, value] of this.metadataFixes()) field(name, value)
 
     document.body.appendChild(form)
     form.submit()
+  }
+
+  // [name, value] pairs for the metadata the publish check found missing,
+  // filled in the modal. Empty when the fix fields are hidden.
+  metadataFixes() {
+    const fields = []
+    if (!isVisible(this.fixFieldsTarget)) return fields  // #1047 — computed, not the attribute
+
+    const creatorName = this.hasCreatorNameTarget ? this.creatorNameTarget.value.trim() : ""
+    const contactName = this.hasContactNameTarget ? this.contactNameTarget.value.trim() : ""
+    const contactEmail = this.hasContactEmailTarget ? this.contactEmailTarget.value.trim() : ""
+    const contactType = this.hasContactTypeTarget ? this.contactTypeTarget.value : "organization"
+
+    if (creatorName) {
+      fields.push(["metadata_fixes[roles]", JSON.stringify([
+        { "id": "prepared-by", "title": creatorName }
+      ])])
+    }
+
+    if (contactName) {
+      const partyUuid = crypto.randomUUID()
+      const party = {
+        "uuid": partyUuid,
+        "type": contactType,
+        "name": contactName
+      }
+      if (contactEmail) party["email-addresses"] = [contactEmail]
+
+      fields.push(
+        ["metadata_fixes[parties]", JSON.stringify([party])],
+        ["metadata_fixes[responsible_parties]", JSON.stringify([
+          { "role-id": "prepared-by", "party-uuids": [partyUuid] }
+        ])]
+      )
+    }
+    return fields
   }
 
   scrollToMetadata() {

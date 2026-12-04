@@ -44,7 +44,7 @@ class StuckDocumentReaperJob < ApplicationJob
            .find_each do |doc|
         has_file = doc.respond_to?(:file) && doc.file.attached?
 
-        if !has_file
+        unless has_file
           # Nothing to parse — resolve to the terminal `completed` state.
           resolve_completed(doc, type_key)
           completed += 1

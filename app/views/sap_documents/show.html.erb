@@ -67,16 +67,15 @@
     <div class="d-flex flex-wrap sparc-gap-045">
       <% [["Examine", examine_count, sap_method_color("examine"), "examine"], ["Interview", interview_count, sap_method_color("interview"), "interview"], ["Test", test_count, sap_method_color("test"), "test"], ["Multiple", multiple_count, sap_method_color("multiple"), "multiple"], ["Unset", none_count, sap_method_color(ApplicationHelper::LABEL_NONE), "(none)"]].each do |label, count, color, filter_val| %>
         <% next if count == 0 %>
-        <div class="sparc-summary-chip summary-chip sparc-border-l-3 <%= accent_class(color) %>"
+        <button type="button"
+             class="sparc-summary-chip summary-chip sparc-border-l-3 <%= accent_class(color) %>"
              data-filter-value="<%= filter_val %>"
-             data-action="click->heatmap-chip#apply keydown.enter->heatmap-chip#apply keydown.space->heatmap-chip#apply"
+             data-action="heatmap-chip#apply"
              data-heatmap-chip-filter-param="<%= filter_val %>"
-             role="button"
-             tabindex="0"
              title="Click to filter: <%= label %>">
-          <div class="sparc-chip-count"><%= count %></div>
-          <div class="sparc-chip-label"><%= label %></div>
-        </div>
+          <span class="sparc-chip-count d-block"><%= count %></span>
+          <span class="sparc-chip-label d-block"><%= label %></span>
+        </button>
       <% end %>
     </div>
 

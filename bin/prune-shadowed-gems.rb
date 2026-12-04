@@ -45,6 +45,7 @@ require "fileutils"
 
 # Never remove, even if shadowed — needed outside Bundler.
 KEEP_ALWAYS = %w[bundler].freeze
+GEMSPEC_EXT = ".gemspec"
 
 # DEFAULT gems that may also be pruned, by explicit name (#1065 follow-up).
 #
@@ -92,7 +93,7 @@ spec_dirs = Dir.glob("/usr/local/lib/ruby/gems/*/specifications")
 abort "prune-shadowed-gems: no Ruby gem specifications directory found" if spec_dirs.empty?
 
 bundle_specs = Dir.glob("/usr/local/bundle/ruby/*/specifications/*.gemspec").each_with_object({}) do |path, acc|
-  base = File.basename(path, ".gemspec")
+  base = File.basename(path, GEMSPEC_EXT)
   name, version = base.match(/\A(.+)-([0-9][^-]*)\z/)&.captures
   next unless name && version
 
@@ -116,7 +117,7 @@ spec_dirs.each do |spec_dir|
   cache_dir = File.join(File.dirname(spec_dir), "cache")
 
   Dir.glob(File.join(spec_dir, "*.gemspec")).sort.each do |spec|
-    base = File.basename(spec, ".gemspec")
+    base = File.basename(spec, GEMSPEC_EXT)
     name, version = base.match(/\A(.+)-([0-9][^-]*)\z/)&.captures
     next unless name && version
     next if KEEP_ALWAYS.include?(name)
@@ -151,7 +152,7 @@ spec_dirs.each do |spec_dir|
   stdlib_root = File.join(File.dirname(spec_dir).sub(%r{/gems/#{Regexp.escape(abi)}\z}, ""), abi)
 
   Dir.glob(File.join(default_dir, "*.gemspec")).sort.each do |spec|
-    base = File.basename(spec, ".gemspec")
+    base = File.basename(spec, GEMSPEC_EXT)
     name, version = base.match(/\A(.+)-([0-9][^-]*)\z/)&.captures
     next unless name && version
     next unless PRUNE_DEFAULT_GEMS.include?(name)

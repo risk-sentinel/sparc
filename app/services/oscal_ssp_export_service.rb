@@ -36,6 +36,8 @@ class OscalSspExportService
   STATEMENT_MARKER_KEY  = "tag".freeze
   PROVIDED_MARKER       = "provided".freeze
   RESPONSIBILITY_MARKER = "responsibility".freeze
+  RESPONSIBLE_PARTIES = "responsible-parties".freeze
+  PARTY_UUIDS = "party-uuids".freeze
   SSP_STATEMENT         = "ssp-statement".freeze
   # Namespace for SPARC-specific OSCAL props (control-type, provided-as, etc.).
 
@@ -190,16 +192,16 @@ class OscalSspExportService
     known_parties = parties.map { |p| p["uuid"] }
     metadata["parties"] = parties + roster.parties.reject { |p| known_parties.include?(p["uuid"]) }
 
-    assigned = Array(metadata["responsible-parties"]).map(&:dup)
+    assigned = Array(metadata[RESPONSIBLE_PARTIES]).map(&:dup)
     roster.responsible_parties.each do |rp|
       existing = assigned.find { |a| a["role-id"] == rp["role-id"] }
       if existing
-        existing["party-uuids"] = (Array(existing["party-uuids"]) + rp["party-uuids"]).uniq
+        existing[PARTY_UUIDS] = (Array(existing[PARTY_UUIDS]) + rp[PARTY_UUIDS]).uniq
       else
         assigned << rp
       end
     end
-    metadata["responsible-parties"] = assigned
+    metadata[RESPONSIBLE_PARTIES] = assigned
     metadata
   end
 
@@ -572,7 +574,7 @@ class OscalSspExportService
       "description" => item.description
     }
     entry["implemented-components"] = item.implemented_components_data if item.implemented_components_data.present?
-    entry["responsible-parties"]    = item.responsible_parties_data if item.responsible_parties_data.present?
+    entry[RESPONSIBLE_PARTIES]    = item.responsible_parties_data if item.responsible_parties_data.present?
     entry["props"]                  = item.props_data if item.props_data.present?
     entry["links"]                  = item.links_data if item.links_data.present?
     entry["remarks"]                = item.remarks if item.remarks.present?

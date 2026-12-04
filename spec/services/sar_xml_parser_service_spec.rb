@@ -156,4 +156,71 @@ RSpec.describe SarXmlParserService do
 
     expect(entry).not_to include("status-change", "related-responses")
   end
+
+  # #1401 — the parser's OSCAL keys became shared constants; these are the
+  # remaining places they are read: an objective selection, an attestation's
+  # responsible parties, and an observation's subject.
+  context "with an attestation, an objective selection and an observed subject" do
+    let(:observation) { "66666666-6666-4666-8666-666666666666" }
+
+    let(:xml) do
+      <<~XML
+        <?xml version="1.0" encoding="UTF-8"?>
+        <assessment-results xmlns="http://csrc.nist.gov/ns/oscal/1.0" uuid="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa">
+          <metadata>
+            <title>Attestation fields</title>
+            <last-modified>2026-12-04T00:00:00Z</last-modified>
+            <version>1.0</version>
+            <oscal-version>1.2.3</oscal-version>
+            <role id="assessor"><title>Assessor</title></role>
+            <party uuid="#{party}" type="person"><name>Assessor One</name></party>
+          </metadata>
+          <import-ap href="#bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"/>
+          <result uuid="cccccccc-cccc-4ccc-8ccc-cccccccccccc">
+            <title>Result</title>
+            <description><p>Result</p></description>
+            <start>2026-12-01T00:00:00Z</start>
+            <reviewed-controls>
+              <control-selection><include-all/></control-selection>
+              <control-objective-selection><include-all/></control-objective-selection>
+            </reviewed-controls>
+            <attestation>
+              <responsible-party role-id="assessor"><party-uuid>#{party}</party-uuid></responsible-party>
+              <part name="assertion"><p>Attested</p></part>
+            </attestation>
+            <observation uuid="#{observation}">
+              <description><p>Observed</p></description>
+              <method>EXAMINE</method>
+              <subject subject-uuid="#{component}" type="component"/>
+              <collected>2026-12-02T00:00:00Z</collected>
+            </observation>
+          </result>
+        </assessment-results>
+      XML
+    end
+
+    let(:result) do
+      described_class.new(document, path).parse
+      document.sar_results.first
+    end
+
+    it "uses a fixture the OSCAL 1.2.3 schema accepts" do
+      xsd = Nokogiri::XML::Schema(File.read(Rails.root.join("lib/oscal_xsd_schemas/v1.2.3/oscal_assessment-results_schema.xsd")))
+      expect(xsd.validate(Nokogiri::XML(xml)).map(&:message)).to be_empty
+    end
+
+    it "keeps an include-all objective selection" do
+      expect(result.reviewed_controls_data["control-objective-selections"]).to eq([ { "include-all" => {} } ])
+    end
+
+    it "keeps the attestation's responsible parties" do
+      expect(result.attestations_data.sole["responsible-parties"])
+        .to eq([ { "role-id" => "assessor", "party-uuids" => [ party ] } ])
+    end
+
+    it "keeps the observation's subject" do
+      expect(result.sar_observations.sole.subjects_data.sole)
+        .to include("subject-uuid" => component, "type" => "component")
+    end
+  end
 end

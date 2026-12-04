@@ -96,7 +96,7 @@ class ControlCatalogsController < ApplicationController
 
       audit_log("control_catalog_created", subject: @control_catalog, metadata: { name: @control_catalog.name })
       redirect_to @control_catalog, notice: "Catalog '#{@control_catalog.name}' was created successfully."
-    rescue ActiveRecord::RecordInvalid => e
+    rescue ActiveRecord::RecordInvalid
       @control_catalog = ControlCatalog.new(control_catalog_params)
       @control_catalog.valid?
       render :new, status: :unprocessable_content

@@ -66,26 +66,13 @@ class CatalogPartExtractorService
 
     target = control_id.to_s.downcase
     catalog = catalog_json.is_a?(Hash) ? (catalog_json["catalog"] || catalog_json) : {}
-    control_node = find_control(catalog["groups"] || [], catalog["controls"] || [], target)
+    control_node = OscalCatalogControlFinder.find(catalog["groups"] || [], catalog["controls"] || [], target)
     return [] unless control_node
 
     parts = []
     walk_parts(control_node["parts"] || [], parts, part_names: part_names, parent_part_id: nil)
     parts.each_with_index { |p, i| p[:row_order] = i }
     parts
-  end
-
-  def self.find_control(groups, controls, target)
-    controls.each do |ctrl|
-      return ctrl if ctrl["id"].to_s.downcase == target
-      nested = find_control([], ctrl["controls"] || [], target)
-      return nested if nested
-    end
-    groups.each do |group|
-      hit = find_control(group["groups"] || [], group["controls"] || [], target)
-      return hit if hit
-    end
-    nil
   end
 
   # Recurse into the part subtree. Always recurse regardless of whether

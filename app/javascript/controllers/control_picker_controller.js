@@ -149,7 +149,8 @@ export default class ControlPickerController extends Controller {
       if (this.activeIndex >= 0 && this.results[this.activeIndex]) {
         this.add(this.results[this.activeIndex])
       } else if (this.searchTarget.value.trim()) {
-        this.resolveTyped(this.searchTarget.value.trim())
+        // resolveTyped reports its own failures in the status line (#1401).
+        void this.resolveTyped(this.searchTarget.value.trim())
       }
     }
   }

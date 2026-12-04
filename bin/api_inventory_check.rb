@@ -34,6 +34,8 @@ PYTESTS   = File.join(REPO_ROOT, "tests/api")
 INVENTORY = File.join(REPO_ROOT, "docs/api/INVENTORY.md")
 
 SUMMARY_BEGIN = "<!-- BEGIN GENERATED SUMMARY -->"
+# The cell value for a missing doc, Postman entry or test module.
+MISSING = "**MISSING**"
 SUMMARY_END   = "<!-- END GENERATED SUMMARY -->"
 GAPS_BEGIN    = "<!-- BEGIN GENERATED GAPS -->"
 GAPS_END      = "<!-- END GENERATED GAPS -->"
@@ -214,13 +216,13 @@ def doc_status(route, doc_endpoints, doc_text)
   prose = doc_text.find { |_name, text| text.include?(route[:path]) || text.include?(slug_path) }
   return "prose only — [`#{prose[0]}.md`](endpoints/#{prose[0]}.md)" if prose
 
-  "**MISSING**"
+  MISSING
 end
 
 def postman_status(route, postman_set)
   methods = route[:method].split("/")
   norm_path = normalize_id_segments(route[:path])
-  methods.any? { |m| postman_set.include?("#{m} #{norm_path}") } ? "yes" : "**MISSING**"
+  methods.any? { |m| postman_set.include?("#{m} #{norm_path}") } ? "yes" : MISSING
 end
 
 # The pytest column measures MODULE PRESENCE, not verification. For generic
@@ -268,7 +270,7 @@ def pytest_status(route, pytest_module_texts)
   return "_n/a (suite not present)_" if pytest_module_texts.empty?
 
   text = pytest_module_texts[route[:controller]]
-  return "**MISSING**" unless text  # no module for this controller
+  return MISSING unless text  # no module for this controller
 
   # An explicit declaration beats every heuristic below it.
   #
@@ -294,7 +296,7 @@ def pytest_status(route, pytest_module_texts)
     # convention).
     "yes"
   else
-    "**MISSING**"
+    MISSING
   end
 end
 
@@ -351,10 +353,10 @@ def group_of(route)
   route[:controller]
 end
 
-undocumented = rows.select { |r| r[:doc] == "**MISSING**" }
+undocumented = rows.select { |r| r[:doc] == MISSING }
 prose_rows   = rows.select { |r| r[:doc].start_with?("prose only") }
-no_module    = rows.select { |r| r[:pytest] == "**MISSING**" }
-no_postman   = rows.select { |r| r[:postman] == "**MISSING**" }
+no_module    = rows.select { |r| r[:pytest] == MISSING }
+no_postman   = rows.select { |r| r[:postman] == MISSING }
 
 gaps = +""
 gaps << "### Documented nowhere — #{undocumented.size} endpoints\n\n"
@@ -440,9 +442,9 @@ end
 # never reach this. `--check` is still accepted so existing invocations and
 # documentation keep working.
 unless ARGV.include?("--report") || ARGV.include?("--write")
-  doc_gaps = rows.count { |r| r[:doc] == "**MISSING**" }
-  pm_gaps  = rows.count { |r| r[:postman] == "**MISSING**" }
-  py_gaps  = rows.count { |r| r[:pytest] == "**MISSING**" }
+  doc_gaps = rows.count { |r| r[:doc] == MISSING }
+  pm_gaps  = rows.count { |r| r[:postman] == MISSING }
+  py_gaps  = rows.count { |r| r[:pytest] == MISSING }
   total_gaps = doc_gaps + pm_gaps + py_gaps
   if total_gaps.positive?
     warn "Inventory drift: #{doc_gaps} undocumented endpoint(s), " \
