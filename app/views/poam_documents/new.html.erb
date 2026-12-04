@@ -5,8 +5,8 @@
   </p>
 
   <%= form_with model: PoamDocument.new, url: poam_documents_path, local: true do |f| %>
-    <div class="bg-body-secondary rounded-3 mb-4" style="border: 1px solid var(--bs-border-color); border-left: 4px solid #e74c3c; padding: 1.25rem;">
-      <h3 class="mb-3 sparc-heading-danger" style="font-size: 1rem;">POA&amp;M Details</h3>
+    <div class="bg-body-secondary rounded-3 mb-4 sparc-border-default sparc-accent--red sparc-border-l-4 sparc-p-125r">
+      <h3 class="mb-3 sparc-heading-danger sparc-fs-1r">POA&amp;M Details</h3>
 
       <div class="form-group">
         <label for="poam_document_name">Name</label>
@@ -15,7 +15,7 @@
 
       <div class="form-group">
         <label for="poam_document_description">Description</label>
-        <%= f.text_area :description, rows: 2, placeholder: "Brief description of the POA&M scope", class: "form-control", style: "min-height: 60px;" %>
+        <%= f.text_area :description, rows: 2, placeholder: "Brief description of the POA&M scope", class: "form-control sparc-minh-60px" %>
       </div>
 
       <div class="row row-cols-1 row-cols-md-2 g-3">
@@ -41,8 +41,8 @@
     </div>
 
     <%# ── OSCAL Metadata (#389) ── %>
-    <div class="bg-body-secondary rounded-3 mb-4" style="border: 1px solid var(--bs-border-color); border-left: 4px solid #2980b9; padding: 1.25rem;">
-      <h3 class="mb-3 sparc-heading-controls" style="font-size: 1rem;">OSCAL Metadata</h3>
+    <div class="bg-body-secondary rounded-3 mb-4 sparc-border-default sparc-accent--ocean sparc-border-l-4 sparc-p-125r">
+      <h3 class="mb-3 sparc-heading-controls sparc-fs-1r">OSCAL Metadata</h3>
       <p class="text-body-secondary small mb-3">
         Required for valid OSCAL exports. Defaults are pre-filled — edit only if you have a specific reason.
       </p>

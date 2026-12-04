@@ -30,7 +30,7 @@
                 loaded. Truncated: these names run past 80 characters and the
                 untruncated badge pushed Remove out of the card. %>
             <% if (cat = link.linkable.try(:control_family).try(:control_catalog)) %>
-              <span class="badge text-bg-secondary text-truncate" style="max-width: 22rem;"
+              <span class="badge text-bg-secondary text-truncate sparc-maxw-22r"
                     title="<%= cat.name %>"><%= truncate(cat.name, length: 46) %></span>
             <% end %>
             <% unless link.linkable_type == "CatalogControl" %>

@@ -4,10 +4,10 @@
 <% if levels.any? %>
   <% level_classes = { "LOW" => "badge-ok", "MODERATE" => "badge-info", "HIGH" => "badge-warn" } %>
   <% levels.each do |level| %>
-    <span class="<%= level_classes[level.upcase] || 'bg-body-secondary' %> rounded fw-semibold" style="padding: 0.15rem 0.45rem; font-size: 0.72rem; white-space: nowrap; display: inline-block; margin-bottom: 0.1rem;">
+    <span class="<%= level_classes[level.upcase] || 'bg-body-secondary' %> rounded fw-semibold sparc-p-015-045 sparc-fs-072 sparc-ws-nowrap sparc-d-inline-block sparc-mb-01">
       <%= level.upcase %>
     </span>
   <% end %>
 <% else %>
-  <span style="color: var(--bs-tertiary-color);">&mdash;</span>
+  <span class="sparc-color-tertiary">&mdash;</span>
 <% end %>

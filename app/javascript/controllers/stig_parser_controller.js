@@ -282,11 +282,11 @@ export default class StigParserController extends Controller {
       return `
         <tr data-action="click->stig-parser#toggleRow" data-rule-id="${this.escapeHtml(r.ruleId)}">
           <td><span class="sparc-stig-severity sparc-stig-severity--${sevClass}">${sevLabel}</span></td>
-          <td class="text-nowrap" style="color: var(--sparc-warning); font-family: monospace; font-size: 0.82rem;">${this.escapeHtml(r.vId) || "&mdash;"}</td>
-          <td class="text-nowrap" style="color: var(--sparc-primary); font-family: monospace; font-size: 0.82rem;">${this.escapeHtml(r.svId) || "&mdash;"}</td>
+          <td class="text-nowrap sparc-stig-id--vuln sparc-mono sparc-fs-082">${this.escapeHtml(r.vId) || "&mdash;"}</td>
+          <td class="text-nowrap sparc-stig-id--rule sparc-mono sparc-fs-082">${this.escapeHtml(r.svId) || "&mdash;"}</td>
           <td>${cciBadges}</td>
           <td>${nistBadges}</td>
-          <td class="text-truncate" style="max-width: 300px;">${this.escapeHtml(r.title)}</td>
+          <td class="text-truncate sparc-maxw-300px">${this.escapeHtml(r.title)}</td>
         </tr>`
     }).join("")
 
@@ -312,10 +312,10 @@ export default class StigParserController extends Controller {
     detailRow.innerHTML = `
       <td colspan="6" class="sparc-stig-detail">
         <div class="sparc-stig-detail__label">RULE ID</div>
-        <div style="font-family: monospace; font-size: 0.82rem; margin-bottom: 0.75rem;">${this.escapeHtml(rule.ruleId)}</div>
+        <div class="sparc-mono sparc-fs-082 sparc-mb-075">${this.escapeHtml(rule.ruleId)}</div>
         ${rule.desc ? `
           <div class="sparc-stig-detail__label">DESCRIPTION</div>
-          <div style="font-size: 0.85rem; line-height: 1.6; max-width: 760px;">${this.escapeHtml(rule.desc)}${descEllipsis}</div>
+          <div class="sparc-fs-085 sparc-lh-16 sparc-maxw-760">${this.escapeHtml(rule.desc)}${descEllipsis}</div>
         ` : ""}
       </td>`
     tr.after(detailRow)

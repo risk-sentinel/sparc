@@ -21,6 +21,12 @@
     <meta name="turbo-cache-control" content="no-cache">
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
+    <%# #1109 — a page with an inline-style exception (InlineStyleException)
+        must be loaded in full: a Turbo Drive visit swaps the body but keeps the
+        PREVIOUS page's CSP, so the exception would not apply. %>
+    <% if @inline_style_exception %>
+      <meta name="turbo-visit-control" content="reload">
+    <% end %>
 
     <%# #936 — without these a browser falls back to /favicon.ico, which did not
         exist, so a saved SPARC URL showed the generic globe. All same-origin, so
@@ -72,7 +78,9 @@
   <%# #902 — submit-feedback is body-scoped on purpose: a form submission that
       never reaches Rails (edge WAF block, proxy 413, transport failure) has no
       controller to set a flash, so the feedback has to come from the client. %>
-  <body data-controller="video-easter-egg details-arrow submit-feedback help-drawer">
+  <%# #1109 — and LEAVING such a page loads the next one in full too, or the
+      relaxed style-src would carry over to a page that should be strict. %>
+  <body data-controller="video-easter-egg details-arrow submit-feedback help-drawer"<%= ' data-turbo="false"'.html_safe if @inline_style_exception %>>
     <%= render "shared/environment_header" %>
     <%= render "shared/main_nav" %>
 

@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { setVisible } from "controllers/visibility"
 
 /**
  * Drag-and-drop file upload controller.
@@ -213,7 +214,7 @@ export default class DropzoneController extends Controller {
     if (!this.hasFileListTarget) return
 
     this.zoneTarget.classList.add("sparc-dropzone--has-file")
-    this.fileListTarget.style.display = "block"
+    setVisible(this.fileListTarget, true)
     this.filenameTarget.textContent = ""
     if (this.hasFilesizeTarget) {
       this.filesizeTarget.textContent = ""
@@ -298,7 +299,7 @@ export default class DropzoneController extends Controller {
     }
     if (this.hasFileListTarget) {
       this.fileListTarget.innerHTML = ""
-      this.fileListTarget.style.display = "none"
+      setVisible(this.fileListTarget, false)
     }
   }
 

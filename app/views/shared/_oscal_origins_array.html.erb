@@ -8,7 +8,7 @@
                  parent document's metadata_extra["parties"]
 %>
 <details class="mb-3">
-  <summary class="fw-semibold" style="font-size: 1rem; cursor: pointer;">
+  <summary class="fw-semibold sparc-fs-1r sparc-cursor-pointer">
     Origins <span class="text-body-secondary">(OSCAL <code>origins</code>)</span>
   </summary>
   <p class="text-body-secondary small mt-2 mb-2">
@@ -28,14 +28,14 @@
         <div class="repeater-row d-flex gap-2 mb-2 flex-wrap">
           <select name="<%= param_key %>[origins_data][][actor_type]"
                   aria-label="Actor type"
-                  class="form-select form-select-sm" style="flex: 0 0 110px;">
+                  class="form-select form-select-sm sparc-flex-0-0-110px">
             <option value="party">party</option>
             <option value="tool">tool</option>
             <option value="other">other</option>
           </select>
           <select name="<%= param_key %>[origins_data][][actor_uuid]"
                   aria-label="Actor party"
-                  class="form-select form-select-sm" style="flex: 1 1 220px;">
+                  class="form-select form-select-sm sparc-flex-1-1-220px">
             <option value="">— Select party —</option>
             <% parties.each do |p| %>
               <option value="<%= p["uuid"] %>"><%= p["name"] %></option>
@@ -44,7 +44,7 @@
           <input type="text" name="<%= param_key %>[origins_data][][role_id]"
                  aria-label="Role ID"
                  placeholder="role-id (optional)"
-                 class="form-control form-control-sm" style="flex: 1 1 140px;" />
+                 class="form-control form-control-sm sparc-flex-1-1-140px" />
           <button type="button" data-action="click->oscal-repeater#remove"
                   class="btn btn-sm btn-outline-danger" aria-label="Remove">×</button>
         </div>
@@ -56,14 +56,14 @@
           <div class="repeater-row d-flex gap-2 mb-2 flex-wrap">
             <select name="<%= param_key %>[origins_data][][actor_type]"
                     aria-label="Actor type"
-                    class="form-select form-select-sm" style="flex: 0 0 110px;">
+                    class="form-select form-select-sm sparc-flex-0-0-110px">
               <% %w[party tool other].each do |t| %>
                 <option value="<%= t %>" <%= "selected" if actor["type"] == t %>><%= t %></option>
               <% end %>
             </select>
             <select name="<%= param_key %>[origins_data][][actor_uuid]"
                     aria-label="Actor party"
-                    class="form-select form-select-sm" style="flex: 1 1 220px;">
+                    class="form-select form-select-sm sparc-flex-1-1-220px">
               <option value="">— Select party —</option>
               <% parties.each do |p| %>
                 <option value="<%= p["uuid"] %>" <%= "selected" if actor["actor-uuid"] == p["uuid"] %>><%= p["name"] %></option>
@@ -73,7 +73,7 @@
                    value="<%= actor["role-id"] %>"
                    aria-label="Role ID"
                    placeholder="role-id (optional)"
-                   class="form-control form-control-sm" style="flex: 1 1 140px;" />
+                   class="form-control form-control-sm sparc-flex-1-1-140px" />
             <button type="button" data-action="click->oscal-repeater#remove"
                     class="btn btn-sm btn-outline-danger" aria-label="Remove">×</button>
           </div>

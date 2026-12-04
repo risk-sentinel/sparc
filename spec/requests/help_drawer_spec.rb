@@ -42,7 +42,7 @@ RSpec.describe "Help drawer (#880)", type: :request do
       drawer_text = guide_text(response.body)
 
       get help_guide_path(slug)
-      page_text = guide_text(response.body)
+      page_text = guide_text(response.body, diagrams_as_links: true)
 
       expect(drawer_text).to be_present
       expect(drawer_text).to eq(page_text)
@@ -52,8 +52,17 @@ RSpec.describe "Help drawer (#880)", type: :request do
     # by leading whitespace alone. Collapse runs of whitespace — the claim
     # being pinned is that the CONTENT is the same guide, not that two ERB
     # templates happen to be indented alike.
-    def guide_text(body)
-      Nokogiri::HTML(body).css(".sparc-guide-content").text.gsub(/\s+/, " ").strip
+    #
+    # #1109 — the one deliberate difference: the drawer runs under the opening
+    # page's CSP, which blocks Mermaid's inline <style>, so each diagram is a
+    # link to the full guide there. `diagrams_as_links` applies exactly that
+    # substitution to the full page, so everything else must still match.
+    def guide_text(body, diagrams_as_links: false)
+      doc = Nokogiri::HTML(body)
+      if diagrams_as_links
+        doc.css(".sparc-guide-content div.mermaid").each { |d| d.content = HelpHelper::DRAWER_DIAGRAM_LINK_TEXT }
+      end
+      doc.css(".sparc-guide-content").text.gsub(/\s+/, " ").strip
     end
 
     it "404s an unknown slug rather than rendering an empty drawer" do

@@ -201,7 +201,7 @@ SPARC does NOT ship an in-app content scanner (per the [§2 threat model](#2-thr
 
 | Setting | State as of v1.7.0 | Source |
 |---|---|---|
-| Content-Security-Policy | **Enforcing** (#514). Per-request nonce on `script-src`. | `config/initializers/content_security_policy.rb` |
+| Content-Security-Policy | **Enforcing** (#514). Per-request nonce on `script-src` and `style-src`; no `'unsafe-inline'` in either (#1109), except `style-src` on the pages with Mermaid diagrams (OSCAL overview, help guides) and the help 404 page (`InlineStyleException`). | `config/initializers/content_security_policy.rb` |
 | X-Content-Type-Options | `nosniff` | `config/initializers/security_headers.rb` |
 | X-Frame-Options | `SAMEORIGIN` | same |
 | Referrer-Policy | `strict-origin-when-cross-origin` | same |
@@ -210,7 +210,9 @@ SPARC does NOT ship an in-app content scanner (per the [§2 threat model](#2-thr
 
 **Inline scripts** in views carry `nonce="<%= content_security_policy_nonce %>"`. The CSP nonce generator emits a fresh `SecureRandom.base64(16)` per request (#514).
 
-**Known gaps tracked in #528** (post-v1.7.0): `'unsafe-inline'` on `style-src` (Bootstrap inline-style refactor), remaining inline scripts → Stimulus refactor, `report-uri`/`report-to` collector, Trusted Types.
+**Inline styles:** none in views or JavaScript-built markup (#1109); every style is a class in `sparc-theme.css`. A `style=` attribute is blocked by the browser, silently, so `spec/views/inline_style_ratchet_spec.rb` and `spec/security/js_inline_style_1109_spec.rb` fail on a new one. Styles set through the CSSOM (`element.style`) are not governed by `style-src`.
+
+**Known gaps tracked in #528** (post-v1.7.0): remaining inline scripts → Stimulus refactor, `report-to` collector, Trusted Types.
 
 ---
 

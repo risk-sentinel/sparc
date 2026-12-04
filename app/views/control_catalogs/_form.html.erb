@@ -2,7 +2,7 @@
   <% if control_catalog.errors.any? %>
     <div class="flash error mb-4">
       <strong><%= pluralize(control_catalog.errors.count, "error") %>:</strong>
-      <ul style="margin-top: 0.5rem; margin-left: 1.5rem;">
+      <ul class="sparc-mt-05 sparc-ml-15r">
         <% control_catalog.errors.full_messages.each do |msg| %>
           <li><%= msg %></li>
         <% end %>

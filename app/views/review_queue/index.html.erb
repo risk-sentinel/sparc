@@ -50,7 +50,7 @@
           %>
           <tr>
             <td><span class="badge bg-secondary"><%= type_label %></span></td>
-            <td><strong><%= link_to doc.name, show_path, class: "text-primary", style: "text-decoration: none;" %></strong></td>
+            <td><strong><%= link_to doc.name, show_path, class: "text-primary sparc-td-none" %></strong></td>
             <td class="small text-body-secondary"><%= doc.submitted_by_user&.email || "—" %></td>
             <td class="small text-body-secondary">
               <% if doc.is_a?(ProfileDocument) && (br = @baseline_reviews[doc]) %>
@@ -65,7 +65,7 @@
                 &mdash;
               <% end %>
             </td>
-            <td style="white-space: nowrap;">
+            <td class="sparc-ws-nowrap">
               <%= render "review_queue/item_actions", doc: doc, approve_path: approve_path, reject_path: reject_path %>
             </td>
           </tr>

@@ -15,7 +15,7 @@
            locals: { id: "boundary-leveraged", title: "Leveraged Authorizations",
                      count: outgoing.size, actions: add_action } do %>
 
-    <h6 class="text-uppercase text-body-secondary mb-2" style="font-size: 0.75rem;">
+    <h6 class="text-uppercase text-body-secondary mb-2 sparc-fs-075">
       Systems this boundary leverages
     </h6>
     <% if outgoing.any? %>
@@ -52,14 +52,14 @@
                         populate_authorization_boundary_leveraged_authorization_path(boundary, la),
                         method: :post,
                         class: "sparc-action sparc-action--caution sparc-action--solid sparc-action--sm",
-                        form: { style: "display: inline;" } %>
+                        form: { class: "sparc-d-inline" } %>
                 <% end %>
                 <%= button_to "Remove",
                       authorization_boundary_leveraged_authorization_path(boundary, la),
                       method: :delete,
                       class: "sparc-action sparc-action--danger sparc-action--outline sparc-action--sm",
                       form: { data: { turbo_confirm: "Remove this leveraged authorization?" },
-                              style: "display: inline;" } %>
+                              class: "sparc-d-inline" } %>
                 <% end %>
               </td>
             </tr>
@@ -71,7 +71,7 @@
     <% end %>
 
     <% if incoming.any? %>
-      <h6 class="text-uppercase text-body-secondary mb-2 mt-4" style="font-size: 0.75rem;">
+      <h6 class="text-uppercase text-body-secondary mb-2 mt-4 sparc-fs-075">
         Systems that leverage this boundary
       </h6>
       <ul class="list-unstyled mb-0">

@@ -17,7 +17,7 @@
   <% end %>
 
   <%= form_tag admin_service_accounts_path, method: :get, class: "mb-4" do %>
-    <div class="input-group" style="max-width: 400px;">
+    <div class="input-group sparc-maxw-400px">
       <%= text_field_tag :q, params[:q], class: "form-control", placeholder: "Search by name or email..." %>
       <button type="submit" class="sparc-action sparc-action--neutral sparc-action--ghost">Search</button>
     </div>
