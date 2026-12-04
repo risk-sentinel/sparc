@@ -25,8 +25,8 @@ class Api::V1::SarDocumentsController < Api::V1::DocumentBaseController
   # #1181 — OSCAL export over the API, shared with CDEF/SSP/SAP/POA&M.
   include OscalApiExport
 
-  before_action :set_document, only: [ :show, :update, :destroy, :update_fields, :export, :import_fields_preview, :import_fields_confirm ]
-  before_action :authorize_document_read!, only: [ :show, :export ]
+  before_action :set_document, only: [ :show, :update, :destroy, :update_fields, :export, :export_signature, :import_fields_preview, :import_fields_confirm ]
+  before_action :authorize_document_read!, only: [ :show, :export, :export_signature ]
   before_action :authorize_document_write!, only: [ :create, :update, :destroy, :convert, :update_fields, :import_fields_preview, :import_fields_confirm ]
 
   # #716 — FieldImportable hook.
@@ -117,6 +117,11 @@ class Api::V1::SarDocumentsController < Api::V1::DocumentBaseController
       audit_action: "sar_document_exported",
       fields: -> { JsonExportService.export_sar(@document) }
     )
+  end
+
+  # #1423 — the detached signature over this export (ExportSigner).
+  def export_signature
+    render_oscal_export_signature(service: OscalSarExportService.new(@document), label: "assessment results")
   end
 
   private

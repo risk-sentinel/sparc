@@ -99,6 +99,7 @@ RSpec.describe "published documents emit valid OSCAL control ids (#852)" do
 
   describe "SAR export" do
     it "emits only legal tokens, and validates" do
+      create(:sap_document, authorization_boundary: boundary) # #1421: the plan the SAR imports
       sar = create(:sar_document, authorization_boundary: boundary)
       HOSTILE_IDS.each { |id| create(:sar_control, sar_document: sar, control_id: id) }
 
@@ -261,6 +262,7 @@ RSpec.describe "published documents emit valid OSCAL control ids (#852)" do
       ssp = create(:ssp_document, authorization_boundary: boundary)
       create(:ssp_control, ssp_document: ssp, control_id: shape)
 
+      create(:sap_document, authorization_boundary: boundary) # #1421: the plan the SAR imports
       sar = create(:sar_document, authorization_boundary: boundary)
       create(:sar_control, sar_document: sar, control_id: shape)
 
@@ -297,6 +299,7 @@ RSpec.describe "published documents emit valid OSCAL control ids (#852)" do
       ssp = create(:ssp_document, authorization_boundary: boundary)
       create(:ssp_control, ssp_document: ssp, control_id: "AC-02")
 
+      create(:sap_document, authorization_boundary: boundary) # #1421: the plan the SAR imports
       sar = create(:sar_document, authorization_boundary: boundary)
       create(:sar_control, sar_document: sar, control_id: "AC-2")
 

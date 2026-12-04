@@ -111,6 +111,7 @@ GET /api/v1/cdef_coverage/runs/:id
 GET /api/v1/cdef_documents
 GET /api/v1/cdef_documents/:id
 GET /api/v1/cdef_documents/:id/export
+GET /api/v1/cdef_documents/:id/export/signature
 GET /api/v1/control_catalogs
 GET /api/v1/control_catalogs/:control_catalog_id/control_families
 GET /api/v1/control_catalogs/:control_catalog_id/control_families/:control_family_id/controls
@@ -122,6 +123,7 @@ GET /api/v1/control_mappings
 GET /api/v1/control_mappings/:control_mapping_id/entries
 GET /api/v1/control_mappings/:id
 GET /api/v1/control_mappings/:id/export
+GET /api/v1/control_mappings/:id/export/signature
 GET /api/v1/controls
 GET /api/v1/controls/resolve
 GET /api/v1/converters
@@ -156,6 +158,7 @@ GET /api/v1/organizations/:id/members
 GET /api/v1/poam_documents
 GET /api/v1/poam_documents/:id
 GET /api/v1/poam_documents/:id/export
+GET /api/v1/poam_documents/:id/export/signature
 GET /api/v1/poam_documents/:poam_document_id/findings
 GET /api/v1/poam_documents/:poam_document_id/findings/:id
 GET /api/v1/poam_documents/:poam_document_id/items
@@ -180,9 +183,11 @@ GET /api/v1/roles/:id
 GET /api/v1/sap_documents
 GET /api/v1/sap_documents/:id
 GET /api/v1/sap_documents/:id/export
+GET /api/v1/sap_documents/:id/export/signature
 GET /api/v1/sar_documents
 GET /api/v1/sar_documents/:id
 GET /api/v1/sar_documents/:id/export
+GET /api/v1/sar_documents/:id/export/signature
 GET /api/v1/sar_documents/:sar_document_id/objectives
 GET /api/v1/sar_documents/:sar_document_id/risks
 GET /api/v1/sar_risks/:id
@@ -196,6 +201,7 @@ GET /api/v1/ssp_documents/:id
 GET /api/v1/ssp_documents/:id/bring_up_to_baseline
 GET /api/v1/ssp_documents/:id/change_baseline
 GET /api/v1/ssp_documents/:id/export
+GET /api/v1/ssp_documents/:id/export/signature
 GET /api/v1/ssp_documents/:ssp_document_id/components
 GET /api/v1/ssp_documents/:ssp_document_id/components/:id
 GET /api/v1/ssp_documents/:ssp_document_id/roles
