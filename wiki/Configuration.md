@@ -489,6 +489,23 @@ Default values embedded in generated OSCAL exports (SSP, SAR, CDEF). Empty value
 | `SPARC_ORG_CONTACT_PERSON` | (none) | Primary contact person |
 | `SPARC_ORG_CONTACT_EMAIL` | (none) | Primary contact email |
 
+## OSCAL Export Signing
+
+SPARC signs its OSCAL exports when a key is set, so a system that receives them
+can verify a document wherever it has been stored before trusting it. This
+matters most for an SSP: it names who holds which role, so an edited copy could
+otherwise grant someone a role.
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `SPARC_EXPORT_SIGNING_KEY` | (none: unsigned) | Ed25519 private key, PEM or the base64 of its 32-byte seed. Generate one with `openssl genpkey -algorithm ed25519 -out export-signing.pem` and keep it in your secret store |
+| `SPARC_EXPORT_SIGNING_KEY_NEXT` | (none) | The key that will replace it (public or private PEM), published as `next` so consumers can pin it before the change |
+
+- The signature is at `…/export/signature` beside each OSCAL export; the public keys are at `/api/v1/federation/identity`. How to verify: [docs/api/endpoints/export-signatures.md](https://github.com/risk-sentinel/sparc/blob/main/docs/api/endpoints/export-signatures.md).
+- Without a key, exports are unsigned, the signature URL answers 404, and a warning is logged at boot.
+- With a key that cannot sign, OSCAL exports are refused rather than served unsigned, and the problem is logged at boot.
+- To rotate: set the new key as `SPARC_EXPORT_SIGNING_KEY_NEXT` and restart, then later move it to `SPARC_EXPORT_SIGNING_KEY` and unset `_NEXT`.
+
 ## HDF Normalization
 
 Controls how Heimdall Data Format (HDF) inputs are normalized during SAR/POAM conversion.

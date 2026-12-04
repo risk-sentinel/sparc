@@ -333,6 +333,20 @@ On the detail page use **Export OSCAL** (for the OSCAL `system-security-plan`)
 or **Download JSON**. Export when the compliance score and control statuses
 reflect the current state you want to submit.
 
+What the OSCAL export says about the system as a whole:
+
+- **Who is responsible.** The people on the boundary's personnel roster are
+  named in their roles (`responsible-parties`): system owner, authorizing
+  official, ISSO, and any roles your instance adds. View Only and Team Member
+  are access levels, not responsibilities, so they are not listed. A person
+  with an account carries the same identifier in every SSP, plus their OIDC
+  identity, so another system can match them to a signed-in user. Keep the
+  roster current before you export.
+- **The sensitivity level.** If you have not recorded one, it is the highest of
+  the SSP's confidentiality, integrity and availability objectives (FIPS-199).
+- **A signature**, when your administrator has set up export signing
+  ([Configuration](Configuration#oscal-export-signing)).
+
 ---
 
 ## Tips & best practices

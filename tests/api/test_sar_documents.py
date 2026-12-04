@@ -5,6 +5,9 @@ the reference implementation; this module mirrors it with
 SAR-controller-specific tweaks.
 """
 
+# api-inventory: covers sar_documents#export_signature
+#   (verified in test_export_signatures_1423.py, with an independent Ed25519 verifier)
+
 # Coverage declared for bin/api_inventory_check.rb. These endpoints are
 # exercised through shared contract mixins, which express an endpoint as a
 # URL path rather than by action name, so the inventory's string match

@@ -30,8 +30,8 @@ class Api::V1::SapDocumentsController < Api::V1::DocumentBaseController
   # updates its :only conditions rather than adding a second callback, so these
   # must include the parent's actions ([:show, :update, :destroy] / [:create,
   # :update, :destroy]) or they'd be dropped for SAP CRUD.
-  before_action :set_document, only: [ :show, :update, :destroy, :export, :import_fields_preview, :import_fields_confirm ]
-  before_action :authorize_document_read!, only: [ :show, :export ]
+  before_action :set_document, only: [ :show, :update, :destroy, :export, :export_signature, :import_fields_preview, :import_fields_confirm ]
+  before_action :authorize_document_read!, only: [ :show, :export, :export_signature ]
   before_action :authorize_document_write!,
                 only: [ :create, :update, :destroy, :generate, :import,
                         :import_fields_preview, :import_fields_confirm ]
@@ -154,6 +154,11 @@ class Api::V1::SapDocumentsController < Api::V1::DocumentBaseController
       audit_action: "sap_document_exported",
       fields: -> { JsonExportService.export_sap(@document) }
     )
+  end
+
+  # #1423 — the detached signature over this export (ExportSigner).
+  def export_signature
+    render_oscal_export_signature(service: OscalAssessmentPlanExportService.new(@document), label: "assessment plan")
   end
 
   private

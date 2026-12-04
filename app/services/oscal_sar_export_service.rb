@@ -38,6 +38,7 @@ class OscalSarExportService
     # catalog. TokenDatatype constrains the character set, not existence.
     refuse_unresolvable_controls!(label: "Assessment results", name: @document.name,
                                   control_ids: @document.sar_controls.pluck(:control_id))
+    refuse_without_assessment_plan!
     data = build_assessment_results
     OscalSchemaValidationService.validate!(:assessment_results, data, version: effective_oscal_version)
     SparcNamespacePropsRule.validate!(:assessment_results, data) # #1154
@@ -109,13 +110,31 @@ class OscalSarExportService
   # ── Import AP ────────────────────────────────────────────────────
 
   def build_import_ap
-    # #395 P2: prefer `uuid:<sap.uuid>` from the linked SapDocument FK.
-    # Fall back to the raw `import_ap_href` round-trip column when no FK
-    # is set, then "#" as the schema-required last resort.
-    href = OscalMetadata.import_href_for(@document.sap_document) ||
-           @document.import_ap_href.presence ||
-           "#"
-    { "href" => href }
+    { "href" => import_ap_href || "#" }
+  end
+
+  # #395 P2: prefer `uuid:<sap.uuid>` from the linked SapDocument FK, then the
+  # raw `import_ap_href` round-trip column of an imported SAR. #1421: then the
+  # SAP of the SAR's boundary, so a SAR that was never linked still traces to
+  # its plan (NIST's chain is SSP -> SAP -> SAR). nil when there is no plan.
+  def import_ap_href
+    OscalMetadata.import_href_for(@document.sap_document) ||
+      @document.import_ap_href.presence ||
+      OscalMetadata.import_href_for(@document.authorization_boundary&.sap_document)
+  end
+
+  # #1421 — a SAR with no assessment plan is refused, not published pointing
+  # at "#": a consumer cannot trace it to a plan, so it attaches it by guess.
+  # Same pattern as the unresolvable-controls refusal above.
+  # NIST 800-53: CA-2 (the assessment follows its plan).
+  def refuse_without_assessment_plan!
+    return if import_ap_href.present?
+
+    raise OscalValidationError,
+          "Assessment results \"#{@document.name}\" have no assessment plan: the SAR is not " \
+          "linked to a SAP and its boundary has none. OSCAL assessment results must import " \
+          "the plan they report on, so the export is refused. Link or generate an assessment " \
+          "plan, then export again."
   end
 
   # ── Local Definitions ────────────────────────────────────────────

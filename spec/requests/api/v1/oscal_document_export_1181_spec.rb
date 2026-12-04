@@ -69,7 +69,11 @@ RSpec.describe "Api::V1 OSCAL document export (#1181)", type: :request do
     "sar_documents" => {
       service: "OscalSarExportService", root: "assessment-results", xml_root: "assessment-results",
       permission: "sar.read", audit: "sar_document_exported", fields_export: :export_sar,
-      build: ->(b) { create(:sar_document, authorization_boundary: b, assessment_end: Time.zone.parse("2026-01-31T00:00:00Z")) },
+      # #1421 — assessment results import their plan; the boundary has one.
+      build: ->(b) {
+        create(:sap_document, authorization_boundary: b)
+        create(:sar_document, authorization_boundary: b, assessment_end: Time.zone.parse("2026-01-31T00:00:00Z"))
+      },
       change_child: ->(doc) { create(:sar_control, sar_document: doc, control_id: "ac-2") }
     },
     "poam_documents" => {

@@ -680,6 +680,10 @@ RSpec.describe "OSCAL end-to-end pipeline (#817)", :oscal_pipeline do
     end
 
     describe "SAR" do
+      # #1421 — assessment results import the plan they report on; the pipeline
+      # boundary has one, as it would after Stage 5's SAP.
+      before { create(:sap_document, authorization_boundary: pipeline_boundary) }
+
       it "is generated from the baseline and exports as valid assessment-results" do
         sar = SarFromProfileService.new(baseline, name: "ECS Fargate SAR", authorization_boundary: pipeline_boundary).create
 

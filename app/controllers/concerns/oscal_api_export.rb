@@ -39,6 +39,8 @@
 #   AC-3 Access Enforcement (authorization stays with the including controller)
 #   AU-12 Audit Record Generation (every delivered OSCAL export is logged)
 #   SI-10 Information Input Validation (format / validate are closed sets)
+#   SC-13 / SI-7 Cryptographic protection and integrity (#1423: exports are
+#        signed when a key is configured, and refused if they cannot be)
 # See: docs/compliance/nist-sp800-53-rev5-mapping.md
 module OscalApiExport
   extend ActiveSupport::Concern
@@ -80,6 +82,14 @@ module OscalApiExport
     json_string = validate ? service.export : service.export_unvalidated
     return unless oscal_export_stale?(document, format, validate, json_string)
 
+    # #1423 — with signing configured, a validated OSCAL JSON export is served
+    # only if it can be signed: a consumer that expects a signature must never
+    # get a document without one. The signature itself is at `…/signature`.
+    if format == "oscal" && validate && ExportSigner.configured?
+      ExportSigner.sign(json_string, document_type: label)
+      response.headers["Link"] = %(<#{request.path}/signature>; rel="signature")
+    end
+
     audit_log(audit_action, subject: document,
               metadata: { name: document.name, format: format, validated: validate })
 
@@ -95,6 +105,8 @@ module OscalApiExport
       # returns nil, and Rails answers a nil render with no content.
       raise ArgumentError, "Unhandled export format #{format.inspect}"
     end
+  rescue ExportSigner::SigningError => e
+    render_signing_refusal(e)
   rescue OscalValidationError => e
     # Named, and pointing at the way out. A caller who wants the document
     # anyway can ask for it; what they must not get is a silent 500 or a file
@@ -104,6 +116,31 @@ module OscalApiExport
       details: Array(e.message.to_s.split("\n")).first(10),
       hint: UNVALIDATED_HINT
     }, status: :unprocessable_content
+  end
+
+  # #1423 — `GET …/export/signature`: the detached signature over the same
+  # validated OSCAL JSON `…/export?format=oscal` returns. 404 when this instance
+  # does not sign; never a signature over a document that failed validation.
+  def render_oscal_export_signature(service:, label:)
+    unless ExportSigner.configured?
+      return render json: { error: "This instance does not sign its exports",
+                            hint: "An administrator enables signing with #{ExportSigner::KEY_ENV}" },
+                    status: :not_found
+    end
+
+    render json: ExportSigner.sign(service.export, document_type: label)
+  rescue ExportSigner::SigningError => e
+    render_signing_refusal(e)
+  rescue OscalValidationError => e
+    render json: { error: "The #{label} does not conform to the OSCAL schema, so it is not signed",
+                   details: Array(e.message.to_s.split("\n")).first(10) }, status: :unprocessable_content
+  end
+
+  def render_signing_refusal(error)
+    Rails.logger.error("[ExportSigner] #{error.message}")
+    render json: { error: "Export refused: this instance signs its exports and could not sign this one",
+                   hint: "An administrator should check #{ExportSigner::KEY_ENV}" },
+           status: :service_unavailable
   end
 
   def offered_oscal_formats(fields:, xml_model:)
