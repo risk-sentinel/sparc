@@ -123,14 +123,16 @@ RSpec.describe "Shell header (1.18.0-rf #1295)", type: :request do
     end
   end
 
-  describe "with sign-in disabled" do
-    it "offers creates and the library the open instance admits" do
+  # #1327 — with no sign-in method configured nobody is signed in, so the
+  # header offers what a signed-out visitor gets: no Create menu, and only the
+  # library a signed-out visitor may open. This used to offer everything.
+  describe "with no sign-in method configured" do
+    it "offers no creates and no member library" do
       allow(SparcConfig).to receive(:any_auth_enabled?).and_return(false)
-      get "/"
+      get "/login"
 
-      expect(items("shell-create-item")).to include("ssp_documents", "poam_documents", "authorization_boundaries")
-      expect(items("shell-library-item")).to include("promotion_queue", "leveraged_poam_documents", "federation_peers")
-      expect(help_links).to include("Help for this page", "OSCAL overview")
+      expect(items("shell-create-item")).to be_empty
+      expect(items("shell-library-item")).not_to include("promotion_queue", "leveraged_poam_documents", "federation_peers")
     end
   end
 end

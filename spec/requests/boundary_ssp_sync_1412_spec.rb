@@ -38,7 +38,9 @@ RSpec.describe "Boundary and SSP stay in step (#1412)", type: :request do
     expect(guide_row(:classification).status).to eq(:absent)
 
     enrich
-    expect(response).to redirect_to(ssp_document_path(ssp))
+    # v2 (#1340): a good Enrich save stays on the page, where you were.
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include("SSP enrichment data saved.")
 
     type = ssp.reload.ssp_information_types.sole
     expect(type.availability_impact_base).to eq("fips-199-low")
