@@ -201,7 +201,7 @@ SPARC does NOT ship an in-app content scanner (per the [§2 threat model](#2-thr
 
 | Setting | State as of v1.7.0 | Source |
 |---|---|---|
-| Content-Security-Policy | **Enforcing** (#514). Per-request nonce on `script-src` and `style-src`; no `'unsafe-inline'` in either (#1109), except `style-src` on the OSCAL overview (Mermaid) and the help 404 page. | `config/initializers/content_security_policy.rb` |
+| Content-Security-Policy | **Enforcing** (#514). Per-request nonce on `script-src` and `style-src`; no `'unsafe-inline'` in either (#1109), except `style-src` on the pages with Mermaid diagrams (OSCAL overview, help guides) and the help 404 page (`InlineStyleException`). | `config/initializers/content_security_policy.rb` |
 | X-Content-Type-Options | `nosniff` | `config/initializers/security_headers.rb` |
 | X-Frame-Options | `SAMEORIGIN` | same |
 | Referrer-Policy | `strict-origin-when-cross-origin` | same |
