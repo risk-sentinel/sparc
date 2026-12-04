@@ -120,6 +120,33 @@ RSpec.describe "CSP style-src without 'unsafe-inline' (#1109)", type: :request d
     it_behaves_like "a strict style-src"
   end
 
+  # A Turbo Drive visit swaps the body but keeps the previous document's CSP,
+  # so an exception page is reached, and left, by a full page load.
+  describe "Turbo Drive around an exception page" do
+    before { sign_in_as(admin) }
+
+    def reload_meta? = response.body.include?('<meta name="turbo-visit-control" content="reload">')
+    def drive_off?   = response.body.match?(/<body[^>]*data-turbo="false"/)
+
+    it "loads the OSCAL overview and the guide pages in full, and leaves them in full" do
+      [ oscal_overview_path, help_guide_path("system-security-plans") ].each do |path|
+        get path
+        expect(reload_meta?).to be(true), "#{path} lacks the turbo-visit-control reload meta"
+        expect(drive_off?).to be(true), "#{path} lacks data-turbo=\"false\" on <body>"
+      end
+    end
+
+    it "leaves Turbo Drive on for a strict page" do
+      get root_path
+      expect(reload_meta?).to be(false)
+      expect(drive_off?).to be(false)
+    end
+
+    it "reloads the static 404 page in full when Turbo renders it" do
+      expect(Rails.public_path.join("404.html").read).to include('<meta name="turbo-visit-control" content="reload">')
+    end
+  end
+
   describe "the overview's exception does not leak" do
     it "leaves the next request's style-src strict" do
       sign_in_as(admin)

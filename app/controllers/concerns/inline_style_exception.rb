@@ -31,8 +31,12 @@ module InlineStyleException
 
   private
 
-  # Applies the exception to the current response.
+  # Applies the exception to the current response. @inline_style_exception
+  # makes the layout load this page, and the next one, without Turbo Drive: a
+  # Drive visit keeps the previous document's CSP, so the header set here would
+  # not apply on the way in, and would linger on the way out.
   def allow_inline_styles!
+    @inline_style_exception = true
     policy = current_content_security_policy
     policy.style_src(*STYLE_SOURCES)
     request.content_security_policy = policy
