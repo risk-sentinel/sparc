@@ -2,7 +2,7 @@
   <% if control_family.errors.any? %>
     <div class="flash error mb-4">
       <strong><%= pluralize(control_family.errors.count, "error") %>:</strong>
-      <ul style="margin-top: 0.5rem; margin-left: 1.5rem;">
+      <ul class="sparc-mt-05 sparc-ml-15r">
         <% control_family.errors.full_messages.each do |msg| %>
           <li><%= msg %></li>
         <% end %>
@@ -11,10 +11,10 @@
   <% end %>
 
   <div class="row g-3">
-    <div class="col-auto" style="width: 120px;">
+    <div class="col-auto sparc-w-120px">
       <div class="form-group">
         <%= f.label :code, "Code *" %>
-        <%= f.text_field :code, class: "form-control fw-semibold", placeholder: "AC", style: "font-family: monospace; font-size: 1rem; text-transform: uppercase;" %>
+        <%= f.text_field :code, class: "form-control fw-semibold sparc-mono sparc-fs-1r sparc-tt-uppercase", placeholder: "AC" %>
       </div>
     </div>
     <div class="col">
@@ -30,7 +30,7 @@
     <%= f.text_area :description, class: "form-control", rows: 2, placeholder: "Optional description..." %>
   </div>
 
-  <div class="form-group" style="max-width: 200px;">
+  <div class="form-group sparc-maxw-200px">
     <%= f.label :sort_order, "Sort Order" %>
     <%= f.number_field :sort_order, class: "form-control", min: 0 %>
   </div>

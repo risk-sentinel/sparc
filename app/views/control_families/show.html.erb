@@ -149,7 +149,7 @@
               <% if depth == 0 %>
                 <%# Base control: show title prominently, then statement below %>
                 <div class="fw-semibold small">
-                  <%= control.title.presence || "<em style='color:#aaa; font-weight:400;'>No title</em>".html_safe %>
+                  <%= control.title.presence || "<em class='sparc-color-aaa sparc-fw-400'>No title</em>".html_safe %>
                   <% if control.params_present? %>
                     <span class="badge rounded-pill text-bg-info sparc-fs-068 sparc-fw-500 sparc-ml-04 sparc-va-middle"
                           title="<%= control.params_list.size %> parameter(s) requiring organization-defined values">
