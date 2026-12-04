@@ -4,6 +4,30 @@ All notable changes to SPARC are documented here. Versions follow semantic versi
 
 ---
 
+## v2.0.0 -- A New Navigation (2026-11-24)
+
+A new way around SPARC, the first release of the **v2** line, tested by early adopters as the v1.18.0-rf prereleases. The **v1** line (v1.17.x) keeps the earlier navigation and receives fixes until v1 support ends; Docker Hub's `latest` stays on v1 until then. Not to be confused with the pre-reset v2.0.0 of March 2026 at the end of this page.
+
+- **One header** with where you are (organization and boundary, with a boundary switcher), and the **Create**, **Library** and **Help** menus, the review queue, the theme toggle and your account menu. The old layer menus are gone. See [Getting Oriented](User-Guide-Getting-Oriented).
+- **Tabs** under the header: the organization's (Overview, Boundaries, Baselines, SSPs, CDEFs, SAPs, SARs, Evidence, POA&Ms, People, Settings), and a boundary's own when you are inside one, each list filtered to that boundary. See [Authorization Boundaries](User-Guide-Authorization-Boundaries).
+- **A new Overview** (the home page): every inventory count, a card per layer with "+ New", what is waiting on you, quick actions and your boundaries' activity.
+- **Settings** gathers the administration screens in one left menu (Access, Organization, Records). See [Administration](User-Guide-Administration).
+- **Accessibility:** a "Jump to page content" link, labelled filters, keyboard focus shown on every control, motion stopped when the system asks for less, and dark-mode badges and text at WCAG AA contrast.
+- **Overview strip in one row:** Catalogs, Baselines and Mappings in the Controls card, each number centred over its label ([#1339](https://github.com/risk-sentinel/sparc/issues/1339)).
+- **API tokens listed without sideways scrolling** on the user and service account pages: one list for both ([#1338](https://github.com/risk-sentinel/sparc/issues/1338)).
+- **SSP Enrich saves in place** ([#1340](https://github.com/risk-sentinel/sparc/issues/1340)).
+  - A failed save keeps what you typed, outlines each refused field with its message, and names its row.
+  - The section holding it stays open until it's fixed.
+  - A good save leaves you where you were.
+- **Bring an SSP up to its baseline:** adds the controls and items an SSP lacks of its own baseline, after showing what will be added ([#1337](https://github.com/risk-sentinel/sparc/issues/1337)).
+- **OSCAL exports lead from SSP to baseline to catalog:** each `import-profile` and `imports` href resolves to a back-matter resource naming the document and linking to its OSCAL export ([#1342](https://github.com/risk-sentinel/sparc/issues/1342)).
+- **One button system:** the Settings detail pages use the shared page header, the remaining Bootstrap buttons use SPARC's button roles, and a test keeps it that way ([#1346](https://github.com/risk-sentinel/sparc/issues/1346)).
+- **Settings fit and colour:** every Settings list fits beside the settings menu at 1024px, and the Settings overview's sections carry the home page's group colours ([#1349](https://github.com/risk-sentinel/sparc/issues/1349)).
+- **Login consent banner** behaviour covered by its own browser test ([#1341](https://github.com/risk-sentinel/sparc/issues/1341)).
+- **Includes v1.17.11** and every release before it: connections for FedRAMP, OSCAL, HDF and XCCDF, the FedRAMP documents SPARC writes, the received-document viewer, the dependency security fixes, Ruby 3.4.13 and every build download pinned, control priority is optional, the UBI 10.3 base and Rails 8.1.4.1. Connections are in Settings (the account menu's Administration list and the Settings menu); a boundary's FedRAMP page is on its **More** menu; its received documents are in its Evidence section.
+
+---
+
 ## v1.17.12 -- Bugs and security (unreleased)
 
 v1 receives fixes through 2027-02-01; see [Upgrading](Upgrading). Every fix here is also carried to v2.0.1.
@@ -39,30 +63,6 @@ v1 receives fixes through 2027-02-01; see [Upgrading](Upgrading). Every fix here
   - The UBI 10 base image moves to release 1796161733, which carries Red Hat's sqlite-libs fix. Four sqlite-libs HIGHs are retired.
   - websocket-driver 0.9.1 fixes GHSA-7c6x-34q5-4g2j, alongside routine gem updates (puma 8.1.3, omniauth-oauth2 1.10.1, json 3.2.0, redis 6.1, addressable 2.10.0).
   - libzstd CVE-2026-124851 has no upstream fix yet; it carries an approved risk-adjustment deviation, since nothing SPARC runs loads libzstd.
-
----
-
-## v2.0.0 -- A New Navigation (2026-11-24)
-
-A new way around SPARC, the first release of the **v2** line, tested by early adopters as the v1.18.0-rf prereleases. The **v1** line (v1.17.x) keeps the earlier navigation and receives fixes until v1 support ends; Docker Hub's `latest` stays on v1 until then. Not to be confused with the pre-reset v2.0.0 of March 2026 at the end of this page.
-
-- **One header** with where you are (organization and boundary, with a boundary switcher), and the **Create**, **Library** and **Help** menus, the review queue, the theme toggle and your account menu. The old layer menus are gone. See [Getting Oriented](User-Guide-Getting-Oriented).
-- **Tabs** under the header: the organization's (Overview, Boundaries, Baselines, SSPs, CDEFs, SAPs, SARs, Evidence, POA&Ms, People, Settings), and a boundary's own when you are inside one, each list filtered to that boundary. See [Authorization Boundaries](User-Guide-Authorization-Boundaries).
-- **A new Overview** (the home page): every inventory count, a card per layer with "+ New", what is waiting on you, quick actions and your boundaries' activity.
-- **Settings** gathers the administration screens in one left menu (Access, Organization, Records). See [Administration](User-Guide-Administration).
-- **Accessibility:** a "Jump to page content" link, labelled filters, keyboard focus shown on every control, motion stopped when the system asks for less, and dark-mode badges and text at WCAG AA contrast.
-- **Overview strip in one row:** Catalogs, Baselines and Mappings in the Controls card, each number centred over its label ([#1339](https://github.com/risk-sentinel/sparc/issues/1339)).
-- **API tokens listed without sideways scrolling** on the user and service account pages: one list for both ([#1338](https://github.com/risk-sentinel/sparc/issues/1338)).
-- **SSP Enrich saves in place** ([#1340](https://github.com/risk-sentinel/sparc/issues/1340)).
-  - A failed save keeps what you typed, outlines each refused field with its message, and names its row.
-  - The section holding it stays open until it's fixed.
-  - A good save leaves you where you were.
-- **Bring an SSP up to its baseline:** adds the controls and items an SSP lacks of its own baseline, after showing what will be added ([#1337](https://github.com/risk-sentinel/sparc/issues/1337)).
-- **OSCAL exports lead from SSP to baseline to catalog:** each `import-profile` and `imports` href resolves to a back-matter resource naming the document and linking to its OSCAL export ([#1342](https://github.com/risk-sentinel/sparc/issues/1342)).
-- **One button system:** the Settings detail pages use the shared page header, the remaining Bootstrap buttons use SPARC's button roles, and a test keeps it that way ([#1346](https://github.com/risk-sentinel/sparc/issues/1346)).
-- **Settings fit and colour:** every Settings list fits beside the settings menu at 1024px, and the Settings overview's sections carry the home page's group colours ([#1349](https://github.com/risk-sentinel/sparc/issues/1349)).
-- **Login consent banner** behaviour covered by its own browser test ([#1341](https://github.com/risk-sentinel/sparc/issues/1341)).
-- **Includes v1.17.11** and every release before it: connections for FedRAMP, OSCAL, HDF and XCCDF, the FedRAMP documents SPARC writes, the received-document viewer, the dependency security fixes, Ruby 3.4.13 and every build download pinned, control priority is optional, the UBI 10.3 base and Rails 8.1.4.1. Connections are in Settings (the account menu's Administration list and the Settings menu); a boundary's FedRAMP page is on its **More** menu; its received documents are in its Evidence section.
 
 ---
 

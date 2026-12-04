@@ -242,8 +242,11 @@ class AuthorizationBoundariesController < ApplicationController
   # lists' own relations), and the weekly activity behind the sparklines.
   def load_boundary_tab_rows
     ids = @authorization_boundaries.map(&:id)
+    # #1412 — information types live on the boundary's current SSP now, chosen
+    # per boundary (BoundarySspSync.current_ssp), so they are not preloadable;
+    # the categorization column reads them per row.
     ActiveRecord::Associations::Preloader.new(records: @authorization_boundaries.to_a,
-                                              associations: %i[profile_document information_types]).call
+                                              associations: %i[profile_document]).call
     @row_counts = {
       poam: BoundaryScopedList.counts_by_boundary(:poam, BoundaryScopedDocument.index_relation(PoamDocumentsController, current_user)),
       evidence: BoundaryScopedList.counts_by_boundary(:evidence, BoundaryScopedDocument.index_relation(EvidencesController, current_user))
