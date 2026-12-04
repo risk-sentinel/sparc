@@ -72,7 +72,13 @@ def test_card_lift_follows_the_motion_preference(authed_page, motion, expect_tra
     authed_page.wait_for_load_state("networkidle")
     cards = authed_page.locator(".sparc-section-card")
     if cards.count() == 0:
-        pytest.skip("no .sparc-section-card on the dashboard")
+        # The v2 Overview has no section cards; the Help index's guide cards
+        # lift under the same reduced-motion rule, on both lines.
+        authed_page.goto("/help")
+        authed_page.wait_for_load_state("networkidle")
+        cards = authed_page.locator(".sparc-guide-card")
+    if cards.count() == 0:
+        pytest.skip("no lifting card (.sparc-section-card or .sparc-guide-card) to check")
     prop = cards.first.evaluate("el => getComputedStyle(el).transitionProperty")
     has_transform = "transform" in prop
     assert has_transform is expect_transition, (
