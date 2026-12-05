@@ -9,7 +9,7 @@ Split out of `Implementation_plan.md` on 2026-08-24, when **248 of the
 history, and the 34 live items were hard to find inside it. The plan now carries
 only what is in flight; this carries the rest.
 
-**Current work lives in [`Implementation_plan.md`](Implementation_plan.md).**
+**Current work is tracked on the beads board (`bd ready`); the roadmap is [`roadmap.md`](roadmap.md).**
 
 Milestones closed here: everything through **v1.16.1** (tagged 2026-09-17 from
 `main` @ `df6439c0`), plus the **v1.16.2 / v1.16.3** hotfix pair of 2026-09-18.
