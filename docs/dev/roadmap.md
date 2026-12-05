@@ -16,8 +16,8 @@ The hand-maintained plan this replaces is frozen at
 
 | Line | Branch | Current release | Docker Hub | GitHub "Latest" | Support |
 |---|---|---|---|---|---|
-| **v1** | `main` | **v1.17.11** (2026-11-24) | `latest`, `v1.17.11` | yes | **fixes through 2027-02-01**, then none |
-| **v2** | `release-1.18.0-rf` | **v2.0.0** (2026-11-24, the navigation refactor carrying all of v1.17.11) | `v2`, `v2.0`, `v2.0.0` | no (`--latest=false`) | current line |
+| **v1** | `main` | **v1.17.12** (2026-12-05) | `latest`, `v1.17.12` | yes | **fixes through 2027-02-01**, then none |
+| **v2** | `release-1.18.0-rf` | **v2.0.1** (2026-12-05, carrying all of v1.17.12) | `v2`, `v2.0`, `v2.0.1` | no (`--latest=false`) | current line |
 
 <!-- markdownlint-enable MD013 -->
 
@@ -40,8 +40,8 @@ The hand-maintained plan this replaces is frozen at
 
 ## Cycle order
 
-1. **Bugs + security: `v1.17.12` / `v2.0.1`** (owner, 2026-12-02). Current.
-2. **Release integrity**: CI, gates and verification speed.
+1. **Bugs + security: `v1.17.12` / `v2.0.1`** (owner, 2026-12-02). Shipped 2026-12-05. The responsive ratio layout (#1427), first planned for this cycle, moved to the next release on both lines (owner, 2026-12-05): it needs more testing than the release could wait for.
+2. **Release integrity**: CI, gates and verification speed. Current.
 3. **Features.**
 4. **Decisions and designs** that gate later features, taken up as the owner
    schedules them.
