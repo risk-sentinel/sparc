@@ -4,7 +4,7 @@ All notable changes to SPARC are documented here. Versions follow semantic versi
 
 ---
 
-## v2.0.1 -- Bugs and security (unreleased)
+## v2.0.1 -- Bugs and security (2026-12-05)
 
 **Includes v1.17.12** (below) and everything in it: a boundary and its SSP keep shared facts in step, an instance with no sign-in method fails closed, signed OSCAL exports with named responsible parties, the CSP's `style-src` without `'unsafe-inline'`, every gem verified at install, and the base-image security fixes. **If no sign-in method is configured, configure one before you upgrade.** See [Upgrading](Upgrading).
 
@@ -41,7 +41,7 @@ A new way around SPARC, the first release of the **v2** line, tested by early ad
 
 ---
 
-## v1.17.12 -- Bugs and security (unreleased)
+## v1.17.12 -- Bugs and security (2026-12-05)
 
 v1 receives fixes through 2027-02-01; see [Upgrading](Upgrading). Every fix here is also carried to v2.0.1.
 
