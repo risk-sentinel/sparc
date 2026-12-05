@@ -4,7 +4,7 @@ All notable changes to SPARC are documented here. Versions follow semantic versi
 
 ---
 
-## v1.17.12 -- Bugs and security (unreleased)
+## v1.17.12 -- Bugs and security (2026-12-05)
 
 v1 receives fixes through 2027-02-01; see [Upgrading](Upgrading). Every fix here is also carried to v2.0.1.
 
