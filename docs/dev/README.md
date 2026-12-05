@@ -26,7 +26,7 @@ development. See [`issue_rules.md`](issue_rules.md) for the full doc-update proc
 |---|---|
 | [`issue_rules.md`](issue_rules.md) | **Mandatory** issue-process workflow, guardrails, compliance-artifact + doc-update requirements |
 | [`release_checklist.md`](release_checklist.md) | **Run end to end before tagging.** Guide prose, wiki Changelog, VERSION, real scanner rescan — none of these fail CI |
-| [`Implementation_plan.md`](Implementation_plan.md) | **Live** plan — the two release lines, the cycle order (bugs + security first), and the measured backlog |
+| [`roadmap.md`](roadmap.md) | **Live** — the two release lines, the cycle order and open decisions. Work items are on the beads board (`bd ready`) |
 | [`implemented.md`](implemented.md) | **Archive** — Phases 1–16, everything shipped through v1.16.0. History, not a plan |
 | [`Developer_Collision_Avoidance_Plan.md`](Developer_Collision_Avoidance_Plan.md) | Which release line a change goes to, carrying `main` to v2, migrations across both lines, hot files, domain ownership |
 | [`archive/`](archive/) | **Archive** — the two plans above as they stood until 2026-12-02 (v1.17.x phases, the `1.18.0-rf` milestone, per-phase file lists). History, not a plan |

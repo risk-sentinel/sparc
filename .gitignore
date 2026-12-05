@@ -44,7 +44,9 @@
 # macOS metadata
 .DS_Store
 
-.claude
+# Local agent state stays untracked; the shared SessionStart hook is tracked (beads).
+.claude/*
+!.claude/settings.json
 
 # SimpleCov coverage reports (HTML + JSON)
 /coverage
@@ -100,3 +102,13 @@ coverage.xml
 .coverage
 .venv/
 *.egg-info/
+
+# Beads / Dolt files (added by bd init)
+.dolt/
+*.db
+.beads-credential-key
+.beads/proxieddb/
+*.gate.lock*
+
+# Machine-local agent notes. CLAUDE.md itself is tracked.
+CLAUDE.local.md
