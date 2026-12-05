@@ -1,13 +1,13 @@
 # Scanner Findings Audit
 
-**Last reviewed:** 2026-12-04 (v1.17.12 release rescan; see below)
+**Last reviewed:** 2026-12-05 (v1.17.12 release rescan; see below)
 **Cadence:** every major SPARC release (enforced by `docs/dev/issue_rules.md`),
 or whenever a new suppression is added.
 
-> **v1.17.12 release rescan (2026-12-04).** Real rescan of the release image,
-> not an SBOM: `sparc:v1.17.12` (arm64, `5a6f019d2cf4`, built from
-> `chore/release_v1_17_12`), grype 0.114.0 (DB v6.1.10 built 2026-12-04
-> 06:21 UTC) and Trivy 0.74.0. bundle-audit, advisory-db `254155b`: no
+> **v1.17.12 release rescan (2026-12-05).** Real rescan of the release image,
+> not an SBOM: `sparc:v1.17.12` (arm64, `85d71af6e4a4`, built from
+> `chore/release_v1_17_12` at the websocket-driver commit), grype 0.114.0
+> (DB v6.1.10 built 2026-12-05 06:20 UTC) and Trivy 0.74.0. bundle-audit, advisory-db `254155b`: no
 > vulnerabilities.
 >
 > | Scanner | Critical | High | Medium | Low |
@@ -15,6 +15,10 @@ or whenever a new suppression is added.
 > | Grype, v1.17.12 image | **0** | **4** | 50 | 38 |
 > | Trivy 0.74.0, v1.17.12 image | 0 | 0 | 0 | 1 |
 >
+> - The 2026-12-05 scan first found two NEW Highs on websocket-driver 0.9.1
+>   (GHSA-xr87-hm5c-qpwp, GHSA-q3c8-h5pg-2836, fixed in 0.9.2 the same
+>   day). websocket-driver moves to 0.9.2 in this release; the rescan
+>   above is of the image with the fix, where both are gone.
 > - The four Highs are the approved deviations already on record, all
 >   `not-fixed` upstream: openssl-libs CVE-2026-107494 and -124709, libpq
 >   CVE-2026-116328, libzstd CVE-2026-124851. The same four as the
