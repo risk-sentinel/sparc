@@ -27,8 +27,8 @@ detail is on [RBAC](RBAC).
 - **Prerequisites:** the boundary the documents belong to.
 - **Where to find it:**
   - **Connections:** your account menu → **Administration → Connections** (next
-    to Roles), or the left sidebar's **Settings → Connections**. Both are shown
-    only to someone the screen admits.
+    to Roles), or the **Settings** tab's menu → **Organization → Connections**.
+    Both are shown only to someone the screen admits.
   - **Received documents:** the boundary's page → the **Evidence** section →
     **Received documents**. A connection's page also links to the boundary's
     received documents.
