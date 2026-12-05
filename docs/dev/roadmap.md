@@ -1,0 +1,70 @@
+# SPARC roadmap
+
+The release lines, how a cycle ships, and the decisions still open. Work items
+(which issue is next, what is in each bundle) are tracked on this repository's
+beads board (`bd prime`, `bd ready`, `bd epic status`), not here.
+
+Process, guardrails and gates: [`issue_rules.md`](issue_rules.md). Which files a
+change touches and how it reaches both release lines:
+[`Developer_Collision_Avoidance_Plan.md`](Developer_Collision_Avoidance_Plan.md).
+The hand-maintained plan this replaces is frozen at
+[`archive/Implementation_plan_to_2026-12-05.md`](archive/Implementation_plan_to_2026-12-05.md).
+
+## Release lines
+
+<!-- markdownlint-disable MD013 -->
+
+| Line | Branch | Current release | Docker Hub | GitHub "Latest" | Support |
+|---|---|---|---|---|---|
+| **v1** | `main` | **v1.17.11** (2026-11-24) | `latest`, `v1.17.11` | yes | **fixes through 2027-02-01**, then none |
+| **v2** | `release-1.18.0-rf` | **v2.0.0** (2026-11-24, the navigation refactor carrying all of v1.17.11) | `v2`, `v2.0`, `v2.0.0` | no (`--latest=false`) | current line |
+
+<!-- markdownlint-enable MD013 -->
+
+- **v1 end of support: 2027-02-01** (owner, 2026-12-02). Until then every fix
+  lands on `main` first and is carried to `release-1.18.0-rf`. After it, `main`
+  takes no further v1 fixes. Announced in the wiki and in the v1.17.12 and
+  v2.0.1 release notes.
+- **Docker `latest` belongs to v1** until v1 support ends (#1359,
+  `SPARC_LATEST_MAJOR=1`). v2.0.0's publish moved `latest` despite the guard:
+  metadata-action's default `latest=auto` added it. It was pointed back at
+  v1.17.11 by hand on 2026-12-02, and #1410 / #1411 (merged 2026-12-02) make
+  the guard the only source of `latest`.
+- **On 2027-02-01** (owner, 2026-12-02): `main` becomes the v2 line and
+  `latest` moves to v2, by setting `SPARC_LATEST_MAJOR=2`. **The guards stay**:
+  a future v3 line then publishes under its own tags without moving `latest`
+  until the variable says 3.
+- v1.17.11 and v2.0.0 share one schema (`2026_11_23_120000`) and seed versions,
+  so moving between them is an image swap. Keep it that way: a migration lands on
+  both lines or on neither (see the collision plan).
+
+## Cycle order
+
+1. **Bugs + security: `v1.17.12` / `v2.0.1`** (owner, 2026-12-02). Current.
+2. **Release integrity**: CI, gates and verification speed.
+3. **Features.**
+4. **Decisions and designs** that gate later features, taken up as the owner
+   schedules them.
+
+Security work too large for cycle 1 is listed under it as the next security
+items. It is not dropped.
+
+## How a cycle ships
+
+Each bundle is one branch and one PR to `main`. Each bundle is one branch and one PR to
+`main`. After the last one merges, one port PR carries the whole cycle to
+`release-1.18.0-rf`, and both lines are tagged. Release items (Changelog date,
+scanner rescan, release notes, the v1 support-end notice) ride the last PR of
+each line, never a separate prep PR.
+
+Every bundle runs the full gate before its PR: rspec, rubocop, a UBI9 image
+built from the branch, and API + Chrome ui-smoke on a fresh and the preserved
+database (`issue_rules.md`, step 11).
+
+## Open decisions
+
+- **2027-02-01, the mechanics:** how `release-1.18.0-rf` becomes `main` (merge,
+  or rename the branches), and moving the GitHub "Latest" badge to the newest v2
+  release.
+- **Rule hooks:** which `issue_rules.md` guardrails get a blocking PreToolUse
+  hook (proposed 2026-11-24; one exists: unchecked PR test-plan boxes).

@@ -106,7 +106,7 @@ Documentation has three homes — put changes in the right one:
 ### Developer Docs (internal, `docs/dev/`)
 
 - `docs/dev/issue_rules.md` — **mandatory** issue process workflow, hard guardrails, compliance artifact update requirements, authentication mode coverage matrix
-- `docs/dev/Implementation_plan.md` — **live** roadmap: current/next phases and the open-issue audit
+- `docs/dev/roadmap.md` — **live**: release lines, cycle order, open decisions (work items are on the beads board)
 - `docs/dev/implemented.md` — **archive**: Phases 1–16, shipped through v1.16.0 (history, not a plan)
 - `docs/dev/Developer_Collision_Avoidance_Plan.md` — domain ownership, hot files, migration coordination
 
@@ -119,3 +119,14 @@ NIST SP 800-53 Rev 5 compliance docs live in `docs/compliance/`:
 - `docs/compliance/oscal/cdefs/*.json` — OSCAL component definitions at `OscalSchema::DEFAULT_VERSION` (5 files, 74 implemented requirements)
 
 When touching security-critical code, update the relevant CDEFs and add inline NIST control comments. See `docs/dev/issue_rules.md` for the full process.
+
+## Work tracking
+
+Work is tracked on the beads board for this repository (`bd`; embedded Dolt, synced through this
+repository's `refs/dolt/data`). In a new clone, run `bd bootstrap` once to fetch the board, and
+`git config beads.role maintainer` (or `contributor`). Run `bd prime` at the start of a session:
+it prints the workflow and the board's memories, which carry the working agreements. Pull before
+and push after claiming or closing a card (`bd dolt pull`, `bd dolt push`). GitHub issues are
+imported to cards; pull requests still close them with `Closes #<n>`. If the session-start
+`bd prime` output was too large to show and was saved to a file, read that file in full before
+starting work.

@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "sparc",
+  "project_id": "5a86bb74-9247-46f9-b28d-2bc32cac9f6f"
+}
