@@ -33,7 +33,6 @@ class SspExcelParserService
     # Rows without control_id are "children" (provider statements)
     # belonging to the most recent parent.
     rows              = []
-    current_parent_idx = nil
     row_order          = 0
     dropped_rows      = 0
 
@@ -81,7 +80,6 @@ class SspExcelParserService
 
       is_parent  = true
       parent_ref = nil
-      current_parent_idx = rows.size
 
       rows << {
         attrs:      { control_id: attrs[:control_id].presence, title: attrs[:title], row_order: row_order },

@@ -132,7 +132,7 @@ The login page uses a tabbed interface that adapts based on enabled authenticati
 - **Security key button** (if `SparcConfig.fido2_enabled?`): "Sign in with a security key" — triggers a WebAuthn assertion (key + PIN) via the `webauthn` Stimulus controller; POST to `/session/webauthn` (options at `/session/webauthn/options`). Passwordless. (#779)
 - **CAC / PIV button** (if `SparcConfig.enable_piv?`): "Sign in with your CAC / smart card" — `GET /auth/piv`, mapping the gateway-forwarded validated client certificate to a user. (#779)
 - **OSCAL Overview section**: Rendered via the `sessions/_oscal_overview` partial below the login form.
-- **No Auth State**: If no authentication methods are configured, displays a message directing to `ENVIRONMENT_VARIABLES.md`.
+- **No Sign-In Method**: If no sign-in method is configured, shows "Sign-in is not set up on this instance. Contact your administrator." with no form. SPARC fails closed in that state: every other page redirects here (#1327).
 
 #### Security Keys (FIDO2 management)
 
@@ -189,7 +189,7 @@ Current password and new password fields. Also used for forced password reset on
 |---|---|
 | **Route** | `GET /` |
 | **Controller** | `HomeController#index` |
-| **Auth** | Varies (public when auth disabled) |
+| **Auth** | Required |
 | **Reached from** | The **Overview** tab, or the organization name in the header |
 
 The home page is the organization's Overview (1.18.0-rf). From top to bottom:
@@ -565,17 +565,6 @@ Moves an SSP to another published baseline (#1330). Shows what the change does f
 | **Reached from** | **Bring up to baseline** on the SSP Detail page, shown while the SSP lacks controls its baseline selects |
 
 Adds what an SSP lacks of its own baseline (#1337): the controls it selects, with their items, and the items missing from controls the SSP already has. It shows the counts first. Nothing that exists is changed or removed; a published SSP is refused.
-
-#### SSP Editor
-
-| | |
-|---|---|
-| **Route** | `GET /ssp_documents/:id/editor` |
-| **Controller** | `SspDocumentsController#editor` |
-| **Auth** | Required |
-| **Reached from** | By URL (`/ssp_documents/:id/editor`) |
-
-Dedicated inline editing interface using Turbo Frames for control field updates without full page reloads.
 
 #### CDEF List
 
@@ -1457,7 +1446,7 @@ Most list screens show their totals (e.g. document count, control count, complet
 
 ### Turbo Frames
 
-Used for inline editing of control fields in SSP and SAR detail views. The edit/view toggle is handled via vanilla JavaScript (`toggleEdit()` function) rather than Turbo Frame replacement, but the SSP editor view (`/ssp_documents/:id/editor`) uses full Turbo Frame-based field updates.
+Used for inline editing of control fields in SSP and SAR detail views. The edit/view toggle is handled via vanilla JavaScript (`toggleEdit()` function) rather than Turbo Frame replacement. There is no separate SSP editor page: an SSP is edited on its own page (see [Where an SSP is edited](User-Guide-System-Security-Plans#where-an-ssp-is-edited)).
 
 ### Status Polling
 

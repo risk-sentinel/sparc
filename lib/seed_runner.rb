@@ -69,7 +69,11 @@ module SeedRunner
     "demo_published_profile" => "1.1.0",
     "demo_catalog_guidance" => "1.0.0",
     "demo_evidence"        => "1.2.0",  # #947 evidence completeness: control links, artefacts, verified attesters
-    "demo_sample_artifacts" => "1.2.0",  # #832 POA&M risks carry a deadline
+    # 1.2.0 — #832: POA&M risks carry a deadline.
+    # 1.3.0 — #1370: the ACME SAP gets its 800-53A assessment objectives, so an
+    # instance seeded before it picks them up. The section body has no guard of
+    # its own (it upserts), so the bump reaches existing databases.
+    "demo_sample_artifacts" => "1.3.0",
     # #1354 — samples/fedramp-package-demo/ as the demo boundary's received
     # documents. A new section, so an existing demo install runs it once.
     "demo_fedramp_package_samples" => "1.1.0",
@@ -191,9 +195,10 @@ module SeedRunner
   def self.verify_completeness
     ensure_tracking_table!
 
+    catalog_named = ->(pattern) { ControlCatalog.where("name LIKE ?", pattern).exists? }
     checks = {
-      "NIST SP 800-53 Rev 5 catalog" => -> { ControlCatalog.exists?(name: "NIST SP 800-53 Revision 5") || ControlCatalog.where("name LIKE ?", "%Rev 5%").exists? },
-      "NIST SP 800-53 Rev 4 catalog" => -> { ControlCatalog.where("name LIKE ?", "%Rev%4%").exists? || ControlCatalog.where("name LIKE ?", "%Revision 4%").exists? },
+      "NIST SP 800-53 Rev 5 catalog" => -> { ControlCatalog.exists?(name: "NIST SP 800-53 Revision 5") || catalog_named.("%Rev 5%") },
+      "NIST SP 800-53 Rev 4 catalog" => -> { catalog_named.("%Rev%4%") || catalog_named.("%Revision 4%") },
       "Converter: DISA CCI"          => -> { Converter.exists?(converter_type: "cci_to_nist") },
       "Converter: CIS Controls"      => -> { Converter.exists?(converter_type: "cis_to_nist") },
       "Converter: SCAP/OVAL"         => -> { Converter.exists?(converter_type: "scap_oval_to_nist") },

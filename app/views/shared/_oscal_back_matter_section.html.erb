@@ -24,8 +24,7 @@
   <div>
 <% else %>
 <div class="card mt-4" id="oscal-back-matter" data-controller="oscal-back-matter">
-  <div class="card-header d-flex justify-content-between align-items-center"
-       style="cursor: pointer;"
+  <div class="card-header d-flex justify-content-between align-items-center sparc-cursor-pointer"
        data-action="click->oscal-back-matter#toggle">
     <h5 class="mb-0 fw-semibold">OSCAL Back Matter</h5>
     <span class="toggle-icon fw-bold" data-oscal-back-matter-target="icon">+</span>
@@ -195,30 +194,30 @@
         <h6 class="fw-semibold mb-3">Add Resource</h6>
         <%= form_with(model: BackMatterResource.new, url: resources_path, method: :post) do |f| %>
           <div class="d-flex gap-2 align-items-end flex-wrap">
-            <div style="flex: 2; min-width: 140px;">
+            <div class="sparc-flex-2 sparc-minw-140px">
               <%= f.label :title, class: "form-label small mb-1" do %>Title <span class="text-danger">*</span><% end %>
               <%= f.text_field :title, class: "form-control form-control-sm", required: true, placeholder: "Security Policy" %>
             </div>
-            <div style="flex: 2; min-width: 140px;">
+            <div class="sparc-flex-2 sparc-minw-140px">
               <%= f.label :description, "Description", class: "form-label small mb-1" %>
               <%= f.text_field :description, class: "form-control form-control-sm", placeholder: "Brief description..." %>
             </div>
-            <div style="flex: 1; min-width: 100px;">
+            <div class="sparc-flex-1 sparc-minw-100px">
               <%= f.label :rel, "Relationship", class: "form-label small mb-1" %>
               <%= f.select :rel, BackMatterResource::REL_VALUES.map { |v| [v, v] },
                     { selected: "reference" }, class: "form-select form-select-sm" %>
             </div>
-            <div style="flex: 1; min-width: 120px;">
+            <div class="sparc-flex-1 sparc-minw-120px">
               <%= f.label :media_type, "Media Type", class: "form-label small mb-1" %>
               <%= f.select :media_type, BackMatterResource::MEDIA_TYPE_OPTIONS,
                     { include_blank: "— select —" }, class: "form-select form-select-sm" %>
             </div>
-            <div style="flex: 3; min-width: 180px;">
+            <div class="sparc-flex-3 sparc-minw-180px">
               <%= f.label :href, "Href", class: "form-label small mb-1" %>
               <%= f.text_field :href, class: "form-control form-control-sm", placeholder: "https://..." %>
             </div>
             <% if doc_controls.any? %>
-              <div style="flex: 1; min-width: 120px;">
+              <div class="sparc-flex-1 sparc-minw-120px">
                 <label class="form-label small mb-1" for="link_to_control">Control</label>
                 <select name="link_to_control" id="link_to_control" class="form-select form-select-sm">
                   <option value="">— none —</option>
@@ -228,7 +227,7 @@
                 </select>
               </div>
             <% end %>
-            <div style="min-width: 60px;">
+            <div class="sparc-minw-60px">
               <label class="form-check-label small d-block mb-1" for="back_matter_resource_globally_available">
                 <%= f.check_box :globally_available, class: "form-check-input" %> Global
               </label>

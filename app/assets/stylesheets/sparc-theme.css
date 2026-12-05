@@ -274,7 +274,8 @@
   border-radius: 4px;
   font-weight: 600;
   font-size: 1rem;
-  transition: all 0.3s;
+  /* #1401: name what animates, so a later style change never animates by accident. */
+  transition: color 0.3s, background-color 0.3s, border-color 0.3s, box-shadow 0.3s;
 }
 
 .btn-sm {
@@ -1153,63 +1154,6 @@ a.link-purple { color: var(--sparc-purple); }
   display: inline-block;
 }
 .sparc-btn-ghost:hover { background: rgba(255, 255, 255, 0.2); color: white; text-decoration: none; }
-
-.sparc-btn-ghost-muted {
-  background: rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.75);
-  text-decoration: none;
-  padding: 0.45rem 1rem;
-  border-radius: 6px;
-  font-size: 0.85rem;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  white-space: nowrap;
-  display: inline-block;
-}
-.sparc-btn-ghost-muted:hover { background: rgba(255, 255, 255, 0.15); color: white; text-decoration: none; }
-
-/* Light theme: the white-on-white-tint ghost button is invisible (1.06:1) on
-   light pages like /admin/data_migrations. Use dark text/border on a faint dark
-   tint so it passes WCAG AA there; the dark-theme rule above is unchanged.
-   WCAG 2.1 AA — see #599 a11y sweep. */
-[data-bs-theme="light"] .sparc-btn-ghost-muted {
-  background: rgba(0, 0, 0, 0.04);
-  color: #333333;
-  border-color: rgba(0, 0, 0, 0.18);
-}
-[data-bs-theme="light"] .sparc-btn-ghost-muted:hover {
-  background: rgba(0, 0, 0, 0.08);
-  color: #000;
-}
-
-.sparc-btn-oscal {
-  background: rgba(46, 204, 113, 0.2);
-  color: #2ecc71;
-  text-decoration: none;
-  padding: 0.45rem 1rem;
-  border-radius: 6px;
-  font-size: 0.85rem;
-  border: 1px solid rgba(46, 204, 113, 0.4);
-  white-space: nowrap;
-  font-weight: 600;
-  display: inline-block;
-}
-.sparc-btn-oscal:hover { background: rgba(46, 204, 113, 0.3); color: #2ecc71; text-decoration: none; }
-
-.sparc-btn-enrich {
-  background: rgba(243, 156, 18, 0.2);
-  color: #f39c12;
-  text-decoration: none;
-  padding: 0.45rem 1rem;
-  border-radius: 6px;
-  font-size: 0.85rem;
-  border: 1px solid rgba(243, 156, 18, 0.4);
-  white-space: nowrap;
-  font-weight: 600;
-  display: inline-block;
-}
-.sparc-btn-enrich:hover { background: rgba(243, 156, 18, 0.3); color: #f39c12; text-decoration: none; }
-
-
 /* ── Dashboard header text elements ────────────────────────────── */
 
 .sparc-header-subtitle {
@@ -1253,17 +1197,6 @@ a.link-purple { color: var(--sparc-purple); }
 
 
 /* ── Dashboard header editing controls ─────────────────────────── */
-
-.sparc-btn-header-edit {
-  background: rgba(255, 255, 255, 0.12);
-  color: rgba(255, 255, 255, 0.7);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 4px;
-  padding: 0.15rem 0.5rem;
-  font-size: 0.7rem;
-  cursor: pointer;
-}
-
 .sparc-input-dark {
   border-radius: 4px;
   border: 1px solid rgba(255, 255, 255, 0.3);
@@ -1283,28 +1216,6 @@ a.link-purple { color: var(--sparc-purple); }
   padding: 0.3rem 0.6rem;
   width: 100px;
 }
-
-.sparc-btn-save {
-  background: #27ae60;
-  color: white;
-  border: none;
-  border-radius: 4px;
-  padding: 0.3rem 0.8rem;
-  font-size: 0.8rem;
-  cursor: pointer;
-}
-.sparc-btn-save:hover { background: #229954; }
-
-.sparc-btn-cancel-dark {
-  background: rgba(255, 255, 255, 0.12);
-  color: rgba(255, 255, 255, 0.7);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 4px;
-  padding: 0.3rem 0.8rem;
-  font-size: 0.8rem;
-  cursor: pointer;
-}
-
 
 /* ── Score displays (SSP + SAR show) ───────────────────────────── */
 
@@ -1358,6 +1269,8 @@ a.link-purple { color: var(--sparc-purple); }
 }
 .sparc-summary-chip:hover { background: rgba(0, 0, 0, 0.35); text-decoration: none; }
 .sparc-summary-chip.active { background: rgba(255, 255, 255, 0.15); }
+/* #1401: interactive chips are native <button>s; keep the look they had as a div. */
+button.sparc-summary-chip { text-align: inherit; }
 
 .sparc-chip-count {
   font-size: 1.5rem;
@@ -1649,6 +1562,8 @@ a.link-purple { color: var(--sparc-purple); }
   cursor: pointer;
 }
 .sparc-family-link:hover { color: var(--sparc-primary); }
+/* #1401: the in-page family filter is a native <button>; it keeps the link look. */
+button.sparc-family-link { background: none; border: 0; padding: 0; }
 
 .sparc-heatmap-bar {
   height: 4px;
@@ -1671,6 +1586,8 @@ a.link-purple { color: var(--sparc-purple); }
   display: inline-block;
 }
 .sparc-heatmap-badge:hover { opacity: 0.85; text-decoration: none; }
+/* #1401: in-page heat-map cells are native <button>s; no UA border. */
+button.sparc-heatmap-badge { border: 0; }
 .sparc-heatmap-badge:focus-visible {
   outline: 2px solid var(--sparc-primary);
   outline-offset: 2px;
@@ -1841,22 +1758,6 @@ a.link-purple { color: var(--sparc-purple); }
   color: rgba(255, 255, 255, 0.9);
 }
 
-.sparc-btn-clear-filter {
-  background: rgba(255, 255, 255, 0.12);
-  color: white;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  border-radius: 5px;
-  padding: 0.25rem 0.7rem;
-  cursor: pointer;
-  font-size: 0.8rem;
-  white-space: nowrap;
-  flex-shrink: 0;
-  text-decoration: none;
-  display: inline-block;
-}
-.sparc-btn-clear-filter:hover { background: rgba(255, 255, 255, 0.2); color: white; text-decoration: none; }
-
-
 /* ── Pill filter tabs (SAR sections, environments) ─────────────── */
 
 .sparc-pill-filter {
@@ -1936,12 +1837,16 @@ a.link-purple { color: var(--sparc-purple); }
   border-left-width: 3px;
   border-style: solid;
   padding: 0;
-  transition: box-shadow 0.2s, transform 0.15s;
 }
 
 .sparc-section-card:hover {
-  transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+/* #1401: the lift moves only for users who have not asked for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .sparc-section-card { transition: box-shadow 0.2s, transform 0.15s; }
+  .sparc-section-card:hover { transform: translateY(-2px); }
 }
 
 [data-bs-theme="dark"] .sparc-section-card:hover {
@@ -2082,23 +1987,6 @@ a.link-purple { color: var(--sparc-purple); }
   color: var(--bs-tertiary-color);
   font-size: 0.78rem;
 }
-
-/* Index table "Enrich" action link */
-.sparc-btn-enrich-sm {
-  background: rgba(243, 156, 18, 0.15);
-  color: #8a5000;  /* WCAG AA: was #e67e22 (~3:1) as text on the amber tint */
-  border: 1px solid rgba(243, 156, 18, 0.3);
-  padding: 0.35rem 0.75rem;
-  border-radius: 4px;
-  font-size: 0.8rem;
-  text-decoration: none;
-  font-weight: 500;
-  display: inline-block;
-}
-.sparc-btn-enrich-sm:hover { background: rgba(243, 156, 18, 0.25); color: #6f4000; text-decoration: none; }
-[data-bs-theme="dark"] .sparc-btn-enrich-sm,
-[data-bs-theme="dark"] .sparc-btn-enrich-sm:hover { color: #f6ad55; }
-
 
 /* ── Enrich page sections ──────────────────────────────────────── */
 
@@ -2591,12 +2479,12 @@ a.link-purple { color: var(--sparc-purple); }
    In-app rendering of the wiki User Guides. Cards on the index; typographic
    polish for the rendered Markdown body (headings, lists, tables, images,
    Mermaid) so guides match SPARC styling and stay readable in light + dark. */
-.sparc-guide-card {
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
-}
 .sparc-guide-card:hover {
-  transform: translateY(-2px);
   box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.12);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sparc-guide-card { transition: transform 0.12s ease, box-shadow 0.12s ease; }
+  .sparc-guide-card:hover { transform: translateY(-2px); }
 }
 
 .sparc-guide-content {
@@ -5559,3 +5447,131 @@ table.sparc-viewer-changes, table.sparc-viewer-errors { table-layout: fixed; wid
   .sparc-viewer-row > dd { border-top: 0; padding-top: 0; }
   .sparc-viewer-section__body { padding-left: 1rem; }
 }
+
+/* ── #1109 — the sweep tail ─────────────────────────────────────────────────
+   The last inline styles, so `style-src 'unsafe-inline'` can be removed. Same
+   rules as #1047: reuse a utility before naming one; font-size utilities carry
+   !important because they replace an inline style that beat Bootstrap's own
+   rules (`.badge`, `.btn-sm`), and a plain class loses to those. */
+.sparc-fs-055 { font-size: 0.55rem !important; }
+/* The OSCAL repeater rows (links, origins): fixed-basis inputs beside growing ones. */
+.sparc-flex-2-1-250px { flex: 2 1 250px; }
+.sparc-flex-0-0-110px { flex: 0 0 110px; }
+.sparc-flex-1-1-220px { flex: 1 1 220px; }
+/* The back-matter resource row (shared form fields and the section's list). */
+.sparc-flex-2 { flex: 2; }
+.sparc-flex-3 { flex: 3; }
+.sparc-minw-60px { min-width: 60px; }
+.sparc-minw-100px { min-width: 100px; }
+.sparc-minw-120px { min-width: 120px; }
+.sparc-minw-140px { min-width: 140px; }
+.sparc-minw-180px { min-width: 180px; }
+/* The navbar's boundary menu: its group header and status pills. */
+.sparc-p-025-1r { padding: 0.25rem 1rem; }
+.sparc-p-01-04 { padding: 0.1rem 0.4rem; }
+.sparc-maxw-160px { max-width: 160px; }
+/* The boundary strip above a document. Declarations exactly as the inline style
+   had them. NOTE: on `.sparc-card` the background and border-left COLOUR lose to
+   that class's `!important` surface/border colours — they did as inline styles
+   too, so the strip has always rendered untinted. Kept, not fixed: this sweep
+   changes no pixels. */
+.sparc-boundary-strip { margin-bottom: 1rem; padding: 0.65rem 1rem; }
+.sparc-boundary-strip--linked { background: rgba(52,152,219,0.04); border-left: 3px solid rgba(52,152,219,0.4); }
+.sparc-boundary-strip--unlinked { background: rgba(243,156,18,0.06); border-left: 3px solid rgba(243,156,18,0.5); }
+.sparc-ms-05 { margin-left: 0.5rem; }
+/* Small shared pieces: a muted timestamp, scroll boxes for long lists of
+   affected controls, a summary card's padding, a level pill's spacing. */
+.sparc-opacity-07 { opacity: 0.7; }
+.sparc-scroll-y-150 { max-height: 150px; overflow-y: auto; }
+.sparc-scroll-y-200 { max-height: 200px; overflow-y: auto; }
+.sparc-p-075-1r { padding: 0.75rem 1rem; }
+.sparc-d-inline-block { display: inline-block; }
+.sparc-mb-01 { margin-bottom: 0.1rem; }
+
+/* Nesting depth as a class. `style="padding-left: <%= depth * 0.75 %>rem"`
+   cannot survive the directive's removal. 0.75rem per level, as before; the
+   deepest catalog part measured is depth 4, and callers clamp at 8. !important
+   because depth 0 sets a table cell's padding-left to 0, which the inline style
+   won against Bootstrap's `.table > :not(caption) > * > *` (0,1,1). */
+.sparc-indent-0 { padding-left: 0 !important; }
+.sparc-indent-1 { padding-left: 0.75rem !important; }
+.sparc-indent-2 { padding-left: 1.5rem !important; }
+.sparc-indent-3 { padding-left: 2.25rem !important; }
+.sparc-indent-4 { padding-left: 3rem !important; }
+.sparc-indent-5 { padding-left: 3.75rem !important; }
+.sparc-indent-6 { padding-left: 4.5rem !important; }
+.sparc-indent-7 { padding-left: 5.25rem !important; }
+.sparc-indent-8 { padding-left: 6rem !important; }
+
+/* A left accent read from Bootstrap's success colour, for the one callout that
+   used it rather than a fixed hex. Consumed by .sparc-border-l-3. */
+.sparc-accent--bs-success { --sparc-accent: var(--bs-success); }
+
+/* Single values the remaining views used. */
+.sparc-color-success { color: var(--bs-success); }
+.sparc-color-link { color: var(--bs-link-color); }
+.sparc-color-aaa { color: #aaa; }
+.sparc-p-125r { padding: 1.25rem; }
+.sparc-p-05-1r { padding: 0.5rem 1rem; }
+.sparc-p-025-05 { padding: 0.25rem 0.5rem; }
+.sparc-p-025-06 { padding: 0.25rem 0.6rem; }
+.sparc-fs-074 { font-size: 0.74rem !important; }
+.sparc-ls-006r { letter-spacing: 0.06rem; }
+.sparc-ls-008em { letter-spacing: 0.08em; }
+.sparc-self-center { align-self: center; }
+.sparc-me-05 { margin-right: 0.5rem; }
+.sparc-w-80px { width: 80px; }
+.sparc-w-120px { width: 120px; }
+.sparc-w-5r { width: 5rem; }
+.sparc-w-11r { width: 11rem; }
+.sparc-maxw-300px { max-width: 300px; }
+.sparc-maxw-640px { max-width: 640px; }
+.sparc-maxw-700px { max-width: 700px; }
+.sparc-maxw-720px { max-width: 720px; }
+.sparc-maxw-900px { max-width: 900px; }
+.sparc-maxw-22r { max-width: 22rem; }
+.sparc-maxw-60r { max-width: 60rem; }
+.sparc-minw-18r { min-width: 18rem; }
+.sparc-scroll-y-16r { max-height: 16rem; overflow-y: auto; }
+.sparc-img-block { max-width: 100%; display: block; }
+.sparc-img-fit { max-width: 100%; height: auto; }
+
+/* Components with one shape each. */
+.sparc-scroll-panel { max-height: 600px; overflow-y: auto; border: 1px solid #dee2e6; border-radius: 0.375rem; padding: 1rem; }
+.sparc-parts-branch { border-left: 2px solid rgba(127,140,141,0.25); padding-left: 0.6rem; }
+.sparc-statement-block--cdef { background: rgba(155,89,182,0.04); border-color: rgba(155,89,182,0.18); border-left: 3px solid #9b59b6; margin-top: 0.75rem; }
+.sparc-avatar--xl { width: 128px; height: 128px; font-size: 3rem; }
+/* The boundary page's warning row. On .sparc-card the border-left colour loses
+   to its !important border colour, as it did inline; kept as rendered. */
+.sparc-boundary-alert { padding: 0.65rem 1rem; border-left: 3px solid rgba(243,156,18,0.6); }
+
+/* ── #1109 — markup the Stimulus controllers build ────────────────────────────
+   A `style=` attribute inside innerHTML is blocked exactly like one in a view,
+   so these are classes too. (element.style / style.cssText writes go through
+   the CSSOM, which `style-src` does not govern, and stay.)
+
+   The two confirmation dialogs (OSCAL export, profile publish). Declarations
+   as they were; the publish dialog's fixed text colours are its own. */
+.sparc-js-dialog__head { text-align: center; margin-bottom: 1rem; }
+.sparc-js-dialog__head--roomy { margin-bottom: 1.25rem; }
+.sparc-js-dialog__title { margin: 0 0 0.5rem; font-weight: 600; }
+.sparc-js-dialog__title--fixed { color: #333; }
+.sparc-js-dialog__lead { margin: 0 0 0.25rem; font-size: 0.92rem; line-height: 1.5; text-align: center; }
+.sparc-js-dialog__text { margin: 0 0 1rem; color: #555; font-size: 0.95rem; line-height: 1.5; }
+.sparc-js-dialog__text--last { margin-bottom: 1.5rem; }
+.sparc-js-dialog__errors { margin: 0.75rem 0 1rem; background: rgba(231,76,60,0.06); border: 1px solid rgba(231,76,60,0.15); border-radius: 6px; padding: 0.6rem 0.8rem; }
+.sparc-js-dialog__errors-summary { cursor: pointer; font-size: 0.82rem; font-weight: 500; color: var(--bs-body-color, #555); }
+.sparc-js-dialog__errors-list { margin: 0.5rem 0 0; padding-left: 1.2rem; font-size: 0.78rem; color: var(--bs-body-color, #666); line-height: 1.5; }
+.sparc-ta-center { text-align: center; }
+
+/* STIG parser result cells: inside a .table, so the colour needs !important to
+   beat `.table > :not(caption) > * > *` and the hover rule, as the inline
+   colour did. */
+.sparc-stig-id--vuln { color: var(--sparc-warning) !important; }
+.sparc-stig-id--rule { color: var(--sparc-primary) !important; }
+
+/* An empty baseline cell's dash. */
+.sparc-color-ddd { color: #ddd; }
+
+/* The help drawer's stand-in for a Mermaid diagram (#1109, HelpHelper). */
+.sparc-guide-diagram-link { margin: 0.75rem 0; font-size: 0.9rem; }

@@ -34,6 +34,8 @@ class ProfileImportCatalogResolver
   REV_PATTERN    = /rev\.?\s*(\d+)/i
   REVISION_WORD  = /revision[_\s]*(\d+)/i
   UUID_PATTERN   = /\h{8}-\h{4}-\h{4}-\h{4}-\h{12}/
+  INCLUDE_CONTROLS = "include-controls"
+  EXCLUDE_CONTROLS = "exclude-controls"
 
   # #1252 — `unresolved` names the selectors an import uses that need its
   # catalog (include-all, matching, with-child-controls) when no loaded catalog
@@ -76,13 +78,18 @@ class ProfileImportCatalogResolver
       return [ selector.select(imp), [], selector.unknown_ids(imp) ]
     end
 
-    named    = Array(imp["include-controls"]).flat_map { |ic| Array(ic["with-ids"]) }.map(&:to_s)
-    excluded = Array(imp["exclude-controls"]).flat_map { |ic| Array(ic["with-ids"]) }.map(&:to_s)
+    named    = with_ids(imp, INCLUDE_CONTROLS)
+    excluded = with_ids(imp, EXCLUDE_CONTROLS)
     [ (named - excluded).uniq, catalog_selectors(imp), [] ]
   end
 
+  # The ids an import's include-controls or exclude-controls list by `with-ids`.
+  def with_ids(imp, key)
+    Array(imp[key]).flat_map { |selector| Array(selector["with-ids"]) }.map(&:to_s)
+  end
+
   def catalog_selectors(imp)
-    selectors = Array(imp["include-controls"]) + Array(imp["exclude-controls"])
+    selectors = Array(imp[INCLUDE_CONTROLS]) + Array(imp[EXCLUDE_CONTROLS])
     used = []
     used << "include-all" if imp.key?("include-all")
     used << "matching" if selectors.any? { |s| Array(s["matching"]).any? }
@@ -132,7 +139,7 @@ class ProfileImportCatalogResolver
     end
     return fits.first if fits.size < 2
 
-    named = Array(imp["include-controls"]).flat_map { |ic| Array(ic["with-ids"]) }.map(&:to_s)
+    named = with_ids(imp, INCLUDE_CONTROLS)
     # max_by keeps the first of equals, so a tie still goes to the lowest id.
     fits.max_by { |c| named.count { |id| known_ids(c).include?(id) } }
   end

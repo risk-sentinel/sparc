@@ -381,7 +381,7 @@ See [RBAC](RBAC) for the full role and permission matrix.
 
 | Symptom | Likely cause | What to do |
 |---|---|---|
-| No sign-in form or buttons / "no auth configured" message | Instance has no auth method enabled | An admin must enable one (see `ENVIRONMENT_VARIABLES.md` / [Configuration](Configuration)) |
+| "Sign-in is not set up on this instance" | No sign-in method is configured, so nobody can sign in and every page sends you here | Contact your administrator; they must enable a sign-in method (see [Configuration](Configuration)) |
 | No tabs, no **Create** menu, no boundary switcher | Not signed in | Sign in; these require authentication |
 | A **Create** item is missing | You lack the role to create that record | Ask an admin to grant the role ([RBAC](RBAC)) |
 | A boundary or document isn't visible | Not a member of that boundary, or lacking the role | Ask an admin to add you / grant the role ([RBAC](RBAC)) |

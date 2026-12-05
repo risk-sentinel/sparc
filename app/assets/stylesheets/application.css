@@ -25,12 +25,20 @@ body {
 
 .flash-container .alert {
   pointer-events: auto;
-  animation: flash-slide-in 0.3s ease-out;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
-.flash-container .alert.dismissing {
-  animation: flash-fade-out 0.4s ease-in forwards;
+/* #1401: flashes slide and fade only for users who have not asked for less
+   motion. flash_controller.js removes a dismissed flash at once when no
+   animation runs, so it never waits for an animationend that cannot come. */
+@media (prefers-reduced-motion: no-preference) {
+  .flash-container .alert {
+    animation: flash-slide-in 0.3s ease-out;
+  }
+
+  .flash-container .alert.dismissing {
+    animation: flash-fade-out 0.4s ease-in forwards;
+  }
 }
 
 @keyframes flash-slide-in {

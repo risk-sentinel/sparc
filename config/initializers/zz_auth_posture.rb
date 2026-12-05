@@ -26,6 +26,12 @@ Rails.application.config.after_initialize do
   # and no auth wired there, and a hard fail would abort the image build — the
   # mistake #785 made and this skip exists to avoid.
   next if ENV["SECRET_KEY_BASE_DUMMY"].present?
+
+  # #1327 — fail closed, and say so. Not fatal: the instance is safe (nothing is
+  # reachable without identification) and recoverable by configuring a method.
+  # NIST 800-53: AC-3, AC-14, CM-6.
+  Rails.logger.warn(AuthPosture.no_sign_in_message) if AuthPosture.no_sign_in_method?
+
   next unless SparcConfig.require_auth_methods?
 
   if AuthPosture.lockout?

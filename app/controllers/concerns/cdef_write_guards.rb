@@ -10,7 +10,7 @@
 #                           sent them, from the SAME place the action applies
 #                           them, so the guard and the write cannot disagree
 #
-# Each guard honours SparcConfig.any_auth_enabled? and raises
+# Each guard applies in every configuration (#1327) and raises
 # NotAuthorizedError, so the refusal is audited and answered as every other
 # authorization failure (web: redirect; API: 403).
 #
@@ -21,7 +21,6 @@ module CdefWriteGuards
   private
 
   def authorize_cdef_write!
-    return unless SparcConfig.any_auth_enabled?
     return if CdefWriteAccess.may_write?(current_user, cdef_write_target)
 
     raise Authorization::NotAuthorizedError, "Permission 'cdef.write' required on this component definition's boundary"
@@ -32,7 +31,6 @@ module CdefWriteGuards
   # checked as it is now. An instance-level writer may use every tier; anyone
   # else only a boundary they hold cdef.write on.
   def authorize_cdef_destination!
-    return unless SparcConfig.any_auth_enabled?
     return if CdefWriteAccess.instance_writer?(current_user)
 
     scope, boundary_id = requested_cdef_scope

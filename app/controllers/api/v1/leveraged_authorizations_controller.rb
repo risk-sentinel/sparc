@@ -115,7 +115,6 @@ class Api::V1::LeveragedAuthorizationsController < Api::V1::BaseController
   # Mirrors LeveragedAuthorizationsController#authorize_leveraging_boundary!.
   # See the note at the top of this file before changing it.
   def authorize_leveraging_boundary!
-    return unless SparcConfig.any_auth_enabled?
     return if current_user&.instance_administrator?
     return if @leveraging_boundary.assigned_users.exists?(id: current_user&.id)
 

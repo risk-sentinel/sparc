@@ -7,10 +7,8 @@ import { Controller } from "@hotwired/stimulus"
 // param (data-heatmap-chip-filter-param) instead of being interpolated into JS.
 export default class HeatmapChipController extends Controller {
   apply(event) {
-    // Chips are bound to keydown.space as well as click. Without this, Space
-    // activates the filter AND scrolls the page — the chips are <div
-    // role="button">, so the browser still applies its default scroll
-    // behavior. Harmless on click (a div has no default action).
+    // Chips are native <button type="button"> (#1401), so there is no default
+    // action to cancel; kept so a chip inside a form can never submit it.
     event.preventDefault()
 
     const section = document.getElementById("heatmapSection")

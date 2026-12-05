@@ -30,7 +30,9 @@ module NavInventory
   POSTURES = {
     "signed_out" => { auth: true, public: false, user: nil, pages: %i[login] },
     "signed_out_public_catalogs" => { auth: true, public: true, user: nil, pages: %i[login catalogs] },
-    "auth_disabled" => { auth: false, public: false, user: nil, pages: %i[home] },
+    # #1327: no sign-in method configured is a signed-out visitor with nowhere
+    # to sign in; the only page it reaches is /login.
+    "no_sign_in_method" => { auth: false, public: false, user: nil, pages: %i[login] },
     "signed_in_member" => { auth: true, public: false, user: :member, pages: %i[home] },
     "signed_in_admin" => { auth: true, public: false, user: :admin, pages: %i[home] }
   }.freeze

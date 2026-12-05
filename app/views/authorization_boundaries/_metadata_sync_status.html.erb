@@ -14,7 +14,10 @@
 <%= render layout: "shared/collapsible_section",
            locals: { id: "boundary-metadata-sync", title: "Metadata sync status", count: docs.size } do %>
   <p class="text-body-secondary sparc-fs-085">
-    The boundary is the source of truth for system-level metadata.
+    The boundary is the source of truth for system-level metadata. Its SSP
+    shares the C/I/A objectives, baseline, short name, date authorized and
+    boundary description: a change on either one is applied to the other,
+    except a published SSP, which keeps the values it was published with.
   </p>
 
   <% if docs.empty? %>

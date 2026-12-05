@@ -28,6 +28,44 @@ A new way around SPARC, the first release of the **v2** line, tested by early ad
 
 ---
 
+## v1.17.12 -- Bugs and security (unreleased)
+
+v1 receives fixes through 2027-02-01; see [Upgrading](Upgrading). Every fix here is also carried to v2.0.1.
+
+- **An instance with no sign-in method configured fails closed** ([#1327](https://github.com/risk-sentinel/sparc/issues/1327)). Until now, with every sign-in method off, SPARC skipped authorization entirely. Every page opened to anyone, and an API request with no token acted as the first user, normally an administrator.
+  - **What changes for you:** if your instance has no sign-in method configured, after this upgrade **nobody can use it until you configure one**. Every page sends visitors to `/login`, which says sign-in is not set up. The API answers 401 without a valid token. A warning is logged at boot. An instance with any sign-in method configured is unaffected.
+  - No authorization check is skipped in any configuration now. The control library is readable without signing in only when `SPARC_PUBLIC_CATALOGS=true`, as before.
+- **A boundary and its SSP keep shared facts in step** ([#1412](https://github.com/risk-sentinel/sparc/issues/1412)). The security objectives (C, I, A), authorization boundary description, baseline, short name and date authorized are now kept in step between a boundary and its SSP. An edit on either side updates the other. A published SSP is frozen and keeps the values it was published with. Importing an SSP, creating one, or moving one to another boundary fills only blanks. A disagreement is reported on the boundary page and in the adoption guide, never silently resolved.
+  - The adoption guide and readiness checks read the boundary's current SSP, so a correction shows up as soon as it is saved.
+  - Information types can be edited on the SSP's Enrich page: the provisional and adjusted C, I and A impact for each type, and the reason for an adjustment. The boundary shows the information types of its current SSP.
+  - Existing installs: a deferred data migration fills each side's blanks from the other and leaves disagreements on both sides for a person to settle.
+- **HDF amendments: nothing to export is refused clearly** ([#1325](https://github.com/risk-sentinel/sparc/issues/1325)). A boundary with no exportable dispositions used to hand out an amendments file `hdf amend verify` rejects. The API now answers 422 "No dispositions to export", the triage page shows the download disabled with that reason, and the HDF package leaves the file out.
+- **The demo SAP has its assessment objectives** ([#1370](https://github.com/risk-sentinel/sparc/issues/1370)). A freshly seeded instance's ACME assessment plan now carries its SP 800-53A objectives, so the objective-planning screen has something to show. An instance seeded earlier picks them up on its next `db:seed`.
+- **Routes with nothing behind them are gone** ([#1332](https://github.com/risk-sentinel/sparc/issues/1332)). The guides pointed SSP authors to an "Editor" page that never existed; they now list where an SSP is actually edited. Fourteen URLs that answered 404 or an error, such as `/sar_documents/:id/edit` and the `import_json` endpoints, are removed. When saving an SSP control fails, you return to the SSP with the message instead of an error page.
+- **OSCAL exports say who is responsible, at what level, and can be verified** ([#1421](https://github.com/risk-sentinel/sparc/issues/1421), [#1422](https://github.com/risk-sentinel/sparc/issues/1422), [#1423](https://github.com/risk-sentinel/sparc/issues/1423)).
+  - **Responsible parties:** an exported SSP now names the people on its boundary's roster in their roles (system owner, authorizing official, ISSO and your own roles). View Only and Team Member are access levels, not responsibilities, and are left out. Each person with an account appears under the same identifier in every SSP, with their OIDC identity (issuer and subject) so another system can match them to a signed-in user.
+  - **Sensitivity level:** an SSP with C/I/A objectives and no recorded level exports the highest of them, the FIPS-199 rule. A recorded level is kept.
+  - **Assessment plan:** an assessment results export names its plan: the linked SAP, else its boundary's SAP. With no plan anywhere it is refused with the reason, instead of pointing at `#`.
+  - **Signed exports:** set `SPARC_EXPORT_SIGNING_KEY` and every OSCAL export can be verified at rest with a detached Ed25519 signature at `…/export/signature`; the public keys are listed at `/api/v1/federation/identity`. Without a key, exports are unsigned and a warning is logged at boot. See [Configuration](Configuration).
+- **Every gem is verified at install** ([#1382](https://github.com/risk-sentinel/sparc/issues/1382)). `Gemfile.lock` records a SHA-256 for each gem, and Bundler refuses one whose hash differs. The image installs exactly the Bundler that wrote the lockfile.
+- **Code-scanning findings cleared** ([#1401](https://github.com/risk-sentinel/sparc/issues/1401)):
+  - CI no longer hands a network response to an interpreter, and its Python tools install only pre-built, lock-pinned packages.
+  - The image's Ruby and jemalloc downloads are checked by the build itself as well as by `sha256sum`.
+  - The heat-map cells, family filters and summary chips are real buttons, so Enter and Space work the way they do everywhere else. Icons that only decorate are hidden from screen readers.
+  - With "reduce motion" set in your operating system, notices and cards no longer slide or lift.
+  - No colour changed.
+  - webauthn 3.5.2 fixes GHSA-97v8-p42x-qfhv (a substring match on a security key's origin). SPARC was not exposed: it gives webauthn its allowed origins as a list, and the flaw needs a single string.
+- **Injected styles are blocked** ([#1109](https://github.com/risk-sentinel/sparc/issues/1109)). The Content-Security-Policy no longer allows inline styles (`style-src` without `'unsafe-inline'`), as scripts already were not. Someone who managed to inject markup could restyle a page or use CSS to read values out of it; now the browser refuses the injected style. Pages should look exactly as before: every screen was compared, pixel for pixel, with how it looked before the change.
+  - Pages with diagrams keep inline styles for the diagrams only: the OSCAL overview and the help guides. The help drawer shows a link to the full guide in place of each diagram, because it opens inside other pages. The help center's "page not found" keeps its own styling too.
+  - Email is unaffected.
+  - If a page looks unstyled after upgrading, the browser console names the blocked style; please report it.
+- **Security** ([#1413](https://github.com/risk-sentinel/sparc/pull/1413)):
+  - The UBI 10 base image moves to release 1796161733, which carries Red Hat's sqlite-libs fix. Four sqlite-libs HIGHs are retired.
+  - websocket-driver 0.9.1 fixes GHSA-7c6x-34q5-4g2j, alongside routine gem updates (puma 8.1.3, omniauth-oauth2 1.10.1, json 3.2.0, redis 6.1, addressable 2.10.0).
+  - libzstd CVE-2026-124851 has no upstream fix yet; it carries an approved risk-adjustment deviation, since nothing SPARC runs loads libzstd.
+
+---
+
 ## v1.17.11 -- Connections for FedRAMP, OSCAL, HDF and XCCDF (2026-11-23)
 
 SPARC connects, for automation, to any system that publishes FedRAMP, OSCAL, HDF or XCCDF documents, and writes FedRAMP's vulnerability reports ([#1354](https://github.com/risk-sentinel/sparc/issues/1354), [#1384](https://github.com/risk-sentinel/sparc/issues/1384)).

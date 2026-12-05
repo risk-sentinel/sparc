@@ -39,7 +39,6 @@ module Authorization
   # the only thing that can recover an instance, and still the only thing the
   # separation-of-duties carve-outs accept.
   def authorize_admin!
-    return unless SparcConfig.any_auth_enabled?
     return if current_user&.instance_administrator?
 
     raise NotAuthorizedError, admin_required_message
@@ -52,7 +51,6 @@ module Authorization
   #   authorize_role!("isso")
   #   authorize_role!("isso", authorization_boundary_id: @authorization_boundary.id)
   def authorize_role!(role_name, authorization_boundary_id: nil)
-    return unless SparcConfig.any_auth_enabled?
     return if current_user&.has_role?(role_name, authorization_boundary_id: authorization_boundary_id)
 
     raise NotAuthorizedError, "Role '#{role_name}' required"
@@ -63,7 +61,6 @@ module Authorization
   #   authorize_permission!("ssp.write")
   #   authorize_permission!("ssp.write", authorization_boundary_id: @authorization_boundary.id)
   def authorize_permission!(permission_key, authorization_boundary_id: nil)
-    return unless SparcConfig.any_auth_enabled?
     return if current_user&.has_permission?(permission_key, authorization_boundary_id: authorization_boundary_id)
 
     raise NotAuthorizedError, "Permission '#{permission_key}' required"

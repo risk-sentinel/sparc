@@ -480,8 +480,8 @@ class ProfileDocumentsController < ApplicationController
   end
 
   # #919 — mirrors the Api::V1 sibling exactly so the two surfaces cannot
-  # drift. authorize_permission! carries the admin bypass, honours
-  # SparcConfig.any_auth_enabled?, and emits the authorization_failure audit
+  # drift. authorize_permission! carries the admin bypass, refuses an
+  # unidentified caller, and emits the authorization_failure audit
   # event; a hand-rolled check loses all three.
   def authorize_profiles_write!
     authorize_permission!("profiles.write")

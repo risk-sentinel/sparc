@@ -74,22 +74,21 @@ export default class PublishModalController extends Controller {
     modal.style.cssText = "position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:1055;background:#fff;border-radius:0.75rem;padding:2rem;max-width:480px;width:90%;box-shadow:0 10px 40px rgba(0,0,0,0.3);"
 
     modal.innerHTML = `
-      <div style="text-align:center;margin-bottom:1.25rem;">
-        <svg width="48" height="48" fill="#e8a317" viewBox="0 0 16 16" style="margin-bottom:0.75rem;">
+      <div class="sparc-js-dialog__head sparc-js-dialog__head--roomy">
+        <svg width="48" height="48" fill="#e8a317" viewBox="0 0 16 16" class="sparc-mb-075">
           <path d="M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767L8.982 1.566zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5zm.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"/>
         </svg>
-        <h5 style="margin:0 0 0.5rem;font-weight:600;color:#333;">Parameters Required</h5>
+        <h5 class="sparc-js-dialog__title sparc-js-dialog__title--fixed">Parameters Required</h5>
       </div>
-      <p style="margin:0 0 1rem;color:#555;font-size:0.95rem;line-height:1.5;">
+      <p class="sparc-js-dialog__text">
         ${message}
       </p>
-      <p style="margin:0 0 1.5rem;color:#555;font-size:0.95rem;line-height:1.5;">
+      <p class="sparc-js-dialog__text sparc-js-dialog__text--last">
         All organization-defined parameters must be reviewed and customized before this baseline can be published.
       </p>
-      <div style="text-align:center;">
+      <div class="sparc-ta-center">
         <button id="parameter-warning-ok-btn" type="button"
-                class="sparc-action sparc-action--caution sparc-action--solid"
-                style="min-width:180px;font-weight:500;">
+                class="sparc-action sparc-action--caution sparc-action--solid sparc-minw-180px sparc-fw-500">
           Return to Baseline
         </button>
       </div>
@@ -171,12 +170,12 @@ export default class PublishModalController extends Controller {
   checkItem(label, ok) {
     const icon = ok ? "✅" : "❌"
     const cls = ok ? "text-success" : "text-danger fw-semibold"
-    return `<div class="${cls}" style="margin-bottom: 0.35rem;">${icon} ${label}</div>`
+    return `<div class="${cls} sparc-mb-035">${icon} ${label}</div>`
   }
 
   infoItem(label, ok) {
     const icon = ok ? "ℹ️" : "⚠️"
-    return `<div class="text-body-secondary" style="margin-bottom: 0.35rem;">${icon} ${label} ${ok ? "(set)" : "(will be auto-generated)"}</div>`
+    return `<div class="text-body-secondary sparc-mb-035">${icon} ${label} ${ok ? "(set)" : "(will be auto-generated)"}</div>`
   }
 
   // Submits a real form so the BROWSER follows the server's redirect and shows
@@ -204,37 +203,47 @@ export default class PublishModalController extends Controller {
     field("_method", "PATCH")
     field("authenticity_token", this.csrfTokenValue)
 
-    // Gather inline fixes if the fix fields are visible
-    if (isVisible(this.fixFieldsTarget)) {  // #1047 — computed, not the attribute
-      const creatorName = this.hasCreatorNameTarget ? this.creatorNameTarget.value.trim() : ""
-      const contactName = this.hasContactNameTarget ? this.contactNameTarget.value.trim() : ""
-      const contactEmail = this.hasContactEmailTarget ? this.contactEmailTarget.value.trim() : ""
-      const contactType = this.hasContactTypeTarget ? this.contactTypeTarget.value : "organization"
-
-      if (creatorName) {
-        field("metadata_fixes[roles]", JSON.stringify([
-          { "id": "prepared-by", "title": creatorName }
-        ]))
-      }
-
-      if (contactName) {
-        const partyUuid = crypto.randomUUID()
-        const party = {
-          "uuid": partyUuid,
-          "type": contactType,
-          "name": contactName
-        }
-        if (contactEmail) party["email-addresses"] = [contactEmail]
-
-        field("metadata_fixes[parties]", JSON.stringify([party]))
-        field("metadata_fixes[responsible_parties]", JSON.stringify([
-          { "role-id": "prepared-by", "party-uuids": [partyUuid] }
-        ]))
-      }
-    }
+    // Inline metadata fixes, when the fix fields are showing.
+    for (const [name, value] of this.metadataFixes()) field(name, value)
 
     document.body.appendChild(form)
     form.submit()
+  }
+
+  // [name, value] pairs for the metadata the publish check found missing,
+  // filled in the modal. Empty when the fix fields are hidden.
+  metadataFixes() {
+    const fields = []
+    if (!isVisible(this.fixFieldsTarget)) return fields  // #1047 — computed, not the attribute
+
+    const creatorName = this.hasCreatorNameTarget ? this.creatorNameTarget.value.trim() : ""
+    const contactName = this.hasContactNameTarget ? this.contactNameTarget.value.trim() : ""
+    const contactEmail = this.hasContactEmailTarget ? this.contactEmailTarget.value.trim() : ""
+    const contactType = this.hasContactTypeTarget ? this.contactTypeTarget.value : "organization"
+
+    if (creatorName) {
+      fields.push(["metadata_fixes[roles]", JSON.stringify([
+        { "id": "prepared-by", "title": creatorName }
+      ])])
+    }
+
+    if (contactName) {
+      const partyUuid = crypto.randomUUID()
+      const party = {
+        "uuid": partyUuid,
+        "type": contactType,
+        "name": contactName
+      }
+      if (contactEmail) party["email-addresses"] = [contactEmail]
+
+      fields.push(
+        ["metadata_fixes[parties]", JSON.stringify([party])],
+        ["metadata_fixes[responsible_parties]", JSON.stringify([
+          { "role-id": "prepared-by", "party-uuids": [partyUuid] }
+        ])]
+      )
+    }
+    return fields
   }
 
   scrollToMetadata() {

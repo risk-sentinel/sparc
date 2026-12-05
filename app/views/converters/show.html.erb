@@ -2,7 +2,7 @@
   <%# ── Header ── %>
   <div class="d-flex justify-content-between align-items-center mb-4">
     <h1 class="h3 fw-bold mb-0"><%= @converter.name %></h1>
-    <div style="display: inline-flex; gap: 0.5rem; align-items: center;">
+    <div class="sparc-d-inline-flex sparc-gap-05 sparc-items-center">
       <% if can_write_converters? %>
         <%= link_to "Edit", edit_converter_path(@converter), class: "sparc-action sparc-action--primary sparc-action--outline sparc-action--sm" %>
       <% end %>
@@ -35,8 +35,7 @@
           those two colour declarations were dropped; font-size is layout and stays.
           The wider inline-style audit remains deferred to v1.16.1. %>
       <%= link_to "Export JSON", export_converter_path(@converter),
-            class: "sparc-action sparc-action--info sparc-action--outline sparc-action--sm",
-            style: "font-size: 0.8rem;" %>
+            class: "sparc-action sparc-action--info sparc-action--outline sparc-action--sm sparc-fs-08" %>
       <%= link_to "Back", converters_path, class: "sparc-action sparc-action--neutral sparc-action--ghost sparc-action--sm" %>
     </div>
   </div>
@@ -62,7 +61,7 @@
             <button type="button" class="sparc-action sparc-action--neutral sparc-action--ghost sparc-action--sm" data-bs-dismiss="modal">Cancel</button>
             <%= button_to "Refresh Now", refresh_cci_converter_path(@converter),
                   method: :post, class: "sparc-action sparc-action--caution sparc-action--solid sparc-action--sm fw-semibold",
-                  form: { style: "display: inline;" } %>
+                  form: { class: "sparc-d-inline" } %>
           </div>
         </div>
       </div>
@@ -93,7 +92,7 @@
             <button type="button" class="sparc-action sparc-action--neutral sparc-action--ghost sparc-action--sm" data-bs-dismiss="modal">Cancel</button>
             <%= button_to "Refresh Now", refresh_aws_config_converter_path(@converter),
                   method: :post, class: "sparc-action sparc-action--caution sparc-action--solid sparc-action--sm fw-semibold",
-                  form: { style: "display: inline;" } %>
+                  form: { class: "sparc-d-inline" } %>
           </div>
         </div>
       </div>
@@ -124,7 +123,7 @@
             <button type="button" class="sparc-action sparc-action--neutral sparc-action--ghost sparc-action--sm" data-bs-dismiss="modal">Cancel</button>
             <%= button_to "Refresh Now", refresh_aws_security_hub_converter_path(@converter),
                   method: :post, class: "sparc-action sparc-action--caution sparc-action--solid sparc-action--sm fw-semibold",
-                  form: { style: "display: inline;" } %>
+                  form: { class: "sparc-d-inline" } %>
           </div>
         </div>
       </div>
@@ -254,8 +253,7 @@
     <div class="px-3 py-2 border-bottom bg-body-tertiary">
       <div class="d-flex gap-2 align-items-center">
         <input type="text"
-               class="form-control form-control-sm"
-               style="max-width: 400px;"
+               class="form-control form-control-sm sparc-maxw-400px"
                aria-label="Search mapping entries"
                placeholder="Search source, target, category, remarks..."
                data-converter-search-target="searchInput"
@@ -291,15 +289,14 @@
                 </span>
               </td>
               <td class="small text-body-secondary"><%= entry.category %></td>
-              <td class="small text-body-secondary" style="max-width: 200px;">
+              <td class="small text-body-secondary sparc-maxw-200px">
                 <%= truncate(entry.remarks.to_s, length: 60) %>
               </td>
               <% if can_write_converters? %>
                 <td class="text-end">
                   <%= button_to "Remove", converter_entry_path(@converter, entry),
-                        method: :delete, class: "sparc-action sparc-action--danger sparc-action--outline sparc-action--sm",
-                        style: "font-size: 0.75rem; padding: 0.25rem 0.5rem;",
-                        form: { data: { turbo_confirm: "Remove this entry?" }, style: "display: inline;" } %>
+                        method: :delete, class: "sparc-action sparc-action--danger sparc-action--outline sparc-action--sm sparc-fs-075 sparc-p-025-05",
+                        form: { data: { turbo_confirm: "Remove this entry?" }, class: "sparc-d-inline" } %>
                 </td>
               <% end %>
             </tr>

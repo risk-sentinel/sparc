@@ -153,7 +153,7 @@ export default class ReviewQuestionsController extends Controller {
       const raw = window.sessionStorage.getItem(this.storageKey)
       const list = raw ? JSON.parse(raw) : []
       return Array.isArray(list) ? list.filter(q => q && typeof q.pointer === "string") : []
-    } catch (_e) {
+    } catch {
       // Storage blocked or holding something unreadable: start with no
       // questions; the list still works on this page.
       return []

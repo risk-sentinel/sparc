@@ -187,7 +187,9 @@ Rails.application.routes.draw do
     resources :back_matter_resources, only: [ :create, :update, :destroy ]
   end
 
-  resources :ssp_documents do
+  # #1332 — no `edit`: an SSP is edited on its own page (control Edit forms,
+  # Enrich, the header Edit) and through the API; there was never an edit page.
+  resources :ssp_documents, except: [ :edit ] do
     member do
       # #929 — attach or re-point this document's authorization boundary
       # after upload. Serves the document screen and the boundary "Add…" tile.
@@ -238,7 +240,6 @@ Rails.application.routes.draw do
       post :populate_from_profile
     end
     collection do
-      post :import_json
       get :wizard
       post :create_from_wizard
       get :select_profile
@@ -247,7 +248,8 @@ Rails.application.routes.draw do
     resources :back_matter_resources, only: [ :create, :update, :destroy ]
   end
 
-  resources :sar_documents do
+  # #1332 — no `edit`: a SAR is edited per control (edit_control below).
+  resources :sar_documents, except: [ :edit ] do
     member do
       # #929 — attach or re-point this document's authorization boundary
       # after upload. Serves the document screen and the boundary "Add…" tile.
@@ -266,7 +268,6 @@ Rails.application.routes.draw do
       get :download_xml
       get :validate_oscal_export
       get :status
-      get :editor
       get :enrich
       patch :update_enrich
       patch :update_objective
@@ -274,7 +275,6 @@ Rails.application.routes.draw do
       get "edit_control/:sar_control_id", action: :edit_control, as: :edit_control
     end
     collection do
-      post :import_json
       get :wizard
       post :create_from_wizard
       get :select_profile
@@ -285,7 +285,9 @@ Rails.application.routes.draw do
     resources :back_matter_resources, only: [ :create, :update, :destroy ]
   end
 
-  resources :profile_documents do
+  # #1332 — no `edit`/`update`: a profile is changed through its controls,
+  # parameters and the review workflow below.
+  resources :profile_documents, except: [ :edit, :update ] do
     member do
       # #911 — the write the reconciliation gate exists to provoke.
       patch :set_baseline, to: "profile_documents#set_baseline"
@@ -331,7 +333,8 @@ Rails.application.routes.draw do
     resources :back_matter_resources, only: [ :create, :update, :destroy ]
   end
 
-  resources :sap_documents do
+  # #1332 — no `edit`: a SAP's controls are edited on its own page.
+  resources :sap_documents, except: [ :edit ] do
     member do
       # #929 — attach or re-point this document's authorization boundary
       # after upload. Serves the document screen and the boundary "Add…" tile.
@@ -352,13 +355,12 @@ Rails.application.routes.draw do
       patch :associate_source
       patch :update_objective
     end
-    collection do
-      post :import_json
-    end
     resources :back_matter_resources, only: [ :create, :update, :destroy ]
   end
 
-  resources :poam_documents do
+  # #1332 — no `edit`: a POA&M is edited through its items, risks,
+  # remediations and findings, each with its own routes below.
+  resources :poam_documents, except: [ :edit ] do
     member do
       # #929 — attach or re-point this document's authorization boundary
       # after upload. Serves the document screen and the boundary "Add…" tile.
@@ -517,8 +519,10 @@ Rails.application.routes.draw do
       get  :import
       post :import
     end
-    resources :control_families, shallow: true do
-      resources :catalog_controls, shallow: true do
+    # #1332 — no nested `index`: the catalog page lists its families and
+    # each family page its controls.
+    resources :control_families, shallow: true, except: [ :index ] do
+      resources :catalog_controls, shallow: true, except: [ :index ] do
         collection do
           get :batch_new
           post :batch_create
@@ -730,6 +734,7 @@ Rails.application.routes.draw do
         member do
           put :update_fields
           get :export
+          get "export/signature", action: :export_signature  # #1423 — detached Ed25519 signature
           # #628 — populate an existing empty SSP from a published profile.
           post :populate_from_profile
           # #1330 — what changing the baseline does (GET ?profile_document_id=),
@@ -764,6 +769,7 @@ Rails.application.routes.draw do
         member do
           put :update_fields
           get :export
+          get "export/signature", action: :export_signature  # #1423 — detached Ed25519 signature
           # #716 — bulk editable-field file import (preview → confirm).
           post field_import_preview, to: "sar_documents#import_fields_preview", as: :import_fields_preview
           post field_import_confirm, to: "sar_documents#import_fields_confirm", as: :import_fields_confirm
@@ -788,6 +794,7 @@ Rails.application.routes.draw do
           # `controls_count` and carries no `controls`. SSP and SAR have had
           # this since their controllers were written.
           get :export
+          get "export/signature", action: :export_signature  # #1423 — detached Ed25519 signature
         end
       end
       # #832 — risks are addressable so an incomplete one is rejected with a 422
@@ -808,6 +815,7 @@ Rails.application.routes.draw do
         # neither SPARC's field JSON nor the OSCAL document the web downloads.
         member do
           get :export
+          get "export/signature", action: :export_signature  # #1423 — detached Ed25519 signature
         end
         # --- end #1181 ---------------------------------------------
 
@@ -996,6 +1004,7 @@ Rails.application.routes.draw do
           # a component definition's implementations with no way to confirm
           # what landed.
           get :export
+          get "export/signature", action: :export_signature  # #1423 — detached Ed25519 signature
         end
       end
       resources :control_mappings, only: [ :index, :show, :create, :update, :destroy ] do
@@ -1011,6 +1020,7 @@ Rails.application.routes.draw do
         # The crosswalk as a document Horizon can read, not only as rows.
         member do
           get :export
+          get "export/signature", action: :export_signature  # #1423 — detached Ed25519 signature
         end
         # --- end #1154 part 2 ----------------------------------------
       end

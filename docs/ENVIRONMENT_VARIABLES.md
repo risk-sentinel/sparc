@@ -39,6 +39,7 @@ This is the real list. Roughly a dozen entries.
 | **One auth block** | `SPARC_ENABLE_LOCAL_LOGIN=true`, or OIDC / LDAP / FIDO2 / PIV credentials |
 | `SPARC_ORG_NAME`, `SPARC_ORG_DESCRIPTION` | Organisation metadata for OSCAL exports |
 | `SPARC_HEADER_TEXT`, `SPARC_BANNER_HTML` | Environment banner and consent text, if you want them |
+| `SPARC_EXPORT_SIGNING_KEY` | Signs OSCAL exports so consumers can verify them; see [Export signing](#export-signing) |
 
 Configuring a block is usually enough to switch it on: setting
 `SPARC_OIDC_CLIENT_ID` enables OIDC, `SPARC_SMTP_ADDRESS` enables mail, and
@@ -254,6 +255,13 @@ Notes on behaviour:
 
 All authentication methods default to **disabled** (whitelist
 approach). Enable one or more to activate the login page at `/login`.
+
+**With no method enabled, SPARC fails closed** (#1327): it starts, logs a
+warning at boot, and nobody can sign in. Every page except the public ones
+redirects to `/login`, which says sign-in is not set up; every API request
+without a valid token answers `401`; the library is readable only when
+`SPARC_PUBLIC_CATALOGS=true`. Before v1.17.12 this state left every page and
+the API open.
 
 ### Local Login
 
@@ -626,6 +634,31 @@ exports omit empty values rather than write blanks.
 | SPARC_ORG_ADDRESS | Organization address embedded in OSCAL metadata | (none) | `1600 Pennsylvania Ave NW, Washington, DC 20500` | No |
 | SPARC_ORG_CONTACT_PERSON | Primary contact person embedded in OSCAL metadata | (none) | `Jane Doe` | No |
 | SPARC_ORG_CONTACT_EMAIL | Primary contact email embedded in OSCAL metadata | (none) | `compliance@acme.gov` | No |
+
+### Export signing
+
+SPARC signs its OSCAL exports when a key is set (#1423). A consumer that
+derives authority from an export (who holds which role, in an SSP's
+`responsible-parties`) can then verify the document before trusting it, wherever
+it has been stored. The signature is detached, at `…/export/signature`; see
+[docs/api/endpoints/export-signatures.md](api/endpoints/export-signatures.md).
+
+| Variable | Description | Default | Example | Required? |
+| --- | --- | --- | --- | --- |
+| SPARC_EXPORT_SIGNING_KEY | Ed25519 **private** key that signs exports: PEM, or the base64 of its 32-byte seed | (none: exports are unsigned) | a PEM private key, or a base64 seed (see Export signing below) | No, but consumers that verify will refuse unsigned exports |
+| SPARC_EXPORT_SIGNING_KEY_NEXT | The key that will replace it, published ahead of the change so consumers can pin it first: a PEM public or private key | (none) | `-----BEGIN PUBLIC KEY-----…` | No |
+
+- **Generate a key** with `openssl genpkey -algorithm ed25519 -out export-signing.pem`.
+  Keep it in your secret store, like `SECRET_KEY_BASE`.
+- **Publish.** `GET /api/v1/federation/identity` lists the public keys
+  (`export_signing_keys`, each with a `key_id` and `status` of `current` or `next`).
+- **Rotate without surprise.** Set the new key as `SPARC_EXPORT_SIGNING_KEY_NEXT`
+  and restart; consumers see it as `next` and pin it. Later, move it to
+  `SPARC_EXPORT_SIGNING_KEY` and unset `_NEXT`.
+- **Unset:** exports are served unsigned, `…/export/signature` answers 404, and a
+  warning is logged at boot.
+- **Set but unusable:** every OSCAL JSON export is **refused** (503), never served
+  unsigned, and the problem is logged at boot as an error.
 
 ---
 

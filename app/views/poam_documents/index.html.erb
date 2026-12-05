@@ -8,7 +8,7 @@
   <div data-controller="auto-refresh" data-auto-refresh-interval-value="10000" hidden></div>
 <% end %>
 
-<div class="card sparc-list-card" style="overflow-x: auto;">
+<div class="card sparc-list-card sparc-ofx-auto">
   <%# 1.18.0-rf #1299/#1298 — the shared page header. %>
   <% header = nil %>
     <% header = capture do %><%= render "shared/page_header", summary: summary, title: "Plan of Action & Milestones",

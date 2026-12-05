@@ -23,7 +23,7 @@
              aria-label="Filter components by name"
              data-checkbox-filter-target="input"
              data-action="input->checkbox-filter#filter">
-      <div class="border rounded p-2" style="max-height: 16rem; overflow-y: auto;">
+      <div class="border rounded p-2 sparc-scroll-y-16r">
         <% @cdef_documents.each do |cdef| %>
           <div class="form-check" data-checkbox-filter-target="item">
             <%= check_box_tag "boundary[cdef_document_ids][]", cdef.id,

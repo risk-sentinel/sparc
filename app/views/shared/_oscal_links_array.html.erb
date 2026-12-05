@@ -4,7 +4,7 @@
       record:    the model instance with .links_data
 %>
 <details class="mb-3">
-  <summary class="fw-semibold" style="font-size: 1rem; cursor: pointer;">
+  <summary class="fw-semibold sparc-fs-1r sparc-cursor-pointer">
     Links <span class="text-body-secondary">(OSCAL <code>links</code>)</span>
   </summary>
   <p class="text-body-secondary small mt-2 mb-2">
@@ -18,20 +18,20 @@
         <input type="url" name="<%= param_key %>[links_data][][href]"
                aria-label="Link href"
                placeholder="https://… or #fragment-uuid"
-               class="form-control form-control-sm" style="flex: 2 1 250px;" />
+               class="form-control form-control-sm sparc-flex-2-1-250px" />
         <input type="text" name="<%= param_key %>[links_data][][rel]"
                aria-label="Link rel"
                list="oscal-link-rels"
                placeholder="rel (e.g., reference)"
-               class="form-control form-control-sm" style="flex: 1 1 140px;" />
+               class="form-control form-control-sm sparc-flex-1-1-140px" />
         <input type="text" name="<%= param_key %>[links_data][][media_type]"
                aria-label="Link media type"
                placeholder="media-type (e.g., text/html)"
-               class="form-control form-control-sm" style="flex: 1 1 160px;" />
+               class="form-control form-control-sm sparc-flex-1-1-160px" />
         <input type="text" name="<%= param_key %>[links_data][][text]"
                aria-label="Link display text"
                placeholder="display text (optional)"
-               class="form-control form-control-sm" style="flex: 1 1 160px;" />
+               class="form-control form-control-sm sparc-flex-1-1-160px" />
         <button type="button" data-action="click->oscal-repeater#remove"
                 class="sparc-action sparc-action--danger sparc-action--outline sparc-action--sm" aria-label="Remove">×</button>
       </div>
@@ -44,23 +44,23 @@
                  value="<%= link["href"] %>"
                  aria-label="Link href"
                  placeholder="https://… or #fragment-uuid"
-                 class="form-control form-control-sm" style="flex: 2 1 250px;" />
+                 class="form-control form-control-sm sparc-flex-2-1-250px" />
           <input type="text" name="<%= param_key %>[links_data][][rel]"
                  value="<%= link["rel"] %>"
                  aria-label="Link rel"
                  list="oscal-link-rels"
                  placeholder="rel"
-                 class="form-control form-control-sm" style="flex: 1 1 140px;" />
+                 class="form-control form-control-sm sparc-flex-1-1-140px" />
           <input type="text" name="<%= param_key %>[links_data][][media_type]"
                  value="<%= link["media-type"] %>"
                  aria-label="Link media type"
                  placeholder="media-type"
-                 class="form-control form-control-sm" style="flex: 1 1 160px;" />
+                 class="form-control form-control-sm sparc-flex-1-1-160px" />
           <input type="text" name="<%= param_key %>[links_data][][text]"
                  value="<%= link["text"] %>"
                  aria-label="Link display text"
                  placeholder="display text"
-                 class="form-control form-control-sm" style="flex: 1 1 160px;" />
+                 class="form-control form-control-sm sparc-flex-1-1-160px" />
           <button type="button" data-action="click->oscal-repeater#remove"
                   class="sparc-action sparc-action--danger sparc-action--outline sparc-action--sm" aria-label="Remove">×</button>
         </div>

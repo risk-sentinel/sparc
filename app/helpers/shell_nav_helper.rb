@@ -32,8 +32,9 @@ module ShellNavHelper
   BOUNDARY_TAB_FOR = ORG_TAB_FOR.merge("authorization_boundaries" => :overview,
                                        "leveraged_poam_documents" => :leveraged).freeze
 
+  # #1327 — signed in only: with no sign-in method configured nobody is.
   def shell_nav?
-    !SparcConfig.any_auth_enabled? || signed_in?
+    signed_in?
   end
 
   # The boundary the page is inside is ShellContext#shell_boundary (a helper

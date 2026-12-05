@@ -25,8 +25,8 @@ class Api::V1::PoamDocumentsController < Api::V1::DocumentBaseController
   # #1181 — `export` is the first member read beyond `show`. Re-declaring an
   # inherited before_action REPLACES its :only list rather than adding a second
   # callback, so these carry the parent's actions too (see the SAP controller).
-  before_action :set_document, only: [ :show, :update, :destroy, :export ]
-  before_action :authorize_document_read!, only: [ :show, :export ]
+  before_action :set_document, only: [ :show, :update, :destroy, :export, :export_signature ]
+  before_action :authorize_document_read!, only: [ :show, :export, :export_signature ]
   before_action :authorize_document_write!, only: [ :create, :update, :destroy, :generate, :import ]
 
   # #1031 — DocumentFileIngestApi hook.
@@ -91,6 +91,11 @@ class Api::V1::PoamDocumentsController < Api::V1::DocumentBaseController
       audit_action: "poam_document_exported",
       fields: -> { JsonExportService.export_poam(@document) }
     )
+  end
+
+  # #1423 — the detached signature over this export (ExportSigner).
+  def export_signature
+    render_oscal_export_signature(service: OscalPoamExportService.new(@document), label: "plan of action and milestones")
   end
 
   private

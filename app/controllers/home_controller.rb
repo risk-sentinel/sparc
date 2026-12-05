@@ -1,4 +1,10 @@
 class HomeController < ApplicationController
+  include InlineStyleException
+
+  # #1109 — the relationship diagram is Mermaid, which styles its SVG with an
+  # inline <style>. See InlineStyleException. NIST 800-53: SC-18.
+  allow_inline_styles only: :oscal_overview
+
   # #1243 — each layer card carries the count of the page its View button opens,
   # and that count is the one THAT page shows this user, so a badge never
   # promises a number its list does not hold and never reveals how many records

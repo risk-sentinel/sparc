@@ -56,19 +56,17 @@ RSpec.describe "Shell navigation inventory (1.18.0-rf #1296)", type: :request do
     # tab's administration settings page (#1303, owner, phase 4 plan).
     "signed_in_admin" => create_paths + create_in_boundary + [ "/review_queue", "/admin",
                                                           "/leveraged_poam_documents?authorization_boundary_id=:boundary" ],
-    # With sign-in disabled there was no sidebar (phase 0 found the gap), so the
-    # library, help and reference links, the boundaries and their tabs, and
-    # Settings (admin_access? admits everyone; the settings page since
-    # #1303) are new here; so is Create.
-    "auth_disabled" => create_paths + create_in_boundary + boundary_tabs + %w[
-      /admin /authorization_boundaries/:boundary /federation_peers /help
-      /leveraged_poam_documents /promotion_queue
-    ] + Array(SparcConfig.resources).map { _1["href"] }
+    # #1327 — with no sign-in method configured nobody is signed in and nothing
+    # is opened to them, so the shell adds nothing here: the viewer reaches
+    # /login and the public pages, as on v1.
+    "no_sign_in_method" => []
   }
 
   def shell_pages(posture)
     pages = posture[:pages].map { public_send(NavInventory::PAGE_PATHS.fetch(_1)) }
-    pages << authorization_boundary_path(mine) if posture[:user] || !posture[:auth]
+    # #1327 — a boundary page is visited only by a signed-in viewer; with no
+    # sign-in method configured it redirects to /login like every other page.
+    pages << authorization_boundary_path(mine) if posture[:user]
     pages
   end
 
@@ -99,6 +97,12 @@ RSpec.describe "Shell navigation inventory (1.18.0-rf #1296)", type: :request do
       acc[:reach].merge(links(doc, "body"))
       acc[:nav].merge(links(doc, "[data-testid=shell-header]") + links(doc, "[data-testid=shell-bar]"))
     end
+  end
+
+  # #1327 — this viewer used to be offered the whole navigation.
+  it "records an instance with no sign-in method as offered only the public pages" do
+    nav = NavInventory.load.fetch("postures").fetch("no_sign_in_method")
+    expect(nav.map { |e| e["path"] }).to contain_exactly("/about", "/about/resources")
   end
 
   NavInventory::POSTURES.each do |name, posture|

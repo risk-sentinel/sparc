@@ -27,7 +27,8 @@ export default class StigParserController extends Controller {
     this.rules = []
     this.cciMap = {}
     this.currentFilter = "all"
-    this.loadCciMap()
+    // loadCciMap catches its own failures; the parser works without the map (#1401).
+    void this.loadCciMap()
   }
 
   // ── CCI-to-NIST lookup ──────────────────────────────────────────
@@ -62,24 +63,90 @@ export default class StigParserController extends Controller {
     // Store file reference for import
     this._file = file
 
-    const reader = new FileReader()
-    reader.onload = (e) => {
-      try {
-        this.parseSTIG(e.target.result)
-      } catch (err) {
-        this.showError(err.message)
-      } finally {
-        if (this.hasLoadingTarget) this.loadingTarget.classList.add("d-none")
-      }
-    }
-    reader.onerror = () => {
+    // readFile reports its own failures (#1401).
+    void this.readFile(file)
+  }
+
+  async readFile(file) {
+    let text
+    try {
+      text = await file.text()
+    } catch {
       this.showError("Failed to read file.")
-      if (this.hasLoadingTarget) this.loadingTarget.classList.add("d-none")
+      this.hideLoading()
+      return
     }
-    reader.readAsText(file)
+    try {
+      this.parseSTIG(text)
+    } catch (err) {
+      this.showError(err.message)
+    } finally {
+      this.hideLoading()
+    }
+  }
+
+  hideLoading() {
+    if (this.hasLoadingTarget) this.loadingTarget.classList.add("d-none")
   }
 
   // ── XCCDF Parser ────────────────────────────────────────────────
+
+  // One XCCDF <Rule> → a table row, or null when it carries no V/SV id.
+  parseRule(rule) {
+    const ruleId = rule.getAttribute("id") || ""
+    const severity = rule.getAttribute("severity") || ""
+
+    // V-ID from <version> element
+    const versionEl = this.qsel(rule, "version")[0]
+    const vulnId = versionEl?.textContent?.trim() || ""
+
+    const svMatch = ruleId.match(/(SV-\d+r?\d*)/i)
+    const vMatch = vulnId.match(/(V-\d+)/i) || ruleId.match(/(V-\d+)/i)
+
+    const svId = svMatch ? svMatch[1] : ""
+    const vId = vMatch ? vMatch[1] : ""
+
+    if (!svId && !vId) return null
+
+    const ccis = this.ruleCcis(rule)
+    const nistControls = this.nistControlsFor(ccis)
+
+    // Title and description
+    const title = this.qsel(rule, "title")[0]?.textContent?.trim() || ""
+    const descRaw = this.qsel(rule, "description")[0]?.textContent?.trim() || ""
+    // Bound the input before the tag-strip. `<[^>]+>` was O(n^2) on a long
+    // run of '<' with no closing '>' (measured: 20k chars ~157ms, 50k
+    // ~950ms), which a hostile STIG file could use to freeze the tab.
+    // `<[^<>]*>` cannot span a second '<', so each attempt stops at the next
+    // one and the scan is linear (javascript:S8786, #1401). The input cap
+    // stays: the result is truncated to 300 chars anyway.
+    const desc = descRaw
+      .slice(0, DESC_SCAN_LIMIT)
+      .replace(/<[^<>]*>/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 300)
+
+    return { ruleId, svId, vId, severity, ccis, nistControls, title, desc }
+  }
+
+  // The CCI ids a rule's <ident> elements name.
+  ruleCcis(rule) {
+    const ccis = []
+    for (const ident of this.qsel(rule, "ident")) {
+      const system = ident.getAttribute("system") || ""
+      const text = ident.textContent.trim()
+      if (system.includes("CCI") || /^CCI-/i.test(text)) ccis.push(text.toUpperCase())
+    }
+    return ccis
+  }
+
+  // The distinct NIST controls those CCIs resolve to, in CCI order.
+  nistControlsFor(ccis) {
+    const nist = ccis.map(cci => this.cciMap[cci]).filter(Boolean)
+    return [...new Set(nist)]
+  }
+
 
   parseSTIG(xmlString) {
     const parser = new DOMParser()
@@ -98,57 +165,8 @@ export default class StigParserController extends Controller {
     const ruleEls = [...this.qsel(doc, "Rule")]
 
     for (const rule of ruleEls) {
-      const ruleId = rule.getAttribute("id") || ""
-      const severity = rule.getAttribute("severity") || ""
-
-      // V-ID from <version> element
-      const versionEl = this.qsel(rule, "version")[0]
-      let vulnId = versionEl?.textContent?.trim() || ""
-
-      const svMatch = ruleId.match(/(SV-\d+r?\d*)/i)
-      const vMatch = vulnId.match(/(V-\d+)/i) || ruleId.match(/(V-\d+)/i)
-
-      const svId = svMatch ? svMatch[1] : ""
-      const vId = vMatch ? vMatch[1] : ""
-
-      if (!svId && !vId) continue
-
-      // CCI references
-      const ccis = []
-      const idents = [...this.qsel(rule, "ident")]
-      for (const ident of idents) {
-        const system = ident.getAttribute("system") || ""
-        const text = ident.textContent.trim()
-        if (system.includes("CCI") || text.match(/^CCI-/i)) {
-          ccis.push(text.toUpperCase())
-        }
-      }
-
-      // Resolve CCIs → NIST controls
-      const nistControls = []
-      for (const cci of ccis) {
-        const nist = this.cciMap[cci]
-        if (nist && !nistControls.includes(nist)) {
-          nistControls.push(nist)
-        }
-      }
-
-      // Title and description
-      const title = this.qsel(rule, "title")[0]?.textContent?.trim() || ""
-      const descRaw = this.qsel(rule, "description")[0]?.textContent?.trim() || ""
-      // Bound the input before the tag-strip. `<[^>]+>` is O(n^2) on a long
-      // run of '<' with no closing '>' (measured: 20k chars ~157ms, 50k
-      // ~950ms), which a hostile STIG file could use to freeze the tab.
-      // The result is truncated to 300 chars anyway, so capping the input
-      // costs nothing. (javascript:S8786)
-      const desc = descRaw
-        .slice(0, DESC_SCAN_LIMIT)
-        .replace(/<[^>]+>/g, " ")
-        .replace(/\s+/g, " ")
-        .trim()
-        .slice(0, 300)
-
-      this.rules.push({ ruleId, svId, vId, severity, ccis, nistControls, title, desc })
+      const parsed = this.parseRule(rule)
+      if (parsed) this.rules.push(parsed)
     }
 
     if (this.rules.length === 0) {
@@ -264,11 +282,11 @@ export default class StigParserController extends Controller {
       return `
         <tr data-action="click->stig-parser#toggleRow" data-rule-id="${this.escapeHtml(r.ruleId)}">
           <td><span class="sparc-stig-severity sparc-stig-severity--${sevClass}">${sevLabel}</span></td>
-          <td class="text-nowrap" style="color: var(--sparc-warning); font-family: monospace; font-size: 0.82rem;">${this.escapeHtml(r.vId) || "&mdash;"}</td>
-          <td class="text-nowrap" style="color: var(--sparc-primary); font-family: monospace; font-size: 0.82rem;">${this.escapeHtml(r.svId) || "&mdash;"}</td>
+          <td class="text-nowrap sparc-stig-id--vuln sparc-mono sparc-fs-082">${this.escapeHtml(r.vId) || "&mdash;"}</td>
+          <td class="text-nowrap sparc-stig-id--rule sparc-mono sparc-fs-082">${this.escapeHtml(r.svId) || "&mdash;"}</td>
           <td>${cciBadges}</td>
           <td>${nistBadges}</td>
-          <td class="text-truncate" style="max-width: 300px;">${this.escapeHtml(r.title)}</td>
+          <td class="text-truncate sparc-maxw-300px">${this.escapeHtml(r.title)}</td>
         </tr>`
     }).join("")
 
@@ -279,7 +297,7 @@ export default class StigParserController extends Controller {
     const tr = event.currentTarget
     const ruleId = tr.dataset.ruleId
     const existing = tr.nextElementSibling
-    if (existing && existing.classList.contains("sparc-stig-detail")) {
+    if (existing?.classList.contains("sparc-stig-detail")) {
       existing.remove()
       return
     }
@@ -294,10 +312,10 @@ export default class StigParserController extends Controller {
     detailRow.innerHTML = `
       <td colspan="6" class="sparc-stig-detail">
         <div class="sparc-stig-detail__label">RULE ID</div>
-        <div style="font-family: monospace; font-size: 0.82rem; margin-bottom: 0.75rem;">${this.escapeHtml(rule.ruleId)}</div>
+        <div class="sparc-mono sparc-fs-082 sparc-mb-075">${this.escapeHtml(rule.ruleId)}</div>
         ${rule.desc ? `
           <div class="sparc-stig-detail__label">DESCRIPTION</div>
-          <div style="font-size: 0.85rem; line-height: 1.6; max-width: 760px;">${this.escapeHtml(rule.desc)}${descEllipsis}</div>
+          <div class="sparc-fs-085 sparc-lh-16 sparc-maxw-760">${this.escapeHtml(rule.desc)}${descEllipsis}</div>
         ` : ""}
       </td>`
     tr.after(detailRow)

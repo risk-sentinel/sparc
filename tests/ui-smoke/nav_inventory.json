@@ -67,42 +67,7 @@
         "path": "/converters"
       }
     ],
-    "auth_disabled": [
-      {
-        "menu": "Assessment",
-        "label": "Assessment Plans",
-        "path": "/sap_documents"
-      },
-      {
-        "menu": "Assessment",
-        "label": "Assessment Results",
-        "path": "/sar_documents"
-      },
-      {
-        "menu": "Assessment",
-        "label": "Evidence",
-        "path": "/evidences"
-      },
-      {
-        "menu": "Assessment",
-        "label": "POA&Ms",
-        "path": "/poam_documents"
-      },
-      {
-        "menu": "Controls",
-        "label": "Baselines",
-        "path": "/profile_documents"
-      },
-      {
-        "menu": "Controls",
-        "label": "Control Catalogs",
-        "path": "/control_catalogs"
-      },
-      {
-        "menu": "Controls",
-        "label": "Mappings",
-        "path": "/control_mappings"
-      },
+    "no_sign_in_method": [
       {
         "menu": "Header",
         "label": "About",
@@ -110,43 +75,8 @@
       },
       {
         "menu": "Header",
-        "label": "Auth Boundaries",
-        "path": "/authorization_boundaries"
-      },
-      {
-        "menu": "Header",
-        "label": "Help and user guides",
-        "path": "/help/:guide"
-      },
-      {
-        "menu": "Header",
-        "label": "Home",
-        "path": "/"
-      },
-      {
-        "menu": "Header",
-        "label": "OSCAL",
-        "path": "/oscal-overview"
-      },
-      {
-        "menu": "Header",
         "label": "Resources",
         "path": "/about/resources"
-      },
-      {
-        "menu": "Implementation",
-        "label": "Component Definitions",
-        "path": "/cdef_documents"
-      },
-      {
-        "menu": "Implementation",
-        "label": "Converters",
-        "path": "/converters"
-      },
-      {
-        "menu": "Implementation",
-        "label": "System Security Plans",
-        "path": "/ssp_documents"
       }
     ],
     "signed_in_member": [

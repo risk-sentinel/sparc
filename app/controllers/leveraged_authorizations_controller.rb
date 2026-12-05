@@ -60,8 +60,8 @@ class LeveragedAuthorizationsController < ApplicationController
   end
 
   # #919 — this was guarded, but by a bespoke check that silently lost three
-  # properties every other guard has: it ignored SparcConfig.any_auth_enabled?,
-  # emitted no authorization_failure audit event, and bypassed the shared
+  # properties every other guard had: it ignored the (since removed, #1327)
+  # no-sign-in mode, emitted no authorization_failure audit event, and bypassed the shared
   # rescue_from so denials rendered differently from everywhere else.
   #
   # The AUTHORITY MODEL is deliberately unchanged — still "assigned to this
@@ -74,7 +74,6 @@ class LeveragedAuthorizationsController < ApplicationController
   # Raising NotAuthorizedError routes through Authorization#handle_not_authorized,
   # which audits the denial and redirects consistently (AU-2, AC-3).
   def authorize_leveraging_boundary!
-    return unless SparcConfig.any_auth_enabled?
     return if current_user&.instance_administrator?
     return if @leveraging_boundary.assigned_users.exists?(id: current_user&.id)
 

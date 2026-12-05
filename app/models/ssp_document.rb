@@ -35,6 +35,12 @@ class SspDocument < ApplicationRecord
 
   include AttachmentSizeLimit
 
+  # #1412 — the facts this SSP shares with its boundary are mirrored both ways
+  # (BoundarySspSync). An import sets `boundary_sync_mode = :fill_blank` so it
+  # fills the boundary's blanks without overwriting what someone recorded.
+  attr_accessor :boundary_sync_mode
+  after_save { BoundarySspSync.from_ssp(self) }
+
   has_many :ssp_controls, dependent: :destroy
   has_one_attached :file
   limit_attachment_size :file, max: -> { SparcConfig.max_upload_bytes }
@@ -86,6 +92,18 @@ class SspDocument < ApplicationRecord
     system_id.present? || system_name_short.present? || security_sensitivity_level.present?
   end
   requires_content("At least one control") { ssp_controls.exists? }
+
+  # #1421 — the FIPS-199 level the SSP's own C/I/A objectives imply: the high
+  # water mark, so one HIGH objective makes the system HIGH. Used by the OSCAL
+  # export when no level is recorded; a recorded level is never overridden.
+  # Reads only this SSP (owner rule, 2026-12-02: the SSP's export reads itself).
+  # NIST 800-53: RA-2 (security categorization), PL-2 (the SSP states it).
+  def derived_security_sensitivity_level
+    order = SspInformationType::IMPACT_LEVELS
+    [ security_objective_confidentiality, security_objective_integrity, security_objective_availability ]
+      .select { |level| order.include?(level) }
+      .max_by { |level| order.index(level) }
+  end
 
   # #1116 — kept in step with OscalSspExportService's `default_roles`, which
   # builds from the same constant. If these diverged, the picker would offer a

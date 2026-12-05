@@ -942,6 +942,14 @@ class SarDocumentsController < ApplicationController
     SarRisk.joins(:sar_result).where(sar_results: { sar_document_id: @sar_document.id })
   end
 
+  # The result a submitted risk belongs to: the one it names on this SAR, else
+  # the SAR's first result.
+  def risk_result(sar_result_id, default_result)
+    return default_result if sar_result_id.blank?
+
+    @sar_document.sar_results.find_by(id: sar_result_id) || default_result
+  end
+
   def sync_risks
     incoming = params.dig(:sar_document, :risks) || []
     return if incoming.empty?
@@ -963,11 +971,7 @@ class SarDocumentsController < ApplicationController
                                  threat_ids_data: RiskCollectionParams::THREAT_IDS,
                                  mitigating_factors_data: RiskCollectionParams::MITIGATING_FACTORS,
                                  remediations_data: RiskCollectionParams::REMEDIATIONS)
-      result = if r_params[:sar_result_id].present?
-        @sar_document.sar_results.find_by(id: r_params[:sar_result_id]) || default_result
-      else
-        default_result
-      end
+      result = risk_result(r_params[:sar_result_id], default_result)
 
       # Scoped to THIS document, as results and observations already were: a
       # bare `SarRisk.find_by(id:)` let anyone who may edit one SAR overwrite a

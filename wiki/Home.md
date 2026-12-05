@@ -14,8 +14,10 @@ Welcome to the official SPARC wiki. SPARC is a Rails 8.1 application for managin
 
 > **Versioning note:** SPARC's public release line is **v2.x** (current: v2.0.0),
 > the new navigation. The **v1.x** line (v1.17.11 and later) keeps the earlier
-> navigation and receives fixes until v1 support ends; Docker Hub's `latest`
-> stays on v1 until then. The `v2.x`–`v3.x` entries at the end of the
+> navigation and **receives fixes through 2027-02-01**, after which it is no
+> longer supported. Every v1 fix is carried to v2, and moving from v1.17.11 to
+> v2.0.0 is an image swap. Docker Hub's `latest` stays on v1 until v1 support
+> ends; pull `v2` for the v2 line. The `v2.x`–`v3.x` entries at the end of the
 > [Changelog](Changelog), dated March 2026 and earlier, are the project's
 > pre-reset numbering, unrelated to v2.0.0, kept for historical traceability.
 

@@ -39,6 +39,21 @@ module AuthPosture
       SparcConfig.unusable_required_auth_methods.any?
   end
 
+  # #1327 — no sign-in method configured at all. SPARC fails closed: it starts,
+  # nobody can sign in, every page sends the visitor to /login (which says
+  # sign-in is not set up) and the API answers 401 without a token. Said at boot
+  # so the operator learns it from the log, not from a user.
+  def no_sign_in_method?
+    !SparcConfig.any_auth_enabled?
+  end
+
+  def no_sign_in_message
+    "[SPARC] No sign-in method is configured, so nobody can sign in. Every page " \
+      "redirects to /login and the API refuses requests without a token. Enable " \
+      "at least one method (SPARC_ENABLE_LOCAL_LOGIN, OIDC, LDAP, GitHub, GitLab, " \
+      "FIDO2 or PIV); see docs/ENVIRONMENT_VARIABLES.md."
+  end
+
   def lockout_message
     <<~MSG
       [SPARC] SPARC_REQUIRE_AUTH_METHODS demands a sign-in method this instance cannot offer.

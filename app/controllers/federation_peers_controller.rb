@@ -102,8 +102,8 @@ class FederationPeersController < ApplicationController
   # the posture decided for instance-tier back-matter, and what the API already
   # allowed.
   #
-  # authorize_permission! rather than a bespoke redirect: it honours
-  # SparcConfig.any_auth_enabled? and emits the authorization_failure audit event
+  # authorize_permission! rather than a bespoke redirect: it refuses an
+  # unidentified caller and emits the authorization_failure audit event
   # (AU-2), neither of which the hand-rolled version did.
   def require_admin
     authorize_permission!("back_matter.federate")

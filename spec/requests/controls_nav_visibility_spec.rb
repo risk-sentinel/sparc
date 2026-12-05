@@ -53,11 +53,21 @@ RSpec.describe "Controls layer visibility (#726)", type: :request do
       end
     end
 
-    context "when no auth method is enabled (backward compatible)" do
-      before { allow(SparcConfig).to receive(:any_auth_enabled?).and_return(false) }
+    # #1327 — this was "no auth method enabled (backward compatible): any guest
+    # reads". With no sign-in method the library follows SPARC_PUBLIC_CATALOGS
+    # alone, exactly as for any signed-out visitor.
+    context "with no sign-in method configured" do
+      include_context "no sign-in method configured"
 
       READ_PATHS.each do |label, path|
-        it "allows an unauthenticated guest to read #{label}" do
+        it "sends a guest to sign in for #{label} when sharing is off" do
+          allow(SparcConfig).to receive(:public_catalogs?).and_return(false)
+          get path
+          expect(response).to redirect_to(login_path)
+        end
+
+        it "lets a guest read #{label} when SPARC_PUBLIC_CATALOGS is on" do
+          allow(SparcConfig).to receive(:public_catalogs?).and_return(true)
           get path
           expect(response).to have_http_status(:ok)
         end

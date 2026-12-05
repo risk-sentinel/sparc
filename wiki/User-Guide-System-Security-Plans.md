@@ -99,7 +99,17 @@ Enrichment adds the OSCAL metadata an SSP needs beyond control narratives.
      authorization boundary.
    - **Components** — title, type, description for each system component.
    - **System users** — title and description.
-   - **Information types.**
+   - **Information types.** For each type, its SP 800-60 **provisional**
+     confidentiality, integrity and availability impact, and, where the system
+     owner adjusts one, the **adjusted** impact and the reason. The adjusted
+     value is the one in force. The boundary's categorization is the highest
+     impact in force across all types and objectives (FIPS-199).
+
+   The C/I/A objectives, baseline, short name, date authorized and
+   authorization boundary description entered here also appear on the SSP's
+   boundary, and an edit made on the boundary appears here. A published SSP
+   keeps the values it was published with.
+
    **+ Add** adds a row; **Remove row** takes off a row you added and haven't
    saved yet.
 3. Click **Save Enrichment Data**. You stay on the Enrich page, where you
@@ -293,9 +303,26 @@ A few things worth knowing:
   `control-origination` prop per value on the statement, and its expected
   completion a line in the statement's remarks.
 
-For heads-down editing of the control-level notes, open the dedicated
-**Editor** (`/ssp_documents/:id/editor`), which updates them without full page
-reloads. Items are answered on the control card.
+### Where an SSP is edited
+
+Everything in an SSP is edited from its own page, or through the API:
+
+- **A control's Edit form**: each item's response, status, origination, roles,
+  expected completion and remarks, and the control's notes, in one Save
+  ([above](#how-to-document-control-implementations)).
+- **Add Reference** on a control: back-matter references.
+- **Edit** on the SSP header: the document's details, such as its name and
+  description.
+- **Enrich**: system characteristics; components, users and information types;
+  importing components from CDEFs; [declaring roles](#declaring-the-roles-an-ssp-uses);
+  importing the boundary's users; importing back-matter references
+  ([How to enrich an SSP](#how-to-enrich-an-ssp)).
+- **Refresh Inherited**: pulls the current text from linked CDEFs into
+  inherited items.
+- **Change baseline**: moves the SSP to another published baseline
+  ([below](#changing-the-baseline-an-ssp-is-based-on)).
+- **API**: `PUT /api/v1/ssp_documents/:id/update_fields`, and the field-import
+  preview and confirm endpoints ([API Reference](API-Reference)).
 
 ## Changing the baseline an SSP is based on
 
@@ -346,6 +373,20 @@ the control; re-import the catalog with its parts.
 On the detail page use **Export OSCAL** (for the OSCAL `system-security-plan`)
 or **Download JSON**. Export when the compliance score and control statuses
 reflect the current state you want to submit.
+
+What the OSCAL export says about the system as a whole:
+
+- **Who is responsible.** The people on the boundary's personnel roster are
+  named in their roles (`responsible-parties`): system owner, authorizing
+  official, ISSO, and any roles your instance adds. View Only and Team Member
+  are access levels, not responsibilities, so they are not listed. A person
+  with an account carries the same identifier in every SSP, plus their OIDC
+  identity, so another system can match them to a signed-in user. Keep the
+  roster current before you export.
+- **The sensitivity level.** If you have not recorded one, it is the highest of
+  the SSP's confidentiality, integrity and availability objectives (FIPS-199).
+- **A signature**, when your administrator has set up export signing
+  ([Configuration](Configuration#oscal-export-signing)).
 
 ---
 

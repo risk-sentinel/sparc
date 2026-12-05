@@ -28,7 +28,7 @@ class Api::V1::CdefDocumentsController < Api::V1::BaseController
   include FieldImportable
   # #1031 — file ingest; a CDEF is normally authored elsewhere.
   include DocumentFileIngestApi
-  before_action :set_cdef, only: [ :show, :update, :destroy, :link_profile, :unlink_profile, :bulk_apply_converter_preview, :bulk_apply_converter_confirm, :source_from_profile, :submit_for_review, :approve, :reject, :import_fields_preview, :import_fields_confirm, :update_scope, :export ]
+  before_action :set_cdef, only: [ :show, :update, :destroy, :link_profile, :unlink_profile, :bulk_apply_converter_preview, :bulk_apply_converter_confirm, :source_from_profile, :submit_for_review, :approve, :reject, :import_fields_preview, :import_fields_confirm, :update_scope, :export, :export_signature ]
   # #629 — bulk delete is admin-only.
   before_action :authorize_admin!, only: [ :bulk_destroy ]
   # #1032 — every write gated on `cdef.write`, the same permission and the same
@@ -400,6 +400,11 @@ class Api::V1::CdefDocumentsController < Api::V1::BaseController
       audit_action: "cdef_document_exported",
       fields: -> { JsonExportService.export_cdef(@cdef) }
     )
+  end
+
+  # #1423 — the detached signature over this export (ExportSigner).
+  def export_signature
+    render_oscal_export_signature(service: OscalComponentDefinitionExportService.new(@cdef), label: "component definition")
   end
 
   private

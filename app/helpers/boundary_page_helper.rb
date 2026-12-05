@@ -48,7 +48,7 @@ module BoundaryPageHelper
                         can_manage_leveraged_authorizations?(boundary))
     when :cdefs
       completeness_link(new_cdef_coverage_path(authorization_boundary_id: boundary.id),
-                        !SparcConfig.any_auth_enabled? || current_user&.has_permission?("cdef.read"))
+                        current_user&.has_permission?("cdef.read"))
     when :evidence
       completeness_link(new_evidence_path(authorization_boundary_id: boundary.id),
                         boundary_permission?("evidence.write", boundary))
@@ -57,6 +57,8 @@ module BoundaryPageHelper
       completeness_link(triage_authorization_boundary_path(boundary), boundary_permission?("evidence.write", boundary))
     when :environments
       completeness_link(new_authorization_boundary_boundary_path(boundary), can_edit_boundary?(boundary))
+    else
+      nil # a section with no place to act on it gets no link
     end
   end
 

@@ -26,8 +26,8 @@ class Api::V1::SspDocumentsController < Api::V1::DocumentBaseController
   # #1181 — OSCAL export over the API, shared with CDEF/SAP/SAR/POA&M.
   include OscalApiExport
 
-  before_action :set_document, only: [ :show, :update, :destroy, :update_fields, :export, :populate_from_profile, :import_fields_preview, :import_fields_confirm, :change_baseline, :apply_baseline_change, :bring_up_to_baseline, :apply_bring_up_to_baseline ]
-  before_action :authorize_document_read!, only: [ :show, :export ]
+  before_action :set_document, only: [ :show, :update, :destroy, :update_fields, :export, :populate_from_profile, :import_fields_preview, :import_fields_confirm, :change_baseline, :apply_baseline_change, :bring_up_to_baseline, :apply_bring_up_to_baseline, :export_signature ]
+  before_action :authorize_document_read!, only: [ :show, :export, :export_signature ]
   before_action :authorize_document_write!, only: [ :create, :update, :destroy, :convert, :update_fields, :populate_from_profile, :import_fields_preview, :import_fields_confirm, :change_baseline, :apply_baseline_change, :bring_up_to_baseline, :apply_bring_up_to_baseline ]
 
   # #716 — FieldImportable hook: the loaded, write-authorized document.
@@ -112,6 +112,11 @@ class Api::V1::SspDocumentsController < Api::V1::DocumentBaseController
       audit_action: "ssp_document_exported",
       fields: -> { JsonExportService.export_ssp(@document) }
     )
+  end
+
+  # #1423 — the detached signature over this export (ExportSigner).
+  def export_signature
+    render_oscal_export_signature(service: OscalSspExportService.new(@document), label: "system security plan")
   end
 
   # POST /api/v1/ssp_documents/:id/populate_from_profile

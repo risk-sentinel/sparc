@@ -42,7 +42,10 @@ class BoundaryReadinessService
 
   def initialize(boundary)
     @boundary = boundary
-    @ssp = boundary.ssp_document
+    # #1412 — the SSP the boundary's screens describe: its editable SSP when it
+    # has one, not whichever row `has_one` happens to return (a published SSP
+    # and its editable copy share a boundary).
+    @ssp = boundary.current_ssp_document
   end
 
   def report
@@ -115,15 +118,22 @@ class BoundaryReadinessService
     level = boundary.security_categorization
     types = boundary.information_types.count
     conflict = boundary.categorization_conflicts_with_information_types?
+    # #1412 — the boundary and its SSP mirror each other; where they still
+    # disagree (an import, or a published SSP the boundary has moved on from)
+    # say so rather than picking one.
+    ssp_differs = ssp && BoundarySspSync.differences(boundary, ssp).any? { |d| d.field.to_s.start_with?("security_objective_") }
 
     status = if level.blank? then :absent
-    elsif conflict || types.zero? then :partial
+    elsif conflict || ssp_differs || types.zero? then :partial
     else :complete
     end
 
+    detail = classification_detail(level, types, conflict)
+    detail = "#{detail}; the SSP records different objectives" if level.present? && ssp_differs
+
     Section.new(
       key: :classification, title: "Security categorization", count: types, status: status,
-      detail: classification_detail(level, types, conflict),
+      detail: detail,
       guide_anchor: "3-what-is-the-classification"
     )
   end
@@ -165,7 +175,7 @@ class BoundaryReadinessService
   # the ability to say what is inherited, shared or operated — so a single
   # undifferentiated component is reported as PARTIAL, not complete.
   def components
-    return absent_without_ssp(:components, COMPONENTS_TITLE, "2-what-makes-up-the-boundary") if ssp.nil?
+    return absent_without_ssp(:components, COMPONENTS_TITLE, COMPONENTS_GUIDE_ANCHOR) if ssp.nil?
 
     all = ssp.ssp_components
     count = all.count
@@ -181,7 +191,7 @@ class BoundaryReadinessService
       key: :components, title: COMPONENTS_TITLE, count: count, status: status,
       detail: count.zero? ? "No components recorded" :
               "#{count} component(s); types: #{typed.join(', ')}; #{with_protocols} with ports/protocols",
-      guide_anchor: "2-what-makes-up-the-boundary"
+      guide_anchor: COMPONENTS_GUIDE_ANCHOR
     )
   end
 
@@ -214,8 +224,12 @@ class BoundaryReadinessService
     )
   end
 
+  # #1412 — CDEFs reach a boundary two ways: bound to its SSP, or through its
+  # sub-boundaries. Counted once each.
   def cdefs
-    count = boundary.cdef_documents.count
+    ids = boundary.cdef_documents.ids
+    ids |= ssp.cdef_documents.ids if ssp
+    count = ids.size
 
     Section.new(
       key: :cdefs, title: "Component definitions", count: count,
@@ -279,7 +293,7 @@ class BoundaryReadinessService
       status: count.zero? ? :absent : :complete,
       detail: count.zero? ? "No environments recorded — the boundary does not say where it runs" :
                             "#{count} recorded: #{named.sort.join(', ')}",
-      guide_anchor: "2-what-makes-up-the-boundary"
+      guide_anchor: COMPONENTS_GUIDE_ANCHOR
     )
   end
 
@@ -290,6 +304,7 @@ class BoundaryReadinessService
   # changes with the data is one a reader cannot search for, and its own spec
   # caught it.
   COMPONENTS_TITLE = "Components, ports and protocols"
+  COMPONENTS_GUIDE_ANCHOR = "2-what-makes-up-the-boundary"
 
   def absent_without_ssp(key, title, anchor)
     Section.new(key: key, title: title, count: 0, status: :absent,

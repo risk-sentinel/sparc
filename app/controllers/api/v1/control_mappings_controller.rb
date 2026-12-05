@@ -35,7 +35,7 @@ class Api::V1::ControlMappingsController < Api::V1::BaseController
   # callers get 403, not 404 leaking existence. Admin OR `mappings.write`
   # permission passes.
   before_action :authorize_mappings_write!, only: [ :create, :update, :destroy ]
-  before_action :set_mapping, only: [ :show, :update, :destroy, :export ]
+  before_action :set_mapping, only: [ :show, :update, :destroy, :export, :export_signature ]
 
   # GET /api/v1/control_mappings
   def index
@@ -77,6 +77,11 @@ class Api::V1::ControlMappingsController < Api::V1::BaseController
       label: "mapping collection",
       audit_action: "control_mapping_exported"
     )
+  end
+
+  # #1423 — the detached signature over this export (ExportSigner).
+  def export_signature
+    render_oscal_export_signature(service: OscalMappingExportService.new(@mapping), label: "mapping collection")
   end
 
   # POST /api/v1/control_mappings

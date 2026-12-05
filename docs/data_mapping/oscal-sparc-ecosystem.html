@@ -91,7 +91,7 @@
     padding:10px 10px 11px;
     height:100%;
   }
-  .stop .model{font-family:var(--mono);font-size:11.5px;line-height:1.35;font-weight:600;word-break:break-word}
+  .stop .model{font-family:var(--mono);font-size:11.5px;line-height:1.35;font-weight:600;overflow-wrap:anywhere}
   .stop .role{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2);margin-top:7px;font-family:var(--mono)}
   .stop .leader{position:absolute;left:50%;top:calc(100% - 62px);width:1px;height:26px;background:var(--rule)}
   .stop .bind{
@@ -225,7 +225,7 @@
     <h1>OSCAL,<br>end to end.</h1>
     <p class="lede">One chain of models. One normalization format. One decision gate. Everything below is either an artifact in the chain, a tool that writes to it, or a scanner that feeds it.</p>
 
-    <div class="rail" role="img" aria-label="OSCAL model chain from catalog through profile, resolved catalog, component definition, SSP, SAP, SAR, to POA&amp;M, annotated with the field that binds each model to the previous one">
+    <figure class="rail" aria-label="OSCAL model chain from catalog through profile, resolved catalog, component definition, SSP, SAP, SAR, to POA&amp;M, annotated with the field that binds each model to the previous one">
       <div class="rail-inner">
         <div class="stop k-auth"><div class="chip"><div class="model">catalog</div><div class="role">Authority</div></div><div class="leader"></div><div class="bind">source of truth<br>SP 800-53 Rev 5</div></div>
         <div class="stop k-auth"><div class="chip"><div class="model">profile</div><div class="role">Tailoring</div></div><div class="leader"></div><div class="bind">import/@href<br>→ catalog</div></div>
@@ -236,7 +236,7 @@
         <div class="stop k-ev"><div class="chip"><div class="model">assessment-<br>results</div><div class="role">Proof</div></div><div class="leader"></div><div class="bind">import-ap<br>/@href</div></div>
         <div class="stop k-risk"><div class="chip"><div class="model">plan-of-action-<br>and-milestones</div><div class="role">Residual risk</div></div><div class="leader"></div><div class="bind">import-ssp/@href<br>+ related-risk</div></div>
       </div>
-    </div>
+    </figure>
     <p class="railnote">↔ scroll the rail · the caption under each stop is the field that actually binds it upstream</p>
 
     <div class="legend">
@@ -842,7 +842,9 @@ document.querySelectorAll('button[data-copy]').forEach(btn => {
     try {
       await navigator.clipboard.writeText(src);
       btn.textContent = 'Copied';
-    } catch (e) {
+    } catch {
+      // The clipboard refuses outside a secure context or without permission;
+      // the button says so instead of failing silently.
       btn.textContent = 'Copy blocked';
     }
     setTimeout(() => { btn.textContent = label; }, 1600);

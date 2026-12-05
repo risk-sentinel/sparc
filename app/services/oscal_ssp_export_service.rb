@@ -36,6 +36,8 @@ class OscalSspExportService
   STATEMENT_MARKER_KEY  = "tag".freeze
   PROVIDED_MARKER       = "provided".freeze
   RESPONSIBILITY_MARKER = "responsibility".freeze
+  RESPONSIBLE_PARTIES = "responsible-parties".freeze
+  PARTY_UUIDS = "party-uuids".freeze
   SSP_STATEMENT         = "ssp-statement".freeze
   # Namespace for SPARC-specific OSCAL props (control-type, provided-as, etc.).
 
@@ -149,6 +151,7 @@ class OscalSspExportService
   # organization party. See SparcNamespaceProps.
   def build_metadata
     metadata = build_base_metadata
+    merge_roster_parties!(metadata)
     SparcNamespaceProps.apply_ssp_metadata!(metadata, @document)
     SparcNamespaceProps.tag_organization_party!(metadata, OscalUuidService.org_party_uuid_for(@document))
   end
@@ -171,6 +174,35 @@ class OscalSspExportService
       },
       default_parties: default_parties
     )
+  end
+
+  # #1421 / #1422 — the boundary roster's role holders, added to what the
+  # document already carries (an imported SSP keeps its own parties and
+  # assignments). Every role a holder is assigned is declared, and every
+  # party-uuid resolves to a declared party, so no reference dangles.
+  def merge_roster_parties!(metadata)
+    roster = SspRosterParties.new(@document, version: @document.role_vocabulary_version).call
+    return metadata if roster.empty?
+
+    roles = Array(metadata["roles"])
+    known_roles = roles.map { |r| r["id"] }
+    metadata["roles"] = roles + roster.roles.reject { |r| known_roles.include?(r["id"]) }
+
+    parties = Array(metadata["parties"])
+    known_parties = parties.map { |p| p["uuid"] }
+    metadata["parties"] = parties + roster.parties.reject { |p| known_parties.include?(p["uuid"]) }
+
+    assigned = Array(metadata[RESPONSIBLE_PARTIES]).map(&:dup)
+    roster.responsible_parties.each do |rp|
+      existing = assigned.find { |a| a["role-id"] == rp["role-id"] }
+      if existing
+        existing[PARTY_UUIDS] = (Array(existing[PARTY_UUIDS]) + rp[PARTY_UUIDS]).uniq
+      else
+        assigned << rp
+      end
+    end
+    metadata[RESPONSIBLE_PARTIES] = assigned
+    metadata
   end
 
   # The document's own org, plus a party for each leveraged system's owner —
@@ -231,7 +263,10 @@ class OscalSspExportService
     sc["system-name-short"] = @document.system_name_short if @document.system_name_short.present?
     sc["description"] = @document.description.presence ||
                         "System Security Plan exported from SPARC for #{@document.name}"
-    sc["security-sensitivity-level"] = @document.security_sensitivity_level if @document.security_sensitivity_level.present?
+    # #1421 — derived from the objectives when nothing is recorded. It used to
+    # be omitted, and a consumer then treated a Moderate system as Low.
+    sensitivity = @document.security_sensitivity_level.presence || @document.derived_security_sensitivity_level
+    sc["security-sensitivity-level"] = sensitivity if sensitivity.present?
     sc["system-information"] = build_system_information
     sc["security-impact-level"] = build_security_impact_level if has_security_impact?
     sc["status"] = build_system_status
@@ -539,7 +574,7 @@ class OscalSspExportService
       "description" => item.description
     }
     entry["implemented-components"] = item.implemented_components_data if item.implemented_components_data.present?
-    entry["responsible-parties"]    = item.responsible_parties_data if item.responsible_parties_data.present?
+    entry[RESPONSIBLE_PARTIES]    = item.responsible_parties_data if item.responsible_parties_data.present?
     entry["props"]                  = item.props_data if item.props_data.present?
     entry["links"]                  = item.links_data if item.links_data.present?
     entry["remarks"]                = item.remarks if item.remarks.present?

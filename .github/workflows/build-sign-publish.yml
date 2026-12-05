@@ -360,7 +360,7 @@ jobs:
           echo "minted $(grep -c '^export' /tmp/smoke-env.sh) exports"
 
       - name: Set up Python tooling
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           enable-cache: true
 
@@ -369,8 +369,10 @@ jobs:
         run: |
           set -euo pipefail
           . /tmp/smoke-env.sh
-          uv sync --locked
-          uv run pytest -q
+          # #1401: wheels only, from the lockfile; the test project itself is a
+          # no-op build, so it is not installed (same pattern as ci.yml).
+          uv sync --locked --no-build --no-install-project
+          uv run --no-sync pytest -q
 
       # SPARC_SMOKE_PUBLIC_CATALOGS is DECLARED, not inferred. test_public_
       # controls_974.py refuses to run without it and never skips — #885
@@ -386,12 +388,12 @@ jobs:
         run: |
           set -euo pipefail
           . /tmp/smoke-env.sh
-          uv sync --locked
-          uv run playwright install --with-deps chromium
+          uv sync --locked --no-build --no-install-project
+          uv run --no-sync playwright install --with-deps chromium
           # #858 aborts the run if SPARC_SMOKE_BASE_URL disagrees with the
           # target's configured scheme/port — both come from smoke-prep, so they
           # agree by construction.
-          uv run pytest -q --browser chromium
+          uv run --no-sync pytest -q --browser chromium
 
       # BOTH DIRECTIONS. A release gate that only ever proved the secure default
       # would say nothing about the posture an operator actually opts into, and
@@ -431,7 +433,7 @@ jobs:
           # agnostic and was proven above. The declared flag is INDEPENDENTLY
           # confirmed against the app, so a stack that failed to flip fails here
           # rather than passing on a stale posture.
-          uv run pytest -q --browser chromium test_public_controls_974.py
+          uv run --no-sync pytest -q --browser chromium test_public_controls_974.py
 
       - name: Container logs (on failure)
         if: failure()
@@ -594,7 +596,7 @@ jobs:
 
       - name: Configure AWS credentials (OIDC)
         if: needs.prepare.outputs.dry_run != 'true'
-        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
         with:
           role-to-assume: ${{ secrets.SPARC_APP_CI_ARN }}
           aws-region: ${{ secrets.AWS_REGION }}
@@ -602,7 +604,7 @@ jobs:
       - name: Login to Amazon ECR
         if: needs.prepare.outputs.dry_run != 'true'
         id: ecr-login
-        uses: aws-actions/amazon-ecr-login@03f1aad4c6c7ffd436567f42f9384779290529bd # v2
+        uses: aws-actions/amazon-ecr-login@7290e214a610b32bc0eef81748948b6d466a8783 # v2
 
       - name: Compute image tags
         id: tags
@@ -768,17 +770,35 @@ jobs:
           # verb for this — the registry API's DELETE is on a manifest, which
           # would remove the image the release tag also points at.
           if [ -n "${DOCKERHUB_TOKEN:-}" ]; then
-            HUB_JWT=$(curl -sS -X POST https://hub.docker.com/v2/users/login \
-              -H "Content-Type: application/json" \
-              -d "{\"username\":\"${DOCKERHUB_USERNAME}\",\"password\":\"${DOCKERHUB_TOKEN}\"}" \
-              | python3 -c 'import json,sys; print(json.load(sys.stdin).get("token",""))')
-            for slug in linux-amd64 linux-arm64; do
-              tag="${STAGE_PREFIX}-${slug}"
-              code=$(curl -sS -o /dev/null -w '%{http_code}' -X DELETE \
-                -H "Authorization: JWT ${HUB_JWT}" \
-                "https://hub.docker.com/v2/repositories/risksentinel/sparc/tags/${tag}/")
-              echo "docker hub ${tag}: HTTP ${code}"
-            done
+            # #1429: /v2/auth/token takes a personal OR an organization access
+            # token; the legacy /v2/users/login refuses organization tokens, so
+            # the cleanup got no token and left the stage tags behind.
+            # #1401: the response is DATA. It is written to a file and jq reads
+            # one field; no interpreter is handed network output. The request
+            # body is built by jq too, so the secret is never spliced into a
+            # shell-quoted JSON string.
+            HUB_LOGIN=$(mktemp)
+            jq -n --arg id "${DOCKERHUB_USERNAME}" --arg secret "${DOCKERHUB_TOKEN}" \
+              '{identifier: $id, secret: $secret}' |
+              curl -sS -o "$HUB_LOGIN" -X POST https://hub.docker.com/v2/auth/token \
+                -H "Content-Type: application/json" --data-binary @-
+            HUB_TOKEN=$(jq -r '.access_token // ""' "$HUB_LOGIN")
+            rm -f "$HUB_LOGIN"
+            if [ -z "$HUB_TOKEN" ]; then
+              echo "::warning::Docker Hub gave no access token; stage tags ${STAGE_PREFIX}-* are left on Docker Hub"
+            else
+              for slug in linux-amd64 linux-arm64; do
+                tag="${STAGE_PREFIX}-${slug}"
+                code=$(curl -sS -o /dev/null -w '%{http_code}' -X DELETE \
+                  -H "Authorization: Bearer ${HUB_TOKEN}" \
+                  "https://hub.docker.com/v2/repositories/risksentinel/sparc/tags/${tag}/")
+                echo "docker hub ${tag}: HTTP ${code}"
+                case "$code" in
+                  204|404) ;;
+                  *) echo "::warning::Docker Hub refused deleting ${tag} (HTTP ${code}); it is left behind" ;;
+                esac
+              done
+            fi
           else
             echo "no DOCKERHUB_TOKEN — skipping Docker Hub cleanup"
           fi
@@ -825,7 +845,7 @@ jobs:
 
       - name: Install Syft
         if: needs.prepare.outputs.dry_run == 'true'
-        uses: anchore/sbom-action/download-syft@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
+        uses: anchore/sbom-action/download-syft@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
 
       - name: Generate SBOM (dry run)
         if: needs.prepare.outputs.dry_run == 'true'
@@ -861,7 +881,7 @@ jobs:
       HAS_ECR: ${{ secrets.SPARC_ECR_REGISTRY != '' }}
     steps:
       - name: Install Cosign
-        uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
         with:
           # Pin cosign 3.1.1 (#679): carries the verify data-race fix (sigstore/
           # cosign#4917), the safe-retry duplicate-Authorization header fix
@@ -870,7 +890,7 @@ jobs:
           cosign-release: "v3.1.1"
 
       - name: Install Syft
-        uses: anchore/sbom-action/download-syft@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
+        uses: anchore/sbom-action/download-syft@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
 
       - name: Login to Docker Hub
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
@@ -879,13 +899,13 @@ jobs:
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Configure AWS credentials (OIDC)
-        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
         with:
           role-to-assume: ${{ secrets.SPARC_APP_CI_ARN }}
           aws-region: ${{ secrets.AWS_REGION }}
 
       - name: Login to Amazon ECR
-        uses: aws-actions/amazon-ecr-login@03f1aad4c6c7ffd436567f42f9384779290529bd # v2
+        uses: aws-actions/amazon-ecr-login@7290e214a610b32bc0eef81748948b6d466a8783 # v2
 
       # ── Sign images (keyless OIDC) ──
 
@@ -1014,11 +1034,11 @@ jobs:
         # anchore/scan-action — and GitHub resolves every `uses:` in a job
         # before running any step, so the whole job died at startup and the
         # signing half that had worked since v1.15.x never got to run.
-        uses: anchore/scan-action/download-grype@27805bf3b4e84b4a5c980df22ed233c00390a439 # v7.4.2
+        uses: anchore/scan-action/download-grype@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
         id: grype
 
       - name: Set up Ruby (amendments + VEX enrichment)
-        uses: ruby/setup-ruby@f9c4492e86def3e644ab32a0ef185eda5b0c20d0 # v1.342.0
+        uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
         with:
           ruby-version: .ruby-version
 
@@ -1029,7 +1049,7 @@ jobs:
         run: script/ci/hdf_pins.sh --github-output
 
       - name: Set up Go (pinned to the hdf-cli fix line)
-        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: ${{ steps.hdf_pins.outputs.go_fix_line }}
 

@@ -111,12 +111,21 @@ RSpec.describe "Boundary navigation counts (#1293)", type: :request do
     expect(response.parsed_body.dig("data", "counts")).to eq(BoundaryNavCounts.for(alpha, member).stringify_keys)
   end
 
-  context "with sign-in disabled" do
-    before { allow(SparcConfig).to receive(:any_auth_enabled?).and_return(false) }
+  # #1327 — with no sign-in method configured nobody is signed in, and the
+  # boundary page (and so its counts) is refused like every other page. This
+  # used to count every record for an anonymous caller.
+  context "with no sign-in method configured" do
+    before do
+      allow(SparcConfig).to receive(:any_auth_enabled?).and_return(false)
+      # The file signs a member in; this caller is anonymous.
+      allow_any_instance_of(ApplicationController).to receive(:current_user).and_return(nil)
+      allow_any_instance_of(ApplicationController).to receive(:signed_in?).and_return(false)
+    end
 
-    it "counts every record, as the lists show them" do
-      expect(BoundaryNavCounts.for(nil, nil).values_at(:ssp, :evidence)).to eq([ 4, 5 ])
-      expect(BoundaryNavCounts.for(alpha, nil).values_at(:ssp, :evidence)).to eq([ 2, 3 ])
+    it "shows an anonymous caller no counts: the boundary page sends them to sign in" do
+      get authorization_boundary_path(alpha)
+      expect(response).to redirect_to(login_path)
+      expect(response.body).not_to include("data-nav-count")
     end
   end
 end

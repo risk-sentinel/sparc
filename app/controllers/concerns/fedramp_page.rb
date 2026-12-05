@@ -3,7 +3,7 @@
 # #1390 — what the boundary's FedRAMP pages share (FedrampStatementsController,
 # FedrampSignificantChangesController, FedrampIncidentsController): the
 # boundary from the path, the FedRAMP switch, and whether the signed-in user
-# holds a permission on the boundary (all are offered with sign-in off).
+# holds a permission on the boundary.
 module FedrampPage
   extend ActiveSupport::Concern
   include RequiresFedramp
@@ -20,6 +20,6 @@ module FedrampPage
   end
 
   def boundary_permission?(key)
-    !SparcConfig.any_auth_enabled? || current_user&.has_permission?(key, authorization_boundary_id: @boundary.id) || false
+    current_user&.has_permission?(key, authorization_boundary_id: @boundary.id) || false
   end
 end

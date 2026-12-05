@@ -10,7 +10,7 @@
 <div class="d-flex flex-wrap gap-1 align-items-center">
   <%= button_to "Approve", approve_promotion_queue_path(r),
                 method: :post, class: "sparc-action sparc-action--positive sparc-action--solid sparc-action--sm",
-                form: { style: "display:inline-block; margin-right: 0.5rem;" } %>
+                form: { class: "sparc-d-inline-block sparc-me-05" } %>
   <button type="button" class="sparc-action sparc-action--danger sparc-action--outline sparc-action--sm"
           data-bs-toggle="collapse" data-bs-target="#reject-<%= r.id %>">
     Reject…
