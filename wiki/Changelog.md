@@ -4,6 +4,19 @@ All notable changes to SPARC are documented here. Versions follow semantic versi
 
 ---
 
+## v2.0.1 -- Bugs and security (2026-12-05)
+
+**Includes v1.17.12** (below) and everything in it: a boundary and its SSP keep shared facts in step, an instance with no sign-in method fails closed, signed OSCAL exports with named responsible parties, the CSP's `style-src` without `'unsafe-inline'`, every gem verified at install, and the base-image security fixes. **If no sign-in method is configured, configure one before you upgrade.** See [Upgrading](Upgrading).
+
+On the v2 screens:
+- **The Boundaries tab** shows each boundary's categorization from its current SSP, now that the SSP holds the information types ([#1412](https://github.com/risk-sentinel/sparc/issues/1412)).
+- **The boundary's readiness bar** sizes its segments without inline styles, as the rest of the CSP change requires ([#1109](https://github.com/risk-sentinel/sparc/issues/1109)).
+- **SSP Enrich** edits each information type's provisional and adjusted C, I and A impact and the reason for an adjustment, and still saves in place, keeping your place and marking any refused field ([#1412](https://github.com/risk-sentinel/sparc/issues/1412)).
+- **With no sign-in method configured,** the header offers no Create menu and the boundary pages send visitors to sign in, as every other page does ([#1327](https://github.com/risk-sentinel/sparc/issues/1327)).
+- **Connections** are documented where v2 puts them: the account menu, and the Settings tab's Organization section ([#1308](https://github.com/risk-sentinel/sparc/issues/1308)).
+
+---
+
 ## v2.0.0 -- A New Navigation (2026-11-24)
 
 A new way around SPARC, the first release of the **v2** line, tested by early adopters as the v1.18.0-rf prereleases. The **v1** line (v1.17.x) keeps the earlier navigation and receives fixes until v1 support ends; Docker Hub's `latest` stays on v1 until then. Not to be confused with the pre-reset v2.0.0 of March 2026 at the end of this page.
@@ -28,7 +41,7 @@ A new way around SPARC, the first release of the **v2** line, tested by early ad
 
 ---
 
-## v1.17.12 -- Bugs and security (unreleased)
+## v1.17.12 -- Bugs and security (2026-12-05)
 
 v1 receives fixes through 2027-02-01; see [Upgrading](Upgrading). Every fix here is also carried to v2.0.1.
 
@@ -63,6 +76,8 @@ v1 receives fixes through 2027-02-01; see [Upgrading](Upgrading). Every fix here
   - The UBI 10 base image moves to release 1796161733, which carries Red Hat's sqlite-libs fix. Four sqlite-libs HIGHs are retired.
   - websocket-driver 0.9.1 fixes GHSA-7c6x-34q5-4g2j, alongside routine gem updates (puma 8.1.3, omniauth-oauth2 1.10.1, json 3.2.0, redis 6.1, addressable 2.10.0).
   - libzstd CVE-2026-124851 has no upstream fix yet; it carries an approved risk-adjustment deviation, since nothing SPARC runs loads libzstd.
+  - websocket-driver 0.9.2 fixes two High advisories published during the release scan: GHSA-xr87-hm5c-qpwp (memory exhaustion when a client keeps sending after the server's Close frame) and GHSA-q3c8-h5pg-2836 (excessive memory use buffering draft-75/76 frames).
+- **Release clean-up accepts organization tokens** ([#1429](https://github.com/risk-sentinel/sparc/issues/1429)). After a release, the pipeline deletes its temporary `stage-` image tags from Docker Hub. Its login took only a personal token, so with an organization access token the tags were left behind. It now takes either kind, and says so in the run log if a tag cannot be deleted. Releases themselves were never affected.
 
 ---
 
