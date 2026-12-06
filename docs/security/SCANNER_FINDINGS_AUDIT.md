@@ -1,8 +1,35 @@
 # Scanner Findings Audit
 
-**Last reviewed:** 2026-12-02 (base image update for the sqlite-libs fix; see below)
+**Last reviewed:** 2026-12-05 (v1.17.12 release rescan; see below)
 **Cadence:** every major SPARC release (enforced by `docs/dev/issue_rules.md`),
 or whenever a new suppression is added.
+
+> **v1.17.12 release rescan (2026-12-05).** Real rescan of the release image,
+> not an SBOM: `sparc:v1.17.12` (arm64, `85d71af6e4a4`, built from
+> `chore/release_v1_17_12` at the websocket-driver commit), grype 0.114.0
+> (DB v6.1.10 built 2026-12-05 06:20 UTC) and Trivy 0.74.0. bundle-audit, advisory-db `254155b`: no
+> vulnerabilities.
+>
+> | Scanner | Critical | High | Medium | Low |
+> |---|---|---|---|---|
+> | Grype, v1.17.12 image | **0** | **4** | 50 | 38 |
+> | Trivy 0.74.0, v1.17.12 image | 0 | 0 | 0 | 1 |
+>
+> - The 2026-12-05 scan first found two NEW Highs on websocket-driver 0.9.1
+>   (GHSA-xr87-hm5c-qpwp, GHSA-q3c8-h5pg-2836, fixed in 0.9.2 the same
+>   day). websocket-driver moves to 0.9.2 in this release; the rescan
+>   above is of the image with the fix, where both are gone.
+> - The four Highs are the approved deviations already on record, all
+>   `not-fixed` upstream: openssl-libs CVE-2026-107494 and -124709, libpq
+>   CVE-2026-116328, libzstd CVE-2026-124851. The same four as the
+>   2026-12-02 base-image scan.
+> - Medium is 50 (47 on 2026-12-02); Mediums are not gated
+>   (`thresholds/grype-container.yml` fails on Critical or High only).
+> - Trivy's one Low is the recorded on-disk `json` residual.
+> - No disposition is overdue. Four review dates fall on 2026-12-15 and
+>   2026-12-16, after this release; they are reviewed on their dates.
+> - amd64 is built and scanned by the release workflow on the tag (native
+>   amd64 runners); it was not built locally.
 
 > **Base image update (2026-12-02).** The security gate failed on every PR
 > with `hdf amend verify: 4 expired`: the four sqlite-libs HIGH deferrals

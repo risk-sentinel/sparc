@@ -59,6 +59,7 @@
 # observed in a local build of v1.15.3 and neither is present in the published
 # image, which is exactly the local-vs-CI drift that hides prod-only bugs.
 /.claude/
+/.beads/
 **/.venv/
 **/__pycache__/
 **/*.pyc

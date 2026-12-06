@@ -4,7 +4,7 @@ All notable changes to SPARC are documented here. Versions follow semantic versi
 
 ---
 
-## v1.17.12 -- Bugs and security (unreleased)
+## v1.17.12 -- Bugs and security (2026-12-05)
 
 v1 receives fixes through 2027-02-01; see [Upgrading](Upgrading). Every fix here is also carried to v2.0.1.
 
@@ -39,6 +39,8 @@ v1 receives fixes through 2027-02-01; see [Upgrading](Upgrading). Every fix here
   - The UBI 10 base image moves to release 1796161733, which carries Red Hat's sqlite-libs fix. Four sqlite-libs HIGHs are retired.
   - websocket-driver 0.9.1 fixes GHSA-7c6x-34q5-4g2j, alongside routine gem updates (puma 8.1.3, omniauth-oauth2 1.10.1, json 3.2.0, redis 6.1, addressable 2.10.0).
   - libzstd CVE-2026-124851 has no upstream fix yet; it carries an approved risk-adjustment deviation, since nothing SPARC runs loads libzstd.
+  - websocket-driver 0.9.2 fixes two High advisories published during the release scan: GHSA-xr87-hm5c-qpwp (memory exhaustion when a client keeps sending after the server's Close frame) and GHSA-q3c8-h5pg-2836 (excessive memory use buffering draft-75/76 frames).
+- **Release clean-up accepts organization tokens** ([#1429](https://github.com/risk-sentinel/sparc/issues/1429)). After a release, the pipeline deletes its temporary `stage-` image tags from Docker Hub. Its login took only a personal token, so with an organization access token the tags were left behind. It now takes either kind, and says so in the run log if a tag cannot be deleted. Releases themselves were never affected.
 
 ---
 
