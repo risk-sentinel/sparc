@@ -24,12 +24,17 @@
     "  it currently fails on the org LOC quota (#636) \u2014 tracked + fixed org-side.",
     "  'upgrade_path' (#1151) is ADVISORY FIRST by owner decision 2026-09-27: it",
     "  reports on every PR but must not block a merge until it has run stably for",
-    "  one release. Promoting it = remove it from here and add a rules[] entry."
+    "  one release. Promoting it = remove it from here and add a rules[] entry.",
+    "  'Sonar: no new issues' (#1362) is ci.yml's sonar_threshold, ADVISORY while",
+    "  it runs in report mode (owner, 2026-12-06). Enforcing it = set",
+    "  SONAR_THRESHOLD_MODE: enforce in ci.yml, remove it from here and add a",
+    "  rules[] entry."
   ],
   "version": 1,
   "advisoryChecks": [
     "SonarCloud Code Analysis",
-    "upgrade_path"
+    "upgrade_path",
+    "Sonar: no new issues"
   ],
   "rules": [
     {

@@ -557,6 +557,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     needs: [ test ]
+    # #1362 — the id of the analysis this run submitted, so sonar_threshold
+    # judges THIS commit's analysis and not whichever one finished last.
+    outputs:
+      ce_task_id: ${{ steps.report_task.outputs.ce_task_id }}
     # Analyse BOTH: the PR branch (so the gate has something to judge) and
     # main after merge (so the branch rating and the new-code baseline stay
     # current). The fork leg must be `event_name != 'pull_request' || same-repo`
@@ -695,3 +699,193 @@ jobs:
             -Dsonar.sourceEncoding=UTF-8
             -Dsonar.exclusions=spec/**,tests/**,lib/federation/python/tests/**,lib/oscal_xsd_schemas/**,samples/**,db/migrate_archive/**,**/*.png,**/*.jpg,**/*.jpeg,**/*.gif,**/*.ico,**/*.svg,**/*.mp4,**/*.xlsx,**/*.rdb,**/*.pdf,**/*.woff,**/*.woff2
             -Dsonar.coverage.exclusions=db/**,config/**,app/javascript/**
+
+      # #1362 — the scanner writes the submitted analysis's Compute Engine task
+      # id to .scannerwork/report-task.txt. sonar_threshold polls that task, so
+      # it waits for THIS analysis rather than reading an older one. A missing
+      # file leaves the output empty, and sonar_threshold fails closed on that.
+      - name: Record the submitted analysis
+        id: report_task
+        if: always()
+        run: |
+          f=.scannerwork/report-task.txt
+          if [ -f "$f" ]; then
+            id=$(sed -n 's/^ceTaskId=//p' "$f")
+            echo "ce_task_id=${id}" >> "$GITHUB_OUTPUT"
+            echo "Submitted analysis task: ${id:-<none in $f>}"
+          else
+            echo "::warning::$f not found: the scanner submitted no analysis"
+          fi
+
+  # ── #1362: no new Sonar issues reach main ─────────────────────────
+  # Owner, 2026-11-15 and 2026-12-06: a PR into main may not add Sonar issues,
+  # at any severity, code smells included. Runs after sonar_scan, in the org's
+  # sparc-ci-runner image pinned by digest (it carries hdf; nothing is
+  # downloaded here). Sonar findings stay out of security.yml's security_gate.
+  #
+  # To clear a finding: fix it, or resolve it in SonarCloud as Accepted or
+  # False positive with a reason (Sonar project admins only, which is the
+  # approval) plus a row in docs/security/SCANNER_FINDINGS_AUDIT.md. Never
+  # NOSONAR. Resolved issues are fetched as `passed`, so they don't count
+  # (measured 2026-12-06: 317 accepted + 3 false positives on main, 0 counted).
+  #
+  # Fails closed in BOTH modes when there is no analysis to judge: no token, no
+  # submitted task, a task that failed or belongs to another PR, or a fetch that
+  # errors. A clean PR legitimately fetches zero issues, so an empty result is
+  # judged by the analysis behind it, never by its size.
+  #
+  # Only PRs into main: SonarCloud does not analyse PRs into
+  # release-1.18.0-rf on our plan (HTTP 403), so those skip with a notice.
+  sonar_threshold:
+    name: "Sonar: no new issues"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: [ sonar_scan ]
+    if: >-
+      always()
+      && github.event_name == 'pull_request'
+      && github.event.pull_request.head.repo.full_name == github.repository
+    container:
+      image: risksentinel/sparc-ci-runner@sha256:696b62cd851554b91d4ffd592f14add83f4346a2d053574cbc0a8ec955f33935  # v0.12.0
+      credentials:
+        username: ${{ secrets.DOCKERHUB_USERNAME }}
+        password: ${{ secrets.DOCKERHUB_TOKEN }}
+    env:
+      # report: list new issues and pass. enforce: fail on any new issue.
+      # Owner, 2026-12-06: report until the owner says enforce; then this
+      # becomes `enforce` and the check moves from advisoryChecks to rules[]
+      # in .github/required-checks.json.
+      SONAR_THRESHOLD_MODE: report
+      SONAR_HOST_URL: https://sonarcloud.io
+      # Written out, never derived: a key that misses returns an empty,
+      # clean-looking result (sparc-iac#686).
+      SONAR_PROJECT_KEY: risk-sentinel_sparc
+      SONAR_ORGANIZATION: risk-sentinel
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      BASE_REF: ${{ github.base_ref }}
+      CE_TASK_ID: ${{ needs.sonar_scan.outputs.ce_task_id }}
+      HDF_FILE: sonar-pr.hdf.json
+    steps:
+      - name: Only a PR into main has a Sonar analysis
+        id: scope
+        run: |
+          if [ "$BASE_REF" = "main" ]; then
+            echo "judge=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "judge=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::A PR into ${BASE_REF} has no SonarCloud analysis on our plan, so there is nothing to judge."
+            echo "Skipped: SonarCloud does not analyse PRs into \`${BASE_REF}\`." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Checkout the threshold
+        if: steps.scope.outputs.judge == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: docs/compliance/sonar-threshold.yml
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Tool versions (from the image)
+        if: steps.scope.outputs.judge == 'true'
+        run: hdf version
+
+      - name: Wait for this PR's analysis
+        if: steps.scope.outputs.judge == 'true'
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SONAR_TOKEN:-}" ]; then
+            echo "::error::SONAR_TOKEN is not set: there is nothing to fetch, and an empty result would look clean."
+            exit 1
+          fi
+          if [ -z "${CE_TASK_ID:-}" ]; then
+            echo "::error::sonar_scan submitted no analysis (no ceTaskId), so this PR has none to judge."
+            exit 1
+          fi
+          deadline=$(( $(date +%s) + 600 ))
+          while :; do
+            code=$(curl -sS -o task.json -w '%{http_code}' \
+              --proto '=https' --proto-redir '=https' --tlsv1.2 -u "${SONAR_TOKEN}:" \
+              "${SONAR_HOST_URL}/api/ce/task?id=${CE_TASK_ID}")
+            if [ "$code" != "200" ]; then
+              echo "::error::SonarCloud answered HTTP ${code} for analysis task ${CE_TASK_ID}."
+              exit 1
+            fi
+            status=$(jq -r '.task.status' task.json)
+            case "$status" in
+              SUCCESS) break ;;
+              PENDING|IN_PROGRESS) ;;
+              *) echo "::error::Analysis task ${CE_TASK_ID} ended ${status}."; exit 1 ;;
+            esac
+            if [ "$(date +%s)" -ge "$deadline" ]; then
+              echo "::error::Analysis task ${CE_TASK_ID} was still ${status} after 10 minutes."
+              exit 1
+            fi
+            sleep 10
+          done
+          key=$(jq -r '.task.componentKey' task.json)
+          pr=$(jq -r '.task.pullRequest // empty' task.json)
+          if [ "$key" != "$SONAR_PROJECT_KEY" ] || [ "$pr" != "$PR_NUMBER" ]; then
+            echo "::error::Analysis task ${CE_TASK_ID} is for ${key} PR '${pr}', not ${SONAR_PROJECT_KEY} PR ${PR_NUMBER}."
+            exit 1
+          fi
+          echo "Analysis ${CE_TASK_ID} for PR ${PR_NUMBER}: SUCCESS"
+
+      - name: Fetch the PR's issues -> HDF
+        if: steps.scope.outputs.judge == 'true'
+        env:
+          SONARQUBE_TOKEN: ${{ secrets.SONAR_TOKEN }}   # hdf reads this name
+        run: |
+          set -euo pipefail
+          hdf fetch sonarqube "$HDF_FILE" --url "$SONAR_HOST_URL" \
+            --project-key "$SONAR_PROJECT_KEY" --organization "$SONAR_ORGANIZATION" \
+            --pull-request "$PR_NUMBER" --format hdf
+          hdf validate "$HDF_FILE" -q
+          echo "Fetched and validated: $HDF_FILE"
+
+      # The HDF is not uploaded: each issue carries its author's email.
+      - name: Apply the threshold
+        if: steps.scope.outputs.judge == 'true'
+        run: |
+          set -euo pipefail
+          # Actions runs this under `bash -e`: capture the exit code explicitly,
+          # or a violation would end the step before report mode could pass it.
+          # `hdf validate threshold` exits 1 for an unreadable file as well as
+          # for a violation, so the file is proven readable first.
+          if ! hdf validate "$HDF_FILE" -q; then
+            echo "::error::$HDF_FILE is not a valid HDF results file; nothing was judged."
+            exit 1
+          fi
+          rc=0
+          hdf validate threshold "$HDF_FILE" -T docs/compliance/sonar-threshold.yml > threshold.log 2>&1 || rc=$?
+          cat threshold.log
+          {
+            echo "### Sonar: new issues on PR #${PR_NUMBER} (mode: ${SONAR_THRESHOLD_MODE})"
+            echo
+            if [ "$rc" -eq 0 ]; then
+              echo "No new issues."
+            else
+              echo '```'
+              hdf query "$HDF_FILE" --status failed
+              echo '```'
+              echo
+              echo "| Rule | Location |"
+              echo "|---|---|"
+              jq -r '.baselines[].requirements[] | .id as $id | .results[]
+                     | select(.status == "failed") | "| `\($id)` | `\(.codeDesc)` |"' "$HDF_FILE"
+              echo
+              echo "Fix each one, or resolve it in SonarCloud as Accepted / False positive with a reason and record it in docs/security/SCANNER_FINDINGS_AUDIT.md."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          case "$rc" in
+            0) exit 0 ;;
+            1) if [ "$SONAR_THRESHOLD_MODE" = "enforce" ]; then
+                 echo "::error::This PR adds Sonar issues; see the summary."
+                 exit 1
+               fi
+               echo "::warning::This PR adds Sonar issues (report mode: not blocking yet); see the summary."
+               exit 0 ;;
+            *) echo "::error::hdf validate threshold could not run (exit ${rc})."
+               exit 1 ;;
+          esac

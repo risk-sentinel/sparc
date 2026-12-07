@@ -1,69 +1,278 @@
 name: SonarQube HDF emit
 
-# sparc's caller for the SonarQube → OHDF evidence producer (#636, mirror of
-# sparc-iac#432). Fetches sparc's SonarCloud findings, converts to OASIS Heimdall
-# Data Format (OHDF), and bakes the HDF into the org security-artifacts bucket so
-# SAST (code quality + security) joins the same unified compliance-evidence stream
-# Heimdall aggregates (alongside InSpec/cinc, checkov, SCA). SonarCloud analysis
-# itself runs via the SonarCloud GitHub App (automatic analysis); this runs after
-# merge to main (results are current by then) and on demand — it only FETCHES the
-# results post-analysis.
+# Self-contained: this workflow calls NO other repository. Copy the file, change
+# the CONFIGURATION block below, done. See docs/ci-templates.md for why each repo
+# carries its own copy.
 #
-# TWIST vs the other three repos: sparc is PUBLIC, so it CANNOT `uses:` the
-# INTERNAL container-build-sign reusable that sparc-iac / sparc-validate /
-# container-build-sign call directly. It instead consumes the VENDORED local copy
-# (.github/workflows/sonarqube-hdf.yml) — same content, kept in sync — exactly as
-# sparc vendored sbom-source/sca-scan in #718.
+# What it does: SonarCloud's GitHub App runs the analysis; this FETCHES the
+# results afterwards, converts them to OASIS Heimdall Data Format, stamps scan
+# provenance onto them, validates against the HDF schema, and (optionally) puts
+# them in an evidence bucket so they join the same stream as InSpec, SCA and
+# secret-scanning results.
 #
-# Fork-safety: push-to-main + workflow_dispatch only (no pull_request), so this
-# credential-bearing job never runs for a fork PR (consistent with #720).
+# The job runs in the sparc-ci-runner image, which carries the hdf CLI. Nothing
+# is downloaded at run time, and the tool version moves when the image pin moves.
 #
-# Producer selection (cross-repo parity): the org Actions variable
-# SONARQUBE_HDF_USE_SAF flips all repos to the SAF CLI bridge in lockstep. Unset /
-# anything-but-"true" -> the strategic Go hdf-cli (`hdf fetch sonarqube`), default.
+# Metadata goes in labels (who ran the scan, where the results came from) and
+# external IDs (keys into other systems, such as the repository's number), both
+# written with `hdf label set` and read back before anything is emitted. Never in
+# v3 `extensions`. A repository that declares its system in a system.yml adds the
+# boundary's selector labels and IDs on top, through that file's helper.
 #
-# NIST SP 800-53 Rev 5: RA-5 (vulnerability scanning evidence), SA-11 (developer
-# testing/SAST), CA-7 (continuous monitoring rollup). See the reusable for detail.
+# ---- Adopting this in your own organization ---------------------------------
+#
+# You need SONAR_TOKEN, a SonarCloud project, and the EVIDENCE_BOUNDARY variable
+# set -- the boundary labels the evidence, so it has no safe default and the job
+# stops immediately without it.
+#
+# The evidence bucket is a SECRET (COMPLIANCE_S3_BUCKET), not a variable: a
+# secret is masked in every log line, the "upload:" lines included, and a public
+# repository's run log is world-readable. It is given only to the emit step.
+#
+# DOCKERHUB_USERNAME / DOCKERHUB_TOKEN are optional: the image is public, and
+# with them unset the pull is anonymous.
+#
+# Everything else about AWS is optional: with no emit role the workflow still
+# converts and validates, and uploads the HDF as a build artifact instead. Once
+# an emit role IS configured, a role that cannot be assumed fails the job.
 
 on:
   push:
-    branches: [ main ]
-  # Weekly floor (#1027). Push-to-main alone means a repository that has not
-  # merged recently carries ageing evidence, and the downstream freshness check
-  # reads "no evidence within 7 days" — a finding about merge cadence, not about
-  # the repository's actual security posture. Scheduled runs only ever fire on
-  # the default branch of this repo, so the fork-safety note above still holds.
+    branches: [main]
   schedule:
-    - cron: '30 12 * * 1'   # Mondays 12:30 UTC
+    - cron: '0 13 * * 1'    # weekly, so evidence does not go stale between merges
   workflow_dispatch:
-    inputs:
-      use_saf:
-        description: 'Override: use the SAF CLI bridge instead of hdf-cli for this run.'
-        type: boolean
-        default: false
 
 permissions:
   contents: read
-  id-token: write          # AWS OIDC for the S3 emit (passed through to the reusable)
+  id-token: write           # AWS OIDC for the S3 emit; harmless when not emitting
+
+env:
+  # ---- CONFIGURATION -------------------------------------------------------
+  # The project key is written out, not derived: SonarCloud freezes a key at
+  # onboarding and does not follow a GitHub rename. A wrong key is not an error
+  # either -- the API returns nothing for an unknown project, and that converts
+  # into a valid, EMPTY, clean-looking report. So the key is verified to exist
+  # before anything is fetched. See the "Verify" step.
+  SONAR_PROJECT_KEY: 'risk-sentinel_sparc'
+  SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION || github.repository_owner }}
+  SONAR_HOST_URL: 'https://sonarcloud.io'
+  REPO_SLUG: 'sparc'
+  BOUNDARY: ${{ vars.EVIDENCE_BOUNDARY }}
 
 jobs:
   emit:
-    uses: ./.github/workflows/sonarqube-hdf.yml
-    with:
-      sonar_project_key: risk-sentinel_sparc
-      sonar_organization: risk-sentinel
-      repo_slug: sparc
-      # Default = hdf-cli. The org variable flips every repo to the SAF bridge
-      # together (parity); the workflow_dispatch input overrides for a one-off run.
-      use_saf: ${{ inputs.use_saf || vars.SONARQUBE_HDF_USE_SAF == 'true' }}
-    secrets:
-      # Read-scoped SonarCloud token (org secret; hdf-cli reads it as
-      # SONARQUBE_TOKEN, saf via --auth — the reusable wires both).
-      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-      # Dedicated sparc evidence-emit role: OIDC-assumable by this repo,
-      # s3:PutObject scoped to sonarqube/sparc/* in the security bucket. To be
-      # provisioned in sparc-iac (mirrors sparc-validate's VALIDATE_SONAR_EMIT_ARN
-      # / the SCA emit-role pattern). Absent/unauthorized -> the reusable converts
-      # + validates but skips the upload (gated, no failure).
-      S3_EMIT_ROLE_ARN: ${{ secrets.SPARC_SONAR_EMIT_ARN }}
-      AWS_REGION: ${{ secrets.AWS_REGION }}
+    name: SonarQube -> HDF
+    runs-on: ubuntu-latest
+    container:
+      image: risksentinel/sparc-ci-runner@sha256:696b62cd851554b91d4ffd592f14add83f4346a2d053574cbc0a8ec955f33935  # v0.12.0
+      credentials:
+        username: ${{ secrets.DOCKERHUB_USERNAME }}
+        password: ${{ secrets.DOCKERHUB_TOKEN }}
+    env:
+      # Self-identifying artifact name, so a downloaded artifact traces back to
+      # the repo it came from. The S3 object drops it: the repo is in the path.
+      HDF_FILE: 'sparc-sonarqube-hdf.json'
+      # Presence of the emit role, as a boolean. Job-level because `secrets` is
+      # not an available context in a step `if:` -- and neither is a step's OWN
+      # `env:`. A boolean rather than the ARN, so it is not exported into every
+      # step's environment.
+      HAS_EMIT_ROLE: ${{ secrets.SPARC_SONAR_EMIT_ARN != '' }}
+      # The same for the bucket: a boolean here, the name only in the emit step.
+      HAS_BUCKET: ${{ secrets.COMPLIANCE_S3_BUCKET != '' }}
+    steps:
+      # Fail fast on unset configuration. An empty boundary would label the
+      # evidence with nothing and file it at the wrong key in the evidence store,
+      # and an empty bucket would send it nowhere -- neither surfaces later as an
+      # error, so both are checked before any work is done.
+      - name: Verify required configuration
+        env:
+          AWS_REGION: ${{ secrets.AWS_REGION }}
+        run: |
+          set -euo pipefail
+          missing=0
+          if [ -z "${BOUNDARY:-}" ]; then
+            echo "::error::EVIDENCE_BOUNDARY is not set. Set it as a repository or organization variable (Settings -> Secrets and variables -> Actions -> Variables). It labels the evidence and determines where it lands in the evidence store, so there is no safe default."
+            missing=1
+          fi
+          if [[ "${HAS_EMIT_ROLE}" == "true" && "${HAS_BUCKET}" != "true" ]]; then
+            echo "::error::The COMPLIANCE_S3_BUCKET secret is not set but an emit role is configured. Set the secret, or remove the emit role to run in artifact-only mode."
+            missing=1
+          fi
+          # Named here rather than left to the credential step, whose error
+          # would not say which setting is missing.
+          if [ "${HAS_EMIT_ROLE}" = "true" ] && [ -z "${AWS_REGION:-}" ]; then
+            echo "::error::AWS_REGION is not set but an emit role is configured. Set it as a secret; there is no default, because a wrong region reads an empty account and reports a clean result."
+            missing=1
+          fi
+          [ "$missing" -eq 0 ] || exit 1
+
+      - name: Tool versions (from the image)
+        run: |
+          set -euo pipefail
+          hdf version
+
+      - name: Verify the SonarQube project key
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SONAR_TOKEN:-}" ]; then
+            echo "::error::SONAR_TOKEN is not set. Without it there is nothing to fetch, and an empty result converts into a clean-looking report."
+            exit 1
+          fi
+          code=$(curl -sS -o /tmp/sonar-project.json -w '%{http_code}' \
+            --proto '=https' --proto-redir '=https' --tlsv1.2 \
+            -u "${SONAR_TOKEN}:" \
+            "${SONAR_HOST_URL}/api/components/show?component=${SONAR_PROJECT_KEY}")
+          if [ "$code" = "404" ]; then
+            echo "::error::No SonarCloud project with key '${SONAR_PROJECT_KEY}'."
+            echo "::error::Set SONAR_PROJECT_KEY in this file's CONFIGURATION block to the key SonarCloud shows for this project (Project Information). A project onboarded before a repo rename keeps its OLD key; without the right key this job would fetch nothing and emit an empty, clean-looking report."
+            exit 1
+          fi
+          if [ "$code" != "200" ]; then
+            echo "::error::Could not verify the SonarCloud project (HTTP ${code}). Refusing to fetch: an unverified key can return an empty result that looks clean."
+            cat /tmp/sonar-project.json || true
+            exit 1
+          fi
+          echo "Verified SonarCloud project: ${SONAR_PROJECT_KEY}"
+
+      # Fetch the analysis, and record WHICH commit it covers. `hdf fetch` reads
+      # whatever SonarCloud has latest, and SonarCloud analyses a push a minute or
+      # so after it lands, and not every push: labelling github.sha would attribute
+      # an earlier commit's findings to this one. So on a push, wait (bounded) for
+      # the analysis of the pushed commit; either way, the `commit` label is the
+      # revision SonarCloud actually analysed, read from its own API. A newer
+      # analysis landing mid-fetch fails the run rather than mislabel it.
+      - name: Fetch the SonarCloud analysis -> OHDF
+        id: analysis
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONARQUBE_TOKEN: ${{ secrets.SONAR_TOKEN }}   # hdf-cli reads this name
+          EVENT: ${{ github.event_name }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          wait_s="${SONAR_WAIT_SECONDS:-600}"
+          poll_s="${SONAR_POLL_SECONDS:-20}"
+          analysed() {   # the revision of the main branch's latest analysis
+            curl -sSf --proto '=https' --proto-redir '=https' --tlsv1.2 -u "${SONAR_TOKEN}:" \
+              "${SONAR_HOST_URL}/api/project_analyses/search?project=${SONAR_PROJECT_KEY}&ps=1" \
+              | jq -r '.analyses[0].revision // empty'
+          }
+          rev="$(analysed)"
+          if [[ "$EVENT" == "push" ]]; then
+            waited=0
+            while [[ "$rev" != "$SHA" && "$waited" -lt "$wait_s" ]]; do
+              sleep "$poll_s"
+              waited=$((waited + poll_s))
+              rev="$(analysed)"
+            done
+            if [[ "$rev" != "$SHA" ]]; then
+              echo "::warning::SonarCloud has no analysis of ${SHA} after ${wait_s}s; the evidence is labelled with the commit it did analyse, ${rev:-none}."
+            fi
+          fi
+          if [[ -z "$rev" ]]; then
+            echo "::error::SonarCloud reports no analysis for ${SONAR_PROJECT_KEY}, so there is nothing to fetch."
+            exit 1
+          fi
+          echo "Fetching the analysis of ${rev}."
+          args=(fetch sonarqube "$HDF_FILE" --url "$SONAR_HOST_URL" --project-key "$SONAR_PROJECT_KEY" --format hdf)
+          [[ -n "${SONAR_ORGANIZATION:-}" ]] && args+=(--organization "$SONAR_ORGANIZATION")
+          hdf "${args[@]}"
+          after="$(analysed)"
+          if [[ "$after" != "$rev" ]]; then
+            echo "::error::SonarCloud published the analysis of ${after} while this run fetched ${rev}; the findings could be either commit's. Re-run to fetch one cleanly."
+            exit 1
+          fi
+          echo "revision=${rev}" >> "$GITHUB_OUTPUT"
+
+      # Stamp scan provenance so each finding traces to the exact repo + commit,
+      # and cross-repo aggregation groups on the same keys. LOCKED vocabulary --
+      # keep these key names identical across repos and scanners. The repository
+      # NUMBER is an external ID, not a label: it is a key into GitHub that
+      # survives a rename, where the name does not.
+      - name: Label HDF target (scan provenance)
+        env:
+          REPO: ${{ github.repository }}
+          REPO_ID: ${{ github.repository_id }}
+          COMMIT: ${{ steps.analysis.outputs.revision }}   # what SonarCloud analysed
+          REF: ${{ github.ref }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          LABELS=(repo="$REPO" commit="$COMMIT" ref="$REF" scanner=sonarqube
+            run_id="$RUN_ID" sonar_project_key="$SONAR_PROJECT_KEY")
+          EXT_IDS=(github="$REPO_ID")
+          ext_flags=()
+          for e in "${EXT_IDS[@]}"; do ext_flags+=(--external-id "$e"); done
+          hdf label set "$HDF_FILE" "${LABELS[@]}" "${ext_flags[@]}" -o "$HDF_FILE.labeled"
+          mv "$HDF_FILE.labeled" "$HDF_FILE"
+          hdf label show "$HDF_FILE"
+
+          # `hdf label set` reports success even when it labels nothing
+          # (mitre/hdf-libs#671), so its exit status proves nothing. Read the
+          # document back ONCE and require every key, with the value that was
+          # set, on every target. Exact keys: a substring match would let
+          # `repo_name` stand in for `repo`.
+          shown="$(hdf label show --json "$HDF_FILE")"
+          check() {  # field key=value
+            local field="$1" pair="$2"
+            local key="${pair%%=*}" value="${pair#*=}"
+            jq -e --arg f "$field" --arg k "$key" --arg v "$value" \
+              'length > 0 and all(.[]; (.[$f][$k] // "") == $v)' \
+              <<<"${shown}" >/dev/null \
+              || { echo "::error::${field} ${key} is absent or wrong in the emitted HDF"; exit 1; }
+          }
+          for kv in "${LABELS[@]}"; do check labels "$kv"; done
+          for kv in "${EXT_IDS[@]}"; do check externalIds "$kv"; done
+
+      - name: Validate OHDF output
+        run: |
+          set -euo pipefail
+          test -s "$HDF_FILE"
+          # A clean project (zero open issues) is valid evidence, and schema
+          # validation correctly accepts it. That is the point: "we looked and
+          # found nothing" must be recordable, or a clean repo and a broken
+          # pipeline leave identical traces.
+          hdf validate "$HDF_FILE" --type results -q
+          echo "OHDF schema-valid."
+
+      - name: Upload HDF artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sonarqube-hdf-sparc
+          path: ${{ env.HDF_FILE }}
+          if-no-files-found: error
+
+      # ---- S3 emit, gated on an emit role being configured -------------------
+      # No role: convert + validate + artifact, and a notice says so. A role that
+      # IS configured but cannot be assumed fails the job -- a green run that
+      # shipped no evidence is worse than a red one.
+      - name: Configure AWS credentials (OIDC)
+        if: env.HAS_EMIT_ROLE == 'true'
+        uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
+        with:
+          role-to-assume: ${{ secrets.SPARC_SONAR_EMIT_ARN }}
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      - name: Emit OHDF to the evidence bucket
+        if: env.HAS_EMIT_ROLE == 'true'
+        env:
+          BUCKET: ${{ secrets.COMPLIANCE_S3_BUCKET }}
+        run: |
+          set -euo pipefail
+          DATE="$(date -u +%Y-%m-%d)"
+          # Canonical layout: <boundary>/<date|latest>/<repo>/sonarqube/sonarqube-hdf.json
+          for slot in "${DATE}" latest; do
+            aws s3 cp "$HDF_FILE" \
+              "s3://${BUCKET}/${BOUNDARY}/${slot}/${REPO_SLUG}/sonarqube/sonarqube-hdf.json" \
+              --no-progress --sse aws:kms
+          done
+          # The bucket stays out of this line: a public repository's log is world-readable.
+          echo "Emitted to ${BOUNDARY}/{${DATE},latest}/${REPO_SLUG}/sonarqube/sonarqube-hdf.json"
+
+      - name: Note when the S3 emit was skipped
+        if: env.HAS_EMIT_ROLE != 'true'
+        run: |
+          echo "::notice::OHDF converted, labelled and validated; no emit role is configured, so the S3 emit was skipped and the artifact is the deliverable. Expected outside this org."
