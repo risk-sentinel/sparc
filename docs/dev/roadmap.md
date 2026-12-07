@@ -34,6 +34,9 @@ The hand-maintained plan this replaces is frozen at
   `latest` moves to v2, by setting `SPARC_LATEST_MAJOR=2`. **The guards stay**:
   a future v3 line then publishes under its own tags without moving `latest`
   until the variable says 3.
+- **Features ship on v2 only** (owner, 2026-12-06): from cycle 3, a feature is
+  built and released on `release-1.18.0-rf`, not on `main`. v1 takes fixes
+  only until its support ends. First: #1435, #1434, #1436 (sparc-horizon).
 - v1.17.11 and v2.0.0 share one schema (`2026_11_23_120000`) and seed versions,
   so moving between them is an image swap. Keep it that way: a migration lands on
   both lines or on neither (see the collision plan).
@@ -51,8 +54,8 @@ items. It is not dropped.
 
 ## How a cycle ships
 
-Each bundle is one branch and one PR to `main`. Each bundle is one branch and one PR to
-`main`. After the last one merges, one port PR carries the whole cycle to
+Each bundle is one branch and one PR to `main`. After the last one merges,
+one port PR carries the whole cycle to
 `release-1.18.0-rf`, and both lines are tagged. Release items (Changelog date,
 scanner rescan, release notes, the v1 support-end notice) ride the last PR of
 each line, never a separate prep PR.
