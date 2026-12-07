@@ -126,7 +126,9 @@ Work is tracked on the beads board for this repository (`bd`; embedded Dolt, syn
 repository's `refs/dolt/data`). In a new clone, run `bd bootstrap` once to fetch the board, and
 `git config beads.role maintainer` (or `contributor`). Run `bd prime` at the start of a session:
 it prints the workflow and the board's memories, which carry the working agreements. Pull before
-and push after claiming or closing a card (`bd dolt pull`, `bd dolt push`). GitHub issues are
-imported to cards; pull requests still close them with `Closes #<n>`. If the session-start
+and push after claiming or closing a card (`bd dolt pull`, `bd dolt push`). The issues open on
+2026-12-05 were imported to cards once; an issue filed since needs its card created with it
+(`bd create --external-ref <issue URL>`), and a card is closed when its issue closes. Pull
+requests still close issues with `Closes #<n>`. If the session-start
 `bd prime` output was too large to show and was saved to a file, read that file in full before
 starting work.
