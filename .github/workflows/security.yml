@@ -860,8 +860,8 @@ jobs:
           # was piped straight into a shell with the job's permissions. One of these
           # jobs is the release-gating scan.
           #
-          # Same shape as the hdf-cli install in sonarqube-hdf.yml: pinned release
-          # asset, published checksums, verify BEFORE anything executes.
+          # Pinned release asset, published checksums, verify BEFORE anything
+          # executes.
           # --proto '=https' so a redirect cannot downgrade the transport (S6506).
           ver="${GRYPE_VERSION#v}"
           base="https://github.com/anchore/grype/releases/download/${GRYPE_VERSION}"
@@ -2375,7 +2375,7 @@ jobs:
           # org variable held that value and becomes a SILENT WRONG-BOUNDARY WRITE the
           # moment it is unset — evidence that exists, validates, and is filed where
           # nobody is reading for it. Same reasoning as the SONAR_TOKEN guard in
-          # sonarqube-hdf.yml: refuse to emit rather than emit something misleading.
+          # sonarqube-hdf-emit.yml: refuse to emit rather than emit something misleading.
           BOUNDARY: ${{ vars.EVIDENCE_BOUNDARY }}
         run: |
           DATE=$(date -u +%Y-%m-%d)

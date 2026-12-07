@@ -1,0 +1,26 @@
+# Sonar: no new issues reach main (#1362; owner, 2026-11-15).
+#
+# Applied by ci.yml's sonar_threshold job to the HDF that
+# `hdf fetch sonarqube --pull-request <N>` returns for a PR into main:
+#
+#   hdf validate threshold sonar-pr.hdf.json -T docs/compliance/sonar-threshold.yml
+#
+# Zero tolerance at every severity, code smells included, to keep tech debt
+# from accumulating. Issues resolved in SonarCloud (Accepted, False positive)
+# are fetched as `passed` and don't count; resolving one needs a Sonar project
+# admin and a row in docs/security/SCANNER_FINDINGS_AUDIT.md.
+#
+# Kept outside docs/compliance/thresholds/: that directory is security.yml's
+# security_gate, and Sonar findings stay out of it (owner, 2026-11-15).
+#
+# Whether a violation blocks (report or enforce) is SONAR_THRESHOLD_MODE in
+# ci.yml, not this file: hdf rejects keys it doesn't know.
+#
+# Measured 2026-12-06 with hdf 3.8.0 (sparc-ci-runner v0.12.0): PR #1439 passes;
+# PR #1425 fails on its 3 rules (4 issues), matching SonarCloud's own count.
+failed:
+  total:
+    max: 0
+error:
+  total:
+    max: 0
