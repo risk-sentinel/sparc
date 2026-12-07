@@ -182,19 +182,159 @@ def generate_placeholder(output_path: Path):
     plt.close(fig)
 
 
+def split_index(runs):
+    """Index of the optimization commit when it splits the runs into a pre and
+    a post series (it must not be the last run); otherwise None."""
+    opt_idx = find_optimization_index(runs)
+    if opt_idx is not None and opt_idx < len(runs) - 1:
+        return opt_idx
+    return None
+
+
+def nan_mean(values):
+    """Mean of the non-NaN values, or 0 when there are none."""
+    clean = [v for v in values if not np.isnan(v)]
+    return float(np.mean(clean)) if clean else 0
+
+
+def style_panel(ax, ylabel, title):
+    """Axis label, title, legend and grid shared by the X and mR panels."""
+    ax.set_ylabel(ylabel, fontsize=10)
+    ax.set_title(title, fontsize=11, fontweight="bold", loc="left")
+    ax.legend(fontsize=8, loc="upper right")
+    ax.grid(True, color=GRID_COLOR, linewidth=0.3, alpha=0.5)
+
+
+def draw_x_limits(ax, mean, ucl, lcl):
+    """Mean, UCL and (when above zero) LCL lines on the Individuals panel."""
+    ax.axhline(mean, color=MEAN_COLOR, linewidth=1, linestyle="--",
+               label=f"X\u0304={mean:.1f}m")
+    ax.axhline(ucl, color=UCL_COLOR, linewidth=0.8, linestyle="--", alpha=0.6,
+               label=f"UCL={ucl:.1f}m")
+    if lcl > 0:
+        ax.axhline(lcl, color=MEAN_COLOR, linewidth=0.8, linestyle="--", alpha=0.6,
+                   label=f"LCL={lcl:.1f}m")
+
+
+def draw_individuals(ax, x_values, totals_min, split, xbar_limits):
+    """Panel 1: the Individuals (X) chart."""
+    if split is not None:
+        pre_x, post_x = x_values[:split + 1], x_values[split:]
+        pre_y, post_y = totals_min[:split + 1], totals_min[split:]
+
+        # Only the pre-optimization limits are drawn; the post series is plotted
+        # against them, so its own limits and moving ranges are not needed here.
+        _, pre_xbar, _, pre_ucl, pre_lcl, _ = compute_xmr(pre_y)
+        _, post_xbar, _, _, _, _ = compute_xmr(post_y)
+
+        ax.plot(pre_x, pre_y, "o-", color=PRE_COLOR, markersize=4, linewidth=1.2,
+                label=f"Pre (n={len(pre_y)}, X\u0304={pre_xbar:.1f}m)")
+        ax.plot(post_x, post_y, "o-", color=POST_COLOR, markersize=4, linewidth=1.2,
+                label=f"Post (n={len(post_y)}, X\u0304={post_xbar:.1f}m)")
+        draw_x_limits(ax, pre_xbar, pre_ucl, pre_lcl)
+        ax.axvline(x_values[split], color=OPT_LINE_COLOR, linewidth=1.5,
+                   linestyle="--", label="Optimization deployed")
+    else:
+        # No optimization split — single series
+        x_bar, ucl_x, lcl_x = xbar_limits
+        ax.plot(x_values, totals_min, "o-", color=PRE_COLOR, markersize=4,
+                linewidth=1.2, label=f"n={len(totals_min)}, X\u0304={x_bar:.1f}m")
+        draw_x_limits(ax, x_bar, ucl_x, lcl_x)
+
+    style_panel(ax, "Duration (minutes)", "Individuals (X) Chart")
+
+
+def draw_moving_range(ax, x_values, mr, split, mr_limits):
+    """Panel 2: the Moving Range (mR) chart."""
+    if split is not None:
+        pre_mr_vals, post_mr_vals = mr[:split + 1], mr[split:]
+        pre_mr_mean = nan_mean(pre_mr_vals)
+        post_mr_mean = nan_mean(post_mr_vals)
+
+        ax.plot(x_values[:split + 1], pre_mr_vals, "o-", color=PRE_COLOR, markersize=3,
+                linewidth=1, label=f"Pre mR\u0304={pre_mr_mean:.2f}m")
+        ax.plot(x_values[split:], post_mr_vals, "o-", color=POST_COLOR, markersize=3,
+                linewidth=1, label=f"Post mR\u0304={post_mr_mean:.2f}m")
+        ax.axhline(pre_mr_mean, color=MEAN_COLOR, linewidth=0.8, linestyle="--")
+        ax.axhline(3.267 * pre_mr_mean, color=UCL_COLOR, linewidth=0.8,
+                   linestyle="--", alpha=0.6, label=f"UCL={3.267 * pre_mr_mean:.1f}m")
+        ax.axvline(x_values[split], color=OPT_LINE_COLOR, linewidth=1.5, linestyle="--")
+    else:
+        mr_bar, ucl_mr = mr_limits
+        ax.plot(x_values, mr, "o-", color=PRE_COLOR, markersize=3, linewidth=1,
+                label=f"mR\u0304={mr_bar:.2f}m")
+        ax.axhline(mr_bar, color=MEAN_COLOR, linewidth=0.8, linestyle="--")
+        ax.axhline(ucl_mr, color=UCL_COLOR, linewidth=0.8, linestyle="--", alpha=0.6,
+                   label=f"UCL={ucl_mr:.1f}m")
+
+    style_panel(ax, "Moving Range (min)", "Moving Range (mR) Chart")
+
+
+def job_averages(pre_runs, post_runs):
+    """Average per-job duration in minutes, before and after, for each tracked
+    job that has data on either side."""
+    job_names, pre_avgs, post_avgs = [], [], []
+    for job in TRACKED_JOBS:
+        pre_vals = [r["jobs"].get(job, 0) for r in pre_runs if job in r["jobs"]]
+        post_vals = [r["jobs"].get(job, 0) for r in post_runs if job in r["jobs"]]
+        if pre_vals or post_vals:
+            job_names.append(job.replace("_", " ").title())
+            pre_avgs.append(to_minutes(float(np.mean(pre_vals))) if pre_vals else 0)
+            post_avgs.append(to_minutes(float(np.mean(post_vals))) if post_vals else 0)
+    return job_names, pre_avgs, post_avgs
+
+
+def label_bars(ax, bars):
+    """Write each non-zero bar's value above it."""
+    for bar in bars:
+        h = bar.get_height()
+        if h > 0:
+            ax.text(bar.get_x() + bar.get_width() / 2, h + 0.02,
+                    f"{h:.1f}m", ha="center", va="bottom", fontsize=7)
+
+
+def draw_job_bars(ax, runs, split):
+    """Panel 3: the before/after per-workflow bar chart."""
+    if split is not None:
+        pre_runs, post_runs = runs[:split + 1], runs[split + 1:]
+    else:
+        # No split — show all runs as "pre" only
+        pre_runs, post_runs = runs, []
+
+    job_names, pre_avgs, post_avgs = job_averages(pre_runs, post_runs)
+    if job_names:
+        bar_x = np.arange(len(job_names))
+        bar_width = 0.35
+
+        bars_pre = ax.bar(bar_x - bar_width / 2, pre_avgs, bar_width,
+                          color=PRE_COLOR, alpha=0.85, label="Before")
+        bars_post = []
+        if post_runs:
+            bars_post = ax.bar(bar_x + bar_width / 2, post_avgs, bar_width,
+                               color=POST_COLOR, alpha=0.85, label="After")
+        label_bars(ax, bars_pre)
+        label_bars(ax, bars_post)
+
+        ax.set_xticks(bar_x)
+        ax.set_xticklabels(job_names, rotation=30, ha="right", fontsize=8)
+        ax.set_ylabel("Avg (min)", fontsize=10)
+        ax.legend(fontsize=8, loc="upper right")
+    else:
+        ax.text(0.5, 0.5, "No per-job data available",
+                transform=ax.transAxes, fontsize=14, color="#999",
+                ha="center", va="center")
+
+    ax.grid(True, axis="y", color=GRID_COLOR, linewidth=0.3, alpha=0.5)
+
+
 def generate_chart(output_path: Path, runs):
     """Generate the 3-panel XmR control chart."""
-    totals_sec = [r["total"] for r in runs]
-    totals_min = [to_minutes(t) for t in totals_sec]
+    totals_min = [to_minutes(r["total"]) for r in runs]
 
     # Use datetime x-axis if available, otherwise sequential index
     has_dates = all(r["datetime"] is not None for r in runs)
-    if has_dates:
-        x_values = [r["datetime"] for r in runs]
-    else:
-        x_values = list(range(len(runs)))
-
-    opt_idx = find_optimization_index(runs)
+    x_values = [r["datetime"] for r in runs] if has_dates else list(range(len(runs)))
+    split = split_index(runs)
 
     # Compute XmR on total durations (in minutes)
     mr, x_bar, mr_bar, ucl_x, lcl_x, ucl_mr = compute_xmr(totals_min)
@@ -209,143 +349,9 @@ def generate_chart(output_path: Path, runs):
         fontsize=13, fontweight="bold",
     )
 
-    # ── Panel 1: Individuals (X) Chart ────────────────────────────────────────
-
-    if opt_idx is not None and opt_idx < len(runs) - 1:
-        # Split pre/post
-        pre_x = x_values[:opt_idx + 1]
-        pre_y = totals_min[:opt_idx + 1]
-        post_x = x_values[opt_idx:]
-        post_y = totals_min[opt_idx:]
-
-        # Only the pre-optimization limits are drawn; the post series is plotted
-        # against them, so its own limits and moving ranges are not needed here.
-        _, pre_xbar, _, pre_ucl, pre_lcl, _ = compute_xmr(pre_y)
-        _, post_xbar, _, _, _, _ = compute_xmr(post_y)
-
-        ax_x.plot(pre_x, pre_y, "o-", color=PRE_COLOR, markersize=4, linewidth=1.2,
-                  label=f"Pre (n={len(pre_y)}, X\u0304={pre_xbar:.1f}m)")
-        ax_x.plot(post_x, post_y, "o-", color=POST_COLOR, markersize=4, linewidth=1.2,
-                  label=f"Post (n={len(post_y)}, X\u0304={post_xbar:.1f}m)")
-
-        ax_x.axhline(pre_xbar, color=MEAN_COLOR, linewidth=1, linestyle="--",
-                     label=f"X\u0304={pre_xbar:.1f}m")
-        ax_x.axhline(pre_ucl, color=UCL_COLOR, linewidth=0.8, linestyle="--", alpha=0.6,
-                     label=f"UCL={pre_ucl:.1f}m")
-        if pre_lcl > 0:
-            ax_x.axhline(pre_lcl, color=MEAN_COLOR, linewidth=0.8, linestyle="--", alpha=0.6,
-                         label=f"LCL={pre_lcl:.1f}m")
-
-        ax_x.axvline(x_values[opt_idx], color=OPT_LINE_COLOR, linewidth=1.5,
-                     linestyle="--", label="Optimization deployed")
-    else:
-        # No optimization split — single series
-        ax_x.plot(x_values, totals_min, "o-", color=PRE_COLOR, markersize=4,
-                  linewidth=1.2, label=f"n={len(runs)}, X\u0304={x_bar:.1f}m")
-        ax_x.axhline(x_bar, color=MEAN_COLOR, linewidth=1, linestyle="--",
-                     label=f"X\u0304={x_bar:.1f}m")
-        ax_x.axhline(ucl_x, color=UCL_COLOR, linewidth=0.8, linestyle="--", alpha=0.6,
-                     label=f"UCL={ucl_x:.1f}m")
-        if lcl_x > 0:
-            ax_x.axhline(lcl_x, color=MEAN_COLOR, linewidth=0.8, linestyle="--", alpha=0.6,
-                         label=f"LCL={lcl_x:.1f}m")
-
-    ax_x.set_ylabel("Duration (minutes)", fontsize=10)
-    ax_x.set_title("Individuals (X) Chart", fontsize=11, fontweight="bold", loc="left")
-    ax_x.legend(fontsize=8, loc="upper right")
-    ax_x.grid(True, color=GRID_COLOR, linewidth=0.3, alpha=0.5)
-
-    # ── Panel 2: Moving Range (mR) Chart ──────────────────────────────────────
-
-    if opt_idx is not None and opt_idx < len(runs) - 1:
-        pre_mr_vals = mr[:opt_idx + 1]
-        post_mr_vals = mr[opt_idx:]
-        pre_mr_x = x_values[:opt_idx + 1]
-        post_mr_x = x_values[opt_idx:]
-
-        pre_mr_clean = [v for v in pre_mr_vals if not np.isnan(v)]
-        post_mr_clean = [v for v in post_mr_vals if not np.isnan(v)]
-        pre_mr_mean = float(np.mean(pre_mr_clean)) if pre_mr_clean else 0
-        post_mr_mean = float(np.mean(post_mr_clean)) if post_mr_clean else 0
-
-        ax_mr.plot(pre_mr_x, pre_mr_vals, "o-", color=PRE_COLOR, markersize=3,
-                   linewidth=1, label=f"Pre mR\u0304={pre_mr_mean:.2f}m")
-        ax_mr.plot(post_mr_x, post_mr_vals, "o-", color=POST_COLOR, markersize=3,
-                   linewidth=1, label=f"Post mR\u0304={post_mr_mean:.2f}m")
-        ax_mr.axhline(pre_mr_mean, color=MEAN_COLOR, linewidth=0.8, linestyle="--")
-        ax_mr.axhline(3.267 * pre_mr_mean, color=UCL_COLOR, linewidth=0.8,
-                      linestyle="--", alpha=0.6, label=f"UCL={3.267 * pre_mr_mean:.1f}m")
-        ax_mr.axvline(x_values[opt_idx], color=OPT_LINE_COLOR, linewidth=1.5, linestyle="--")
-    else:
-        ax_mr.plot(x_values, mr, "o-", color=PRE_COLOR, markersize=3, linewidth=1,
-                   label=f"mR\u0304={mr_bar:.2f}m")
-        ax_mr.axhline(mr_bar, color=MEAN_COLOR, linewidth=0.8, linestyle="--")
-        ax_mr.axhline(ucl_mr, color=UCL_COLOR, linewidth=0.8, linestyle="--", alpha=0.6,
-                      label=f"UCL={ucl_mr:.1f}m")
-
-    ax_mr.set_ylabel("Moving Range (min)", fontsize=10)
-    ax_mr.set_title("Moving Range (mR) Chart", fontsize=11, fontweight="bold", loc="left")
-    ax_mr.legend(fontsize=8, loc="upper right")
-    ax_mr.grid(True, color=GRID_COLOR, linewidth=0.3, alpha=0.5)
-
-    # ── Panel 3: Before/After Bar Chart ───────────────────────────────────────
-
-    if opt_idx is not None and opt_idx < len(runs) - 1:
-        pre_runs = runs[:opt_idx + 1]
-        post_runs = runs[opt_idx + 1:]
-    else:
-        # No split — show all runs as "pre" only
-        pre_runs = runs
-        post_runs = []
-
-    # Aggregate average per-job durations
-    job_names = []
-    pre_avgs = []
-    post_avgs = []
-
-    for job in TRACKED_JOBS:
-        pre_vals = [r["jobs"].get(job, 0) for r in pre_runs if job in r["jobs"]]
-        post_vals = [r["jobs"].get(job, 0) for r in post_runs if job in r["jobs"]]
-        if pre_vals or post_vals:
-            job_names.append(job.replace("_", " ").title())
-            pre_avgs.append(to_minutes(float(np.mean(pre_vals))) if pre_vals else 0)
-            post_avgs.append(to_minutes(float(np.mean(post_vals))) if post_vals else 0)
-
-    if job_names:
-        bar_x = np.arange(len(job_names))
-        bar_width = 0.35
-
-        bars_pre = ax_bar.bar(bar_x - bar_width / 2, pre_avgs, bar_width,
-                              color=PRE_COLOR, alpha=0.85, label="Before")
-        if post_runs:
-            bars_post = ax_bar.bar(bar_x + bar_width / 2, post_avgs, bar_width,
-                                   color=POST_COLOR, alpha=0.85, label="After")
-
-        # Value labels on bars
-        for bar in bars_pre:
-            h = bar.get_height()
-            if h > 0:
-                ax_bar.text(bar.get_x() + bar.get_width() / 2, h + 0.02,
-                            f"{h:.1f}m", ha="center", va="bottom", fontsize=7)
-        if post_runs:
-            for bar in bars_post:
-                h = bar.get_height()
-                if h > 0:
-                    ax_bar.text(bar.get_x() + bar.get_width() / 2, h + 0.02,
-                                f"{h:.1f}m", ha="center", va="bottom", fontsize=7)
-
-        ax_bar.set_xticks(bar_x)
-        ax_bar.set_xticklabels(job_names, rotation=30, ha="right", fontsize=8)
-        ax_bar.set_ylabel("Avg (min)", fontsize=10)
-        ax_bar.legend(fontsize=8, loc="upper right")
-    else:
-        ax_bar.text(0.5, 0.5, "No per-job data available",
-                    transform=ax_bar.transAxes, fontsize=14, color="#999",
-                    ha="center", va="center")
-
-    ax_bar.grid(True, axis="y", color=GRID_COLOR, linewidth=0.3, alpha=0.5)
-
-    # ── X-axis date formatting ────────────────────────────────────────────────
+    draw_individuals(ax_x, x_values, totals_min, split, (x_bar, ucl_x, lcl_x))
+    draw_moving_range(ax_mr, x_values, mr, split, (mr_bar, ucl_mr))
+    draw_job_bars(ax_bar, runs, split)
 
     if has_dates:
         for ax in (ax_x, ax_mr):
