@@ -1,3 +1,7 @@
+> **Frozen 2026-12-05 (#1437).** This hand-maintained plan stopped here. The release lines,
+> cycle order and open decisions continue in [`../roadmap.md`](../roadmap.md); the work items
+> (cycles, bundles, issue lists) are tracked on the beads board (`bd prime`, `bd epic status`).
+
 # SPARC Implementation Plan
 
 The live plan: what is in flight, in what order, and why. History is not

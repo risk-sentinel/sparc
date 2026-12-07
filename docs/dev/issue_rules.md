@@ -171,19 +171,41 @@ These rules are **mandatory** — no exceptions without explicit owner approval.
 
 ---
 
+## Triage
+
+Every card gets a category, a priority and a matching label. The order is the same on every Risk
+Sentinel board, so work that crosses repositories lines up the same way everywhere.
+
+| Order | Category | Priority | Label |
+| --- | --- | --- | --- |
+| 1 | Security hygiene | P0 | `triage:1-security` |
+| 2 | Bug fixes | P1 | `triage:2-bug` |
+| 3 | Dependencies blocking other Risk Sentinel work | P2 | `triage:3-blocking` |
+| 4a | Features that promote automation and machine-readable enablement | P3 | `triage:4a-automation` |
+| 4b | All other features | P3 | `triage:4b-feature` |
+| 5 | Tech debt and refactoring | P4 | `triage:5-debt` |
+| 6 | Everything else | P4 | `triage:6-other` |
+
+beads has five priority levels, so 4a and 4b share P3, and 5 and 6 share P4. The label keeps
+the order within a level: 4a before 4b, and 5 before 6. A card's category says what kind of work it
+is, not whether it can start; a blocked card keeps its category and carries the dependency.
+
 ## Workflow Steps
 
 1. **Pull from Main** unless otherwise noted
-2. **Assign the issue** to me
+2. **Claim the issue's card** on the beads board (`bd dolt pull`,
+   `bd update <id> --claim`, `bd dolt push`)
 3. **Review the issue** and updated notes/comments
 4. **Start a fresh branch** — `feature/` or `bug/` prefix with the issue
    number in the branch name (e.g., `feature/217_nist_rev5_mapping_docs`)
-5. **Create a plan** — get approval before writing code
+5. **Create a plan** in the card's design field — get approval before writing
+   code (the card's approval gate records it)
 6. **Implement the approved plan**
 7. **Troubleshoot any issues**
 8. **Update project documentation:**
-   - `docs/dev/Implementation_plan.md` — mark issue complete, update phase status
-   - `docs/dev/Developer_Collision_Avoidance_Plan.md` — update file lists, status
+   - The card: status, and the branch and files it holds (the board replaces the
+     plan's tracking tables; `docs/dev/roadmap.md` changes only when a release line,
+     the cycle order or an open decision changes)
    - **Public-facing changes → update the GitHub wiki** (source under `wiki/`):
    if a user, operator, or integrator would read it (new/changed feature, screen,
    route, env var, role/permission, config), update the relevant wiki page in the
@@ -467,7 +489,7 @@ In OSCAL CDEFs, use the `remarks` field to note configuration dependencies:
 
 ## References
 
-- `docs/dev/Implementation_plan.md` — phased roadmap and issue tracking
+- `docs/dev/roadmap.md` — release lines, cycle order and open decisions (work items are on the beads board)
 - `docs/dev/tls_verification_testing.md` — **required** standard for any TLS/MITM
 surface: prove BOTH directions (untrusted rejected, trusted accepted) with a real
 handshake, negative test first

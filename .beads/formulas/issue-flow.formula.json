@@ -1,0 +1,104 @@
+{
+  "formula": "issue-flow",
+  "version": 1,
+  "type": "workflow",
+  "description": "The docs/dev/issue_rules.md workflow for one GitHub issue: plan, owner approval, implement and verify, owner testing, pull request, merge.",
+  "vars": {
+    "issue": {
+      "description": "GitHub issue number",
+      "required": true,
+      "pattern": "^[0-9]+$"
+    },
+    "slug": {
+      "description": "Short branch slug, e.g. template-v0.3.0",
+      "required": true,
+      "pattern": "^[a-z0-9][a-z0-9._-]*$"
+    },
+    "kind": {
+      "description": "Branch kind",
+      "default": "feature",
+      "enum": [
+        "feature",
+        "fix",
+        "bug",
+        "chore",
+        "docs"
+      ]
+    }
+  },
+  "steps": [
+    {
+      "id": "plan",
+      "title": "#{{issue}}: plan",
+      "description": "Write the plan in this card's design field: what changes, why, the files touched, and how it will be verified. Then ask the owner for approval.",
+      "labels": [
+        "issue-flow"
+      ]
+    },
+    {
+      "id": "plan-approved",
+      "title": "#{{issue}}: owner approves the plan",
+      "needs": [
+        "plan"
+      ],
+      "gate": {
+        "type": "human"
+      },
+      "labels": [
+        "issue-flow",
+        "gate"
+      ]
+    },
+    {
+      "id": "implement",
+      "title": "#{{issue}}: implement and verify on {{kind}}/{{issue}}_{{slug}}",
+      "description": "Branch {{kind}}/{{issue}}_{{slug}} from main. Run the repository's own checks (see docs/dev/issue_rules.md, or the README when there is none). Push, and report that CI is running.",
+      "needs": [
+        "plan-approved"
+      ],
+      "labels": [
+        "issue-flow"
+      ]
+    },
+    {
+      "id": "owner-tested",
+      "title": "#{{issue}}: owner testing",
+      "needs": [
+        "implement"
+      ],
+      "gate": {
+        "type": "human"
+      },
+      "labels": [
+        "issue-flow",
+        "gate"
+      ]
+    },
+    {
+      "id": "pull-request",
+      "title": "#{{issue}}: open the pull request",
+      "description": "Body: what changed and why, a test plan with no post-merge items, and `Closes #{{issue}}` on its own line. No assistant attribution.",
+      "needs": [
+        "owner-tested"
+      ],
+      "labels": [
+        "issue-flow"
+      ]
+    },
+    {
+      "id": "merged",
+      "title": "#{{issue}}: merged by the owner",
+      "needs": [
+        "pull-request"
+      ],
+      "gate": {
+        "type": "gh:pr",
+        "repo": "risk-sentinel/sparc"
+      },
+      "labels": [
+        "issue-flow",
+        "gate"
+      ]
+    }
+  ]
+}

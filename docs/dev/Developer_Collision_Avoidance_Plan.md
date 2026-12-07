@@ -1,6 +1,6 @@
 # SPARC Developer Collision Avoidance Plan
 
-Companion to [`Implementation_plan.md`](Implementation_plan.md): which files a
+Companion to [`roadmap.md`](roadmap.md): which files a
 change touches, which release line it goes to, and how it reaches the other
 one, so parallel work does not collide.
 
@@ -42,7 +42,7 @@ first: **which line does it go to?**
 
 On 2027-02-01 `main` becomes the v2 line and takes no further v1 fixes
 (owner, 2026-12-02); how the branches are joined is still to decide
-(`Implementation_plan.md`).
+(`roadmap.md`).
 
 ## 2. Carrying a cycle from `main` to v2
 
@@ -76,7 +76,7 @@ git cherry-pick -x --empty=drop <first>^..<last>
 | `app/models/sparc_config.rb` `VERSION`, `docs/c4/components.yml`, `wiki/Home.md` | keep v2's during the carry; set the v2 version in its own commit |
 | `wiki/Changelog.md` | v2's entry on top, the carried v1 entry beneath it |
 | `docs/api/sparc-api.postman_collection.json` description | recount with `bin/api_postman_check.rb` (never sed) |
-| `docs/dev/Implementation_plan.md` | keep `main`'s; the plan lives on `main` |
+| `docs/dev/roadmap.md` | keep `main`'s; the roadmap lives on `main` |
 
 <!-- markdownlint-enable MD013 -->
 
@@ -97,22 +97,12 @@ git cherry-pick -x --empty=drop <first>^..<last>
 - The migration safety rules in `issue_rules.md` (idempotent, guarded,
   `if_not_exists`, no NOT NULL without a default) apply unchanged.
 
-## 4. Cycle 1 hot files (`v1.17.12 / v2.0.1`)
+## 4. Hot files in flight
 
-One bundle at a time, in the order of the plan. The files below are where the
-bundles would collide if run together.
-
-<!-- markdownlint-disable MD013 -->
-
-| Bundle | Files it will hold | Collides with |
-|---|---|---|
-| A #1412 | `app/models/authorization_boundary.rb`, `ssp_information_type.rb`, `ssp_document.rb`; `ssp_documents_controller.rb` (`sync_information_types`), `ssp_wizard_service.rb`, `ssp_from_profile_service.rb`, `ssp_json_parser_service.rb`, `ato_package_service.rb`; `boundary_readiness_service.rb`; `oscal_ssp_export_service.rb`, `sparc_namespace_props.rb`; `authorization_boundaries/_readiness`, `ssp_documents/enrich`; a migration; `docs/data_mapping/` | E (views), C (#1332 touches SSP docs) |
-| B #1327 | `app/controllers/concerns/authentication.rb`, `api_authentication.rb`, `sparc_config.rb`, `layouts/application` header | D (`sparc_config.rb`) |
-| C #1325 #1370 #1332 | `hdf_amendment_export_service.rb`, `hdf_triage/show`; `db/seeds/` + `SeedRunner::CURRENT_VERSIONS`; SSP editor code and docs | A (SSP) |
-| D #1401 #1382 | `.github/workflows/*` (approval), `Dockerfile`, `Gemfile.lock`, Ruby/JS files flagged by Sonar | everything; run alone |
-| E #1109 | ~69 views with `style="`, `sparc-theme.css`, `content_security_policy.rb` | A, C; run last before release |
-
-<!-- markdownlint-enable MD013 -->
+Which files the in-flight bundles hold is recorded on their beads cards (branch and
+file metadata, `area:` labels), not here. Before starting a card, check the other
+in-progress cards for the same files. The cycle 1 table is in this file's git
+history (before #1437).
 
 ## 5. Domain ownership map
 
