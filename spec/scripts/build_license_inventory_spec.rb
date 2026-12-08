@@ -361,4 +361,95 @@ RSpec.describe LicenseInventoryBuilder do
       expect(report[:action_items].first[:license]).to eq("GPL-3.0-only")
     end
   end
+
+  # The command-line entry point CI runs (sca workflow): argument parsing, the
+  # policy and disposition files, the outputs, and the exit code.
+  describe "main" do
+    def write_policy(enforce: false)
+      path = "#{@tmpdir}/license-policy.yml"
+      File.write(path, { "policy" => policy.merge("enforce" => enforce) }.to_yaml)
+      path
+    end
+
+    # Returns [exit code, stdout]; the progress lines on stderr are swallowed.
+    def run_main(*argv)
+      original_out, original_err = $stdout, $stderr
+      $stdout, $stderr = StringIO.new, StringIO.new
+      code = main(argv)
+      [ code, $stdout.string ]
+    ensure
+      $stdout, $stderr = original_out, original_err
+    end
+
+    it "writes the JSON, Markdown and merged SBOM, applies the dispositions file, and exits 0" do
+      sbom_path = write_sbom("#{@tmpdir}/ruby.json",
+        component("a", license_id: "MIT"), component("busl-gem", license_id: "BUSL-1.1"))
+      disp_path = "#{@tmpdir}/dispositions.yml"
+      File.write(disp_path, { "dispositions" => [
+        { "name" => "busl-gem", "disposition" => "replace", "target_component" => "fork-gem" }
+      ] }.to_yaml)
+      out_json = "#{@tmpdir}/inventory.json"
+      out_md = "#{@tmpdir}/inventory.md"
+      out_sbom = "#{@tmpdir}/merged.json"
+
+      code, = run_main("--sbom", "ruby:#{sbom_path}", "--policy", write_policy,
+        "--dispositions", disp_path, "--out-json", out_json, "--out-md", out_md,
+        "--out-merged-sbom", out_sbom, "--git-sha", "abc1234")
+
+      expect(code).to eq(0)
+      report = JSON.parse(File.read(out_json))
+      expect(report["git_sha"]).to eq("abc1234")
+      expect(report.dig("summary", "total_components")).to eq(2)
+      expect(report["action_items"].first["reason"]).to match(/Replace pending.*fork-gem/)
+      expect(File.read(out_md)).to include("Git SHA: `abc1234`")
+      expect(JSON.parse(File.read(out_sbom))["components"].map { |c| c["name"] }).to contain_exactly("a", "busl-gem")
+    end
+
+    it "prints the JSON to stdout when no --out-json is given, with no dispositions file" do
+      sbom_path = write_sbom("#{@tmpdir}/ruby.json", component("a", license_id: "MIT"))
+
+      code, out = run_main("--sbom", "ruby:#{sbom_path}", "--policy", write_policy,
+        "--dispositions", "#{@tmpdir}/absent.yml")
+
+      expect(code).to eq(0)
+      expect(JSON.parse(out).dig("summary", "total_components")).to eq(1)
+    end
+
+    it "exits 1 when enforce is on and a component is on the blocklist" do
+      sbom_path = write_sbom("#{@tmpdir}/ruby.json", component("busl-gem", license_id: "BUSL-1.1"))
+
+      code, = run_main("--sbom", "ruby:#{sbom_path}", "--policy", write_policy(enforce: true),
+        "--dispositions", "#{@tmpdir}/absent.yml", "--out-json", "#{@tmpdir}/out.json")
+
+      expect(code).to eq(1)
+    end
+
+    it "exits 0 with the same blocklisted component when enforce is off" do
+      sbom_path = write_sbom("#{@tmpdir}/ruby.json", component("busl-gem", license_id: "BUSL-1.1"))
+
+      code, = run_main("--sbom", "ruby:#{sbom_path}", "--policy", write_policy(enforce: false),
+        "--dispositions", "#{@tmpdir}/absent.yml", "--out-json", "#{@tmpdir}/out.json")
+
+      expect(code).to eq(0)
+    end
+
+    it "exits 2 when the policy file is missing" do
+      sbom_path = write_sbom("#{@tmpdir}/ruby.json", component("a", license_id: "MIT"))
+
+      expect {
+        expect(main([ "--sbom", "ruby:#{sbom_path}", "--policy", "#{@tmpdir}/none.yml" ])).to eq(2)
+      }.to output(/Policy file not found/).to_stderr
+    end
+
+    it "exits 2 when none of the given SBOMs exist, naming the missing ones" do
+      expect {
+        expect(main([ "--sbom", "ruby:#{@tmpdir}/gone.json", "--policy", write_policy ])).to eq(2)
+      }.to output(/Skipping missing SBOMs: ruby.*No SBOMs found/m).to_stderr
+    end
+
+    it "refuses an --sbom argument without NAME:PATH" do
+      expect { main([ "--sbom", "ruby-only", "--policy", write_policy ]) }
+        .to raise_error(ArgumentError, /--sbom expects NAME:PATH/)
+    end
+  end
 end
