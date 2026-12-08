@@ -4143,7 +4143,8 @@ button.sparc-heatmap-badge { border: 0; }
 .sparc-enrich-field-caption { font-size: 0.7rem; margin-bottom: 0.35rem; }
 
 /* Inline reference chip. NOTE: hard-coded colours, not tokens — flagged for #1088. */
-.sparc-enrich-ref-chip { background: rgba(52,152,219,0.15); color: #2980b9; border: 1px solid rgba(52,152,219,0.3); font-weight: 500; }
+.sparc-enrich-ref-chip { background: rgba(52,152,219,0.15); color: #1a5276; border: 1px solid rgba(52,152,219,0.3); font-weight: 500; }
+[data-bs-theme="dark"] .sparc-enrich-ref-chip { color: #5dade2; }
 
 /* <code> that should not carry the code background. */
 .sparc-code-plain { background: transparent; color: inherit; }
