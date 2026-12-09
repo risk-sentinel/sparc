@@ -13,10 +13,10 @@
   <div class="d-flex gap-2 align-items-center flex-wrap">
     <%= f.text_field :name, value: document.name, placeholder: "Document name",
           aria: { label: "Document name" },
-          class: "sparc-input-dark sparc-input-dark-lg" %>
+          class: "form-control form-control-sm sparc-doc-name-input" %>
     <%= f.text_field version_field, value: document.public_send(version_field), placeholder: "Version",
           aria: { label: "Version" },
-          class: "sparc-input-dark sparc-input-dark-sm" %>
+          class: "form-control form-control-sm sparc-doc-version-input" %>
     <%= f.submit "Save", class: "sparc-action sparc-action--primary sparc-action--solid" %>
     <button type="button" data-action="doc-meta#toggle" class="sparc-action sparc-action--neutral sparc-action--ghost">Cancel</button>
   </div>

@@ -91,4 +91,11 @@ title = "SPARC Gitleaks Configuration"
     '''qFefWoEcrH8p8yNgYjmKWU\+/qyYla7rB8bLSdB8i47o=''',
     '''uWhxBteD/Eh0qu0ua2crDexSK4FZI9OGm\+G/DiYWFq0=''',
     '''WzaX78xTTkiYAip39aUhdVJfft8Eg5LR8VjGretUpbs=''',
+    # #1362 — curl's `-u "${SONAR_TOKEN}:"` passes the Actions secret through
+    # an environment variable; the line holds the variable's NAME, never a
+    # value. It appears in ci.yml's sonar_threshold and in the org's canonical
+    # sonarqube-hdf-emit.yml, which can't carry an inline `gitleaks:allow`
+    # without drifting from container-build-sign's template. Exact form only:
+    # a literal token on a `-u` still fires.
+    '''-u "\$\{SONAR_TOKEN\}:"''',
   ]

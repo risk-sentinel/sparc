@@ -283,66 +283,83 @@ class LicenseInventoryBuilder
     LICENSE_ALIASES[id] || id
   end
 
+  # Dispositions that close a component out; anything else (`replace`) stays
+  # an action item until its target is in place.
+  CLOSED_DISPOSITIONS = %w[accepted waiver remediated].freeze
+
+  # Evaluated in order: a skip short-circuits everything, a per-component
+  # disposition wins over the policy classes, then the license is classified.
   def apply_policy!(rows)
-    allowlist = (@policy["allowlist"] || []).to_set
-    warn_list = (@policy["warn_list"] || []).to_set
-    blocklist = (@policy["blocklist"] || []).to_set
-    unmapped  = (@policy["unmapped_action"] || "warn").to_s
-    skip_patterns = (@policy["skip_patterns"] || []).map { |p| Regexp.new(p) }
-    # #481 — skip_purls matches against the package-URL field instead of the
-    # name. Useful when an ecosystem's component names are bare package names
-    # (e.g. PyPI: `annotated-types`) but the purl reveals their ecosystem
-    # (`pkg:pypi/annotated-types@0.7.0`).
-    skip_purls = (@policy["skip_purls"] || []).map { |p| Regexp.new(p) }
-
+    rules = policy_rules
     rows.each do |row|
-      # Skip patterns short-circuit policy evaluation entirely.
-      if skip_patterns.any? { |re| row[:name].to_s.match?(re) }
+      if skipped?(row, rules)
         row[:disposition] = "skipped"
-        next
+      elsif (d = find_disposition(row))
+        apply_disposition!(row, d)
+      else
+        classify_license!(row, rules)
       end
+    end
+  end
 
-      # #481 — purl-based skip (ecosystem-level filter).
-      if row[:purl] && skip_purls.any? { |re| row[:purl].to_s.match?(re) }
-        row[:disposition] = "skipped"
-        next
-      end
+  def policy_rules
+    {
+      allowlist: (@policy["allowlist"] || []).to_set,
+      warn_list: (@policy["warn_list"] || []).to_set,
+      blocklist: (@policy["blocklist"] || []).to_set,
+      unmapped: (@policy["unmapped_action"] || "warn").to_s,
+      skip_patterns: (@policy["skip_patterns"] || []).map { |p| Regexp.new(p) },
+      # #481 — skip_purls matches against the package-URL field instead of the
+      # name. Useful when an ecosystem's component names are bare package names
+      # (e.g. PyPI: `annotated-types`) but the purl reveals their ecosystem
+      # (`pkg:pypi/annotated-types@0.7.0`).
+      skip_purls: (@policy["skip_purls"] || []).map { |p| Regexp.new(p) }
+    }
+  end
 
-      # Per-component disposition wins.
-      d = find_disposition(row)
-      if d
-        row[:disposition] = d["disposition"]
-        row[:disposition_rationale] = d["rationale"]
-        row[:reviewed_by] = d["reviewed_by"]
-        row[:next_review_date] = d["next_review_date"]
-        next if %w[accepted waiver remediated].include?(d["disposition"])
+  # A name pattern, or (#481) an ecosystem-level purl pattern.
+  def skipped?(row, rules)
+    return true if rules[:skip_patterns].any? { |re| row[:name].to_s.match?(re) }
 
-        # `replace` still counts as an action item until target is in place.
-        row[:severity] = :warn
-        row[:reason] = "Replace pending: target=#{d['target_component'] || 'TBD'}"
-        next
-      end
+    row[:purl] && rules[:skip_purls].any? { |re| row[:purl].to_s.match?(re) }
+  end
 
-      # Fall through to policy class lookup.
-      license = row[:license]
-      if license.nil? || license.empty?
-        next if unmapped == "ignore"
-        row[:severity] = (unmapped == "block" ? :block : :unmapped)
-        row[:reason] = "No license field in source SBOM"
-        next
-      end
+  def apply_disposition!(row, disposition)
+    row[:disposition] = disposition["disposition"]
+    row[:disposition_rationale] = disposition["rationale"]
+    row[:reviewed_by] = disposition["reviewed_by"]
+    row[:next_review_date] = disposition["next_review_date"]
+    return if CLOSED_DISPOSITIONS.include?(disposition["disposition"])
 
-      if blocklist.include?(license)
-        row[:severity] = :block
-        row[:reason] = "License is on the blocklist"
-      elsif warn_list.include?(license)
-        row[:severity] = :warn
-        row[:reason] = "License requires review (warn_list)"
-      elsif !allowlist.include?(license)
-        # Unknown / not on allowlist either -- treat as warn so we discover gaps.
-        row[:severity] = :warn
-        row[:reason] = "License not on allowlist or warn_list -- needs review"
-      end
+    row[:severity] = :warn
+    row[:reason] = "Replace pending: target=#{disposition['target_component'] || 'TBD'}"
+  end
+
+  def classify_license!(row, rules)
+    license = row[:license]
+    if license.nil? || license.empty?
+      return if rules[:unmapped] == "ignore"
+
+      row[:severity] = (rules[:unmapped] == "block" ? :block : :unmapped)
+      row[:reason] = "No license field in source SBOM"
+      return
+    end
+
+    severity, reason = license_class(license, rules)
+    return unless severity
+
+    row[:severity] = severity
+    row[:reason] = reason
+  end
+
+  def license_class(license, rules)
+    if rules[:blocklist].include?(license)
+      [ :block, "License is on the blocklist" ]
+    elsif rules[:warn_list].include?(license)
+      [ :warn, "License requires review (warn_list)" ]
+    elsif !rules[:allowlist].include?(license)
+      # Unknown / not on allowlist either -- treat as warn so we discover gaps.
+      [ :warn, "License not on allowlist or warn_list -- needs review" ]
     end
   end
 
@@ -408,94 +425,109 @@ end
 
 # ── Entry point ─────────────────────────────────────────────────────────────
 
-def parse_args(argv)
-  opts = { sboms: {} }
-  parser = OptionParser.new do |o|
-    o.banner = "Usage: build_license_inventory.rb [options]"
-    o.on("--sbom NAME:PATH") do |v|
-      name, path = v.split(":", 2)
-      raise "--sbom expects NAME:PATH (got #{v.inspect})" if name.nil? || path.nil?
-      opts[:sboms][name.to_sym] = path
+# The command line lives in a module, not at the top level: a spec loads this
+# file in-process, and a top-level `main` would be a global method on Object,
+# overwritten by any other script that defines one.
+module LicenseInventoryCLI
+  extend self
+
+  def parse_args(argv)
+    opts = { sboms: {} }
+    parser = OptionParser.new do |o|
+      o.banner = "Usage: build_license_inventory.rb [options]"
+      o.on("--sbom NAME:PATH") do |v|
+        name, path = v.split(":", 2)
+        raise ArgumentError, "--sbom expects NAME:PATH (got #{v.inspect})" if name.nil? || path.nil?
+        opts[:sboms][name.to_sym] = path
+      end
+      o.on("--policy PATH")       { |v| opts[:policy] = v }
+      o.on("--dispositions PATH") { |v| opts[:dispositions] = v }
+      o.on("--out-json PATH")     { |v| opts[:out_json] = v }
+      o.on("--out-md PATH")       { |v| opts[:out_md] = v }
+      o.on("--out-merged-sbom PATH") { |v| opts[:out_merged_sbom] = v }
+      o.on("--git-sha SHA")       { |v| opts[:git_sha] = v }
     end
-    o.on("--policy PATH")       { |v| opts[:policy] = v }
-    o.on("--dispositions PATH") { |v| opts[:dispositions] = v }
-    o.on("--out-json PATH")     { |v| opts[:out_json] = v }
-    o.on("--out-md PATH")       { |v| opts[:out_md] = v }
-    o.on("--out-merged-sbom PATH") { |v| opts[:out_merged_sbom] = v }
-    o.on("--git-sha SHA")       { |v| opts[:git_sha] = v }
-  end
-  parser.parse!(argv)
-  opts
-end
-
-def main(argv)
-  args = parse_args(argv)
-  policy_path = args[:policy] || "docs/compliance/license-policy.yml"
-  dispositions_path = args[:dispositions] || "docs/compliance/license-dispositions.yml"
-
-  unless File.exist?(policy_path)
-    warn "Policy file not found: #{policy_path}"
-    return 2
+    parser.parse!(argv)
+    opts
   end
 
-  policy_raw = YAML.safe_load_file(policy_path)
-  policy = policy_raw.is_a?(Hash) ? policy_raw.fetch("policy", policy_raw) : {}
+  def load_policy(path)
+    policy_raw = YAML.safe_load_file(path)
+    policy = policy_raw.is_a?(Hash) ? policy_raw.fetch("policy", policy_raw) : {}
+    policy || {}
+  end
 
-  dispositions =
-    if File.exist?(dispositions_path)
-      d = YAML.safe_load_file(dispositions_path, permitted_classes: [ Date ])
-      d.is_a?(Hash) ? Array(d["dispositions"]) : []
-    else
-      []
-    end
+  def load_dispositions(path)
+    return [] unless File.exist?(path)
+
+    d = YAML.safe_load_file(path, permitted_classes: [ Date ])
+    d.is_a?(Hash) ? Array(d["dispositions"]) : []
+  end
 
   # Filter to SBOMs that actually exist (some CI artifacts may be optional).
-  existing_sboms = args[:sboms].select { |_n, path| File.exist?(path) }
-  missing = args[:sboms].keys - existing_sboms.keys
-  warn "Skipping missing SBOMs: #{missing.join(', ')}" if missing.any?
-
-  if existing_sboms.empty?
-    warn "No SBOMs found. Pass at least one --sbom NAME:PATH."
-    return 2
+  def existing_sboms(sboms)
+    existing = sboms.select { |_n, path| File.exist?(path) }
+    missing = sboms.keys - existing.keys
+    warn "Skipping missing SBOMs: #{missing.join(', ')}" if missing.any?
+    existing
   end
 
-  builder = LicenseInventoryBuilder.new(
-    sboms: existing_sboms,
-    policy: policy || {},
-    dispositions: dispositions,
-    git_sha: args[:git_sha] || ENV.fetch("GITHUB_SHA", nil)
-  )
-  report = builder.build
+  def write_outputs(builder, report, args)
+    if args[:out_json]
+      File.write(args[:out_json], builder.to_json_payload(report))
+      warn "Wrote #{args[:out_json]}"
+    else
+      puts builder.to_json_payload(report)
+    end
 
-  if args[:out_json]
-    File.write(args[:out_json], builder.to_json_payload(report))
-    warn "Wrote #{args[:out_json]}"
-  else
-    puts builder.to_json_payload(report)
-  end
+    if args[:out_md]
+      File.write(args[:out_md], builder.to_markdown(report))
+      warn "Wrote #{args[:out_md]}"
+    end
 
-  if args[:out_md]
-    File.write(args[:out_md], builder.to_markdown(report))
-    warn "Wrote #{args[:out_md]}"
-  end
+    return unless args[:out_merged_sbom]
 
-  if args[:out_merged_sbom]
     File.write(args[:out_merged_sbom], JSON.pretty_generate(builder.merged_sbom))
     warn "Wrote #{args[:out_merged_sbom]}"
   end
 
-  # Exit code logic: only fail when enforce=true AND there is a :block-severity item.
-  blocks = report[:action_items].count { |a| a[:severity] == :block }
-  enforce = report.dig(:policy, :enforce) == true
+  # Only fail when enforce=true AND there is a :block-severity item.
+  def exit_code(report)
+    blocks = report[:action_items].count { |a| a[:severity] == :block }
+    return 0 unless report.dig(:policy, :enforce) == true && blocks.positive?
 
-  if enforce && blocks.positive?
     warn "License policy ENFORCE: #{blocks} block-severity item(s) found."
-    return 1
+    1
   end
 
-  0
+  def main(argv)
+    args = parse_args(argv)
+    policy_path = args[:policy] || "docs/compliance/license-policy.yml"
+    dispositions_path = args[:dispositions] || "docs/compliance/license-dispositions.yml"
+
+    unless File.exist?(policy_path)
+      warn "Policy file not found: #{policy_path}"
+      return 2
+    end
+
+    sboms = existing_sboms(args[:sboms])
+    if sboms.empty?
+      warn "No SBOMs found. Pass at least one --sbom NAME:PATH."
+      return 2
+    end
+
+    builder = LicenseInventoryBuilder.new(
+      sboms: sboms,
+      policy: load_policy(policy_path),
+      dispositions: load_dispositions(dispositions_path),
+      git_sha: args[:git_sha] || ENV.fetch("GITHUB_SHA", nil)
+    )
+    report = builder.build
+    write_outputs(builder, report, args)
+    exit_code(report)
+  end
 end
 
 if __FILE__ == $PROGRAM_NAME
-  exit(main(ARGV) || 0)
+  exit(LicenseInventoryCLI.main(ARGV) || 0)
 end

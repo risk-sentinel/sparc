@@ -100,6 +100,22 @@ RSpec.describe "Document pages (#1304)", type: :request do
       end
     end
 
+    # sparc-958: the form now sits on the light page header, so its inputs use the
+    # app's themed text input. The white-on-dark inputs it carried over from the
+    # dark header measured 1.08:1 in light mode.
+    it "renders the rename inputs as the app's standard themed text input" do
+      documents.slice(:ssp, :sap, :sar, :poam, :cdef, :profile).each do |type, record|
+        open(record)
+        inputs = page.css("[data-testid=document-name-form] input[type=text]")
+        expect(inputs.size).to eq(2), type.to_s
+        inputs.each do |input|
+          classes = input["class"].split
+          expect(classes).to include("form-control"), type.to_s
+          expect(classes.grep(/\Asparc-input-dark/)).to be_empty, type.to_s
+        end
+      end
+    end
+
     it "offers the export menu and, on a draft, Publish" do
       documents.slice(:ssp, :sap, :sar, :poam, :cdef).each do |type, record|
         record.update_columns(lifecycle_status: "in_progress")

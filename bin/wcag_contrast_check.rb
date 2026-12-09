@@ -187,7 +187,7 @@ def evaluate(mode, tokens, pairs, button_contract)
   end
 
   # Non-button rows must pass per kind threshold.
-  rows.each do |label, _, _, summary, v, kind|
+  rows.each do |label, _, _, summary, v, _kind|
     next if label.include?("button") # handled by contract
     next if v == :missing
     if v == "FAIL" || v == "AA-large"
