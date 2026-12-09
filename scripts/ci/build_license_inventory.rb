@@ -429,7 +429,7 @@ end
 # file in-process, and a top-level `main` would be a global method on Object,
 # overwritten by any other script that defines one.
 module LicenseInventoryCLI
-  module_function
+  extend self
 
   def parse_args(argv)
     opts = { sboms: {} }
