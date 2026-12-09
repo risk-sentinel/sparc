@@ -425,102 +425,109 @@ end
 
 # ── Entry point ─────────────────────────────────────────────────────────────
 
-def parse_args(argv)
-  opts = { sboms: {} }
-  parser = OptionParser.new do |o|
-    o.banner = "Usage: build_license_inventory.rb [options]"
-    o.on("--sbom NAME:PATH") do |v|
-      name, path = v.split(":", 2)
-      raise ArgumentError, "--sbom expects NAME:PATH (got #{v.inspect})" if name.nil? || path.nil?
-      opts[:sboms][name.to_sym] = path
+# The command line lives in a module, not at the top level: a spec loads this
+# file in-process, and a top-level `main` would be a global method on Object,
+# overwritten by any other script that defines one.
+module LicenseInventoryCLI
+  module_function
+
+  def parse_args(argv)
+    opts = { sboms: {} }
+    parser = OptionParser.new do |o|
+      o.banner = "Usage: build_license_inventory.rb [options]"
+      o.on("--sbom NAME:PATH") do |v|
+        name, path = v.split(":", 2)
+        raise ArgumentError, "--sbom expects NAME:PATH (got #{v.inspect})" if name.nil? || path.nil?
+        opts[:sboms][name.to_sym] = path
+      end
+      o.on("--policy PATH")       { |v| opts[:policy] = v }
+      o.on("--dispositions PATH") { |v| opts[:dispositions] = v }
+      o.on("--out-json PATH")     { |v| opts[:out_json] = v }
+      o.on("--out-md PATH")       { |v| opts[:out_md] = v }
+      o.on("--out-merged-sbom PATH") { |v| opts[:out_merged_sbom] = v }
+      o.on("--git-sha SHA")       { |v| opts[:git_sha] = v }
     end
-    o.on("--policy PATH")       { |v| opts[:policy] = v }
-    o.on("--dispositions PATH") { |v| opts[:dispositions] = v }
-    o.on("--out-json PATH")     { |v| opts[:out_json] = v }
-    o.on("--out-md PATH")       { |v| opts[:out_md] = v }
-    o.on("--out-merged-sbom PATH") { |v| opts[:out_merged_sbom] = v }
-    o.on("--git-sha SHA")       { |v| opts[:git_sha] = v }
-  end
-  parser.parse!(argv)
-  opts
-end
-
-def load_policy(path)
-  policy_raw = YAML.safe_load_file(path)
-  policy = policy_raw.is_a?(Hash) ? policy_raw.fetch("policy", policy_raw) : {}
-  policy || {}
-end
-
-def load_dispositions(path)
-  return [] unless File.exist?(path)
-
-  d = YAML.safe_load_file(path, permitted_classes: [ Date ])
-  d.is_a?(Hash) ? Array(d["dispositions"]) : []
-end
-
-# Filter to SBOMs that actually exist (some CI artifacts may be optional).
-def existing_sboms(sboms)
-  existing = sboms.select { |_n, path| File.exist?(path) }
-  missing = sboms.keys - existing.keys
-  warn "Skipping missing SBOMs: #{missing.join(', ')}" if missing.any?
-  existing
-end
-
-def write_outputs(builder, report, args)
-  if args[:out_json]
-    File.write(args[:out_json], builder.to_json_payload(report))
-    warn "Wrote #{args[:out_json]}"
-  else
-    puts builder.to_json_payload(report)
+    parser.parse!(argv)
+    opts
   end
 
-  if args[:out_md]
-    File.write(args[:out_md], builder.to_markdown(report))
-    warn "Wrote #{args[:out_md]}"
+  def load_policy(path)
+    policy_raw = YAML.safe_load_file(path)
+    policy = policy_raw.is_a?(Hash) ? policy_raw.fetch("policy", policy_raw) : {}
+    policy || {}
   end
 
-  return unless args[:out_merged_sbom]
+  def load_dispositions(path)
+    return [] unless File.exist?(path)
 
-  File.write(args[:out_merged_sbom], JSON.pretty_generate(builder.merged_sbom))
-  warn "Wrote #{args[:out_merged_sbom]}"
-end
-
-# Only fail when enforce=true AND there is a :block-severity item.
-def exit_code(report)
-  blocks = report[:action_items].count { |a| a[:severity] == :block }
-  return 0 unless report.dig(:policy, :enforce) == true && blocks.positive?
-
-  warn "License policy ENFORCE: #{blocks} block-severity item(s) found."
-  1
-end
-
-def main(argv)
-  args = parse_args(argv)
-  policy_path = args[:policy] || "docs/compliance/license-policy.yml"
-  dispositions_path = args[:dispositions] || "docs/compliance/license-dispositions.yml"
-
-  unless File.exist?(policy_path)
-    warn "Policy file not found: #{policy_path}"
-    return 2
+    d = YAML.safe_load_file(path, permitted_classes: [ Date ])
+    d.is_a?(Hash) ? Array(d["dispositions"]) : []
   end
 
-  sboms = existing_sboms(args[:sboms])
-  if sboms.empty?
-    warn "No SBOMs found. Pass at least one --sbom NAME:PATH."
-    return 2
+  # Filter to SBOMs that actually exist (some CI artifacts may be optional).
+  def existing_sboms(sboms)
+    existing = sboms.select { |_n, path| File.exist?(path) }
+    missing = sboms.keys - existing.keys
+    warn "Skipping missing SBOMs: #{missing.join(', ')}" if missing.any?
+    existing
   end
 
-  builder = LicenseInventoryBuilder.new(
-    sboms: sboms,
-    policy: load_policy(policy_path),
-    dispositions: load_dispositions(dispositions_path),
-    git_sha: args[:git_sha] || ENV.fetch("GITHUB_SHA", nil)
-  )
-  report = builder.build
-  write_outputs(builder, report, args)
-  exit_code(report)
+  def write_outputs(builder, report, args)
+    if args[:out_json]
+      File.write(args[:out_json], builder.to_json_payload(report))
+      warn "Wrote #{args[:out_json]}"
+    else
+      puts builder.to_json_payload(report)
+    end
+
+    if args[:out_md]
+      File.write(args[:out_md], builder.to_markdown(report))
+      warn "Wrote #{args[:out_md]}"
+    end
+
+    return unless args[:out_merged_sbom]
+
+    File.write(args[:out_merged_sbom], JSON.pretty_generate(builder.merged_sbom))
+    warn "Wrote #{args[:out_merged_sbom]}"
+  end
+
+  # Only fail when enforce=true AND there is a :block-severity item.
+  def exit_code(report)
+    blocks = report[:action_items].count { |a| a[:severity] == :block }
+    return 0 unless report.dig(:policy, :enforce) == true && blocks.positive?
+
+    warn "License policy ENFORCE: #{blocks} block-severity item(s) found."
+    1
+  end
+
+  def main(argv)
+    args = parse_args(argv)
+    policy_path = args[:policy] || "docs/compliance/license-policy.yml"
+    dispositions_path = args[:dispositions] || "docs/compliance/license-dispositions.yml"
+
+    unless File.exist?(policy_path)
+      warn "Policy file not found: #{policy_path}"
+      return 2
+    end
+
+    sboms = existing_sboms(args[:sboms])
+    if sboms.empty?
+      warn "No SBOMs found. Pass at least one --sbom NAME:PATH."
+      return 2
+    end
+
+    builder = LicenseInventoryBuilder.new(
+      sboms: sboms,
+      policy: load_policy(policy_path),
+      dispositions: load_dispositions(dispositions_path),
+      git_sha: args[:git_sha] || ENV.fetch("GITHUB_SHA", nil)
+    )
+    report = builder.build
+    write_outputs(builder, report, args)
+    exit_code(report)
+  end
 end
 
 if __FILE__ == $PROGRAM_NAME
-  exit(main(ARGV) || 0)
+  exit(LicenseInventoryCLI.main(ARGV) || 0)
 end

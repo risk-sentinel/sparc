@@ -375,7 +375,7 @@ RSpec.describe LicenseInventoryBuilder do
     def run_main(*argv)
       original_out, original_err = $stdout, $stderr
       $stdout, $stderr = StringIO.new, StringIO.new
-      code = main(argv)
+      code = LicenseInventoryCLI.main(argv)
       [ code, $stdout.string ]
     ensure
       $stdout, $stderr = original_out, original_err
@@ -437,18 +437,18 @@ RSpec.describe LicenseInventoryBuilder do
       sbom_path = write_sbom("#{@tmpdir}/ruby.json", component("a", license_id: "MIT"))
 
       expect {
-        expect(main([ "--sbom", "ruby:#{sbom_path}", "--policy", "#{@tmpdir}/none.yml" ])).to eq(2)
+        expect(LicenseInventoryCLI.main([ "--sbom", "ruby:#{sbom_path}", "--policy", "#{@tmpdir}/none.yml" ])).to eq(2)
       }.to output(/Policy file not found/).to_stderr
     end
 
     it "exits 2 when none of the given SBOMs exist, naming the missing ones" do
       expect {
-        expect(main([ "--sbom", "ruby:#{@tmpdir}/gone.json", "--policy", write_policy ])).to eq(2)
+        expect(LicenseInventoryCLI.main([ "--sbom", "ruby:#{@tmpdir}/gone.json", "--policy", write_policy ])).to eq(2)
       }.to output(/Skipping missing SBOMs: ruby.*No SBOMs found/m).to_stderr
     end
 
     it "refuses an --sbom argument without NAME:PATH" do
-      expect { main([ "--sbom", "ruby-only", "--policy", write_policy ]) }
+      expect { LicenseInventoryCLI.main([ "--sbom", "ruby-only", "--policy", write_policy ]) }
         .to raise_error(ArgumentError, /--sbom expects NAME:PATH/)
     end
   end
