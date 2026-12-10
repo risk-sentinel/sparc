@@ -75,7 +75,13 @@ RSpec.describe "Button role contrast (#950)" do
   def token_block(theme)
     selector = theme == :dark ? '[data-bs-theme="dark"]' : '[data-bs-theme="light"]'
     blocks = stripped_css.scan(/(?:^|\n)([^{}\n]*#{Regexp.escape(selector)}[^{}]*)\{([^{}]*)\}/m)
-    hit = blocks.find { |_sel, body| body.include?("--sparc-i-neutral") }
+    # #1447: the light block's selector list also names
+    # `[data-bs-theme="dark"] .sparc-gradient-header .sparc-action...` (header
+    # buttons take the light tokens in both themes). A theme block is one whose
+    # selector list holds the theme selector ITSELF, as a whole item.
+    hit = blocks.find do |sel, body|
+      sel.split(",").map(&:strip).include?(selector) && body.include?("--sparc-i-neutral")
+    end
     hit or raise "could not find the #{theme} intent token block (no block carrying --sparc-i-*)"
     hit[1]
   end

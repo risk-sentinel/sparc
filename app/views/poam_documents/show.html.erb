@@ -111,34 +111,35 @@
     </div>
   </div>
 
-  <%# ── Summary stats ── %>
+  <%# ── Summary stats. #1447: counts are white on the gradient; each status
+       is carried by its tile tint and left rule (.sparc-hero-tile--tinted). ── %>
   <div class="sparc-poam-hero-tiles">
     <div class="sparc-hero-tile rounded-3">
       <div class="sparc-hero-tile-count"><%= @total_items %></div>
       <div class="sparc-hero-tile-label">Total Items</div>
     </div>
     <div class="sparc-hero-tile rounded-3 sparc-hero-tile--tinted sparc-accent--red">
-      <div class="sparc-hero-tile-count sparc-heading-danger"><%= open_count %></div>
+      <div class="sparc-hero-tile-count"><%= open_count %></div>
       <div class="sparc-hero-tile-label">Open</div>
     </div>
     <div class="sparc-hero-tile rounded-3 sparc-hero-tile--tinted sparc-accent--orange">
-      <div class="sparc-hero-tile-count sparc-heading-assessment"><%= other_count %></div>
+      <div class="sparc-hero-tile-count"><%= other_count %></div>
       <div class="sparc-hero-tile-label">In Progress</div>
     </div>
     <div class="sparc-hero-tile rounded-3 sparc-hero-tile--tinted sparc-accent--green">
-      <div class="sparc-hero-tile-count sparc-heading-implementation"><%= closed_count %></div>
+      <div class="sparc-hero-tile-count"><%= closed_count %></div>
       <div class="sparc-hero-tile-label">Closed</div>
     </div>
     <div class="sparc-hero-tile rounded-3 sparc-hero-tile--tinted sparc-accent--blue">
-      <div class="sparc-hero-tile-count sparc-heading-controls"><%= @risk_count %></div>
+      <div class="sparc-hero-tile-count"><%= @risk_count %></div>
       <div class="sparc-hero-tile-label">Risks</div>
     </div>
     <div class="sparc-hero-tile rounded-3 sparc-hero-tile--tinted sparc-accent--purple">
-      <div class="sparc-hero-tile-count sparc-heading-enterprise"><%= @observation_count %></div>
+      <div class="sparc-hero-tile-count"><%= @observation_count %></div>
       <div class="sparc-hero-tile-label">Observations</div>
     </div>
     <div class="sparc-hero-tile rounded-3 sparc-hero-tile--tinted sparc-accent--carrot">
-      <div class="sparc-hero-tile-count sparc-heading-assessment"><%= @finding_count %></div>
+      <div class="sparc-hero-tile-count"><%= @finding_count %></div>
       <div class="sparc-hero-tile-label">Findings</div>
     </div>
   </div>

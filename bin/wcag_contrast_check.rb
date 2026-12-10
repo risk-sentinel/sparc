@@ -25,10 +25,14 @@ raw = File.read(THEME_FILE)
 # Pull the two theme blocks (light + dark). The selectors are exact and
 # the blocks are the FIRST `{ ... }` after them.
 # #1133 — the theme file is not shaped the way this check reads it.
+# #1447 — the selector must START a line and be followed by `{` or `,`: that is
+# the theme block's own header. A bare text search also matched
+# `[data-bs-theme="dark"] .sparc-gradient-header ...` inside the light block's
+# selector list, and read the light tokens as the dark theme.
 class ThemeParseError < StandardError; end
 
 def extract_block(raw, selector)
-  idx = raw.index(selector)
+  idx = raw.index(/^#{Regexp.escape(selector)}\s*[{,]/)
   raise ThemeParseError, "selector not found: #{selector}" unless idx
   start = raw.index("{", idx)
   raise ThemeParseError, "open brace not found after #{selector}" unless start
@@ -200,6 +204,36 @@ end
 
 light_rows, light_failures = evaluate("light", light, PAIRS, LIGHT_BUTTON_CONTRACT)
 dark_rows,  dark_failures  = evaluate("dark",  dark,  PAIRS, DARK_BUTTON_CONTRACT)
+
+# The SAR enrich reference chip (#1447, from sparc-958): text on a 15% tint of
+# its own blue, on a card. Its colours are literals in the rule, not tokens, so
+# they are read from the rule itself; a missing dark override means the light
+# colour applies in dark mode too, which is the defect this guards. The tint is
+# composited over each card surface of the theme.
+def chip_rows(raw, mode, tokens)
+  base = raw[/^\.sparc-enrich-ref-chip \{[^}]*\}/] or return [ [ "reference chip", nil, nil, "RULE NOT FOUND", "FAIL", :text ] ]
+  fg = base[/[^-]color:\s*(#\h{6})/, 1]
+  if mode == "dark"
+    override = raw[/^\[data-bs-theme="dark"\] \.sparc-enrich-ref-chip \{[^}]*\}/]
+    fg = override[/color:\s*(#\h{6})/, 1] if override
+  end
+  r, g, b, a = base[/background:\s*rgba\(([^)]+)\)/, 1].split(",").map(&:to_f)
+  %w[sparc-surface sparc-surface-alt].map do |surface|
+    under = to_rgb(resolve(tokens, surface))
+    bg = [ r, g, b ].zip(under).map { |c, u| (a * c) + ((1 - a) * u) }
+    ratio = contrast(hex_to_rgb(fg), bg).round(2)
+    v = verdict(ratio, :text)
+    [ "reference chip text on its tint over #{surface}", fg, "rgba(#{r.to_i},#{g.to_i},#{b.to_i},#{a}) on #{resolve(tokens, surface)}",
+      "#{ratio}  #{v}", v, :text ]
+  end
+end
+
+{ "light" => [ light, light_rows, light_failures ], "dark" => [ dark, dark_rows, dark_failures ] }.each do |mode, (tokens, rows, failures)|
+  chip_rows(raw, mode, tokens).each do |row|
+    rows << row
+    failures << "[#{mode}] FAIL: #{row[0]} = #{row[3]}" unless row[4] == "AA"
+  end
+end
 
 if report_mode
   puts "# WCAG 2.1 AA contrast check — sparc-theme.css\n\n"
