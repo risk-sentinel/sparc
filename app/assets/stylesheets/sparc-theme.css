@@ -14,7 +14,13 @@
    ═══════════════════════════════════════════════════════════════════ */
 
 :root,
-[data-bs-theme="light"] {
+[data-bs-theme="light"],
+/* #1447: an action button on the blue gradient header takes the LIGHT theme's
+   tokens in both themes. The dark theme's button colours are tuned for a
+   near-black page and measured 3.4-4.4:1 on the gradient. The publish dialog
+   that renders inside the header keeps the page theme. Fills: see
+   "emphasis, ON THE GRADIENT HEADER" below. */
+[data-bs-theme="dark"] .sparc-gradient-header .sparc-action:not(.sparc-modal-centered *) {
   /* Backgrounds */
   --bs-body-bg: #f5f5f5;
   --bs-secondary-bg: #f8f9fa;
@@ -215,12 +221,34 @@
   font-size: 1.05rem;
 }
 
-/* Gradient overlays on cards — must override card background */
+/* Gradient overlays on cards — must override card background.
+   #1447: the light end is #1a5276 (main's .sparc-heading-controls blue), not
+   #3498db. White text on the old light end measured 3.1:1, and on a tile's
+   15% white wash 2.6:1, below AA for every label on the header. On #1a5276 a
+   tile label measures 5.7:1. */
 .card.sparc-gradient-header,
 .sparc-gradient-header {
-  background: linear-gradient(135deg, var(--sparc-ink) 0%, #3498db 100%) !important;
+  background: linear-gradient(135deg, var(--sparc-ink) 0%, #1a5276 100%) !important;
   color: white;
   border-color: transparent;
+}
+
+/* #1447: text on the gradient is full white. The translucent colours these
+   classes carry (40-75% white) measured 2.4-4.2:1 on the gradient in Chrome,
+   and still 2.7-3.4:1 for the faintest on the darker light end; axe reports
+   text over a gradient as "needs review", so nothing failed. Scoped to the
+   gradient header: the same classes on the navy dashboard header are a
+   separate question. */
+.sparc-gradient-header .sparc-hero-tile-label,
+.sparc-gradient-header .sparc-score-label,
+.sparc-gradient-header .sparc-chip-label,
+.sparc-gradient-header .sparc-header-subtitle,
+.sparc-gradient-header .sparc-header-meta,
+.sparc-gradient-header .sparc-version-badge,
+.sparc-gradient-header .sparc-color-white-45,
+.sparc-gradient-header .sparc-color-white-50,
+.sparc-gradient-header .sparc-color-white-70 {
+  color: #fff;
 }
 
 .card.sparc-dashboard-header,
@@ -3198,6 +3226,29 @@ button.sparc-heatmap-badge { border: 0; }
   border-color: var(--sparc-action-c);
 }
 
+/* ── emphasis, ON THE GRADIENT HEADER (#1447) ─────────────────────────
+   The light fills above, restored inside the gradient header in the dark
+   theme, where the "no fill" rules would otherwise leave light-theme ink on
+   the blue. Same formulas as "emphasis, LIGHT"; the tokens they read come
+   from the light block (see the top of this file). */
+[data-bs-theme="dark"] .sparc-gradient-header .sparc-action--solid:not(.sparc-modal-centered *),
+[data-bs-theme="dark"] .sparc-gradient-header .sparc-action--outline:not(.sparc-modal-centered *) {
+  background: color-mix(in srgb, var(--sparc-action-c) 20%, #fff);
+  border-color: var(--sparc-action-c);
+}
+[data-bs-theme="dark"] .sparc-gradient-header .sparc-action--solid:not(.sparc-modal-centered *) { border-width: 2px; }
+[data-bs-theme="dark"] .sparc-gradient-header .sparc-action--ghost:not(.sparc-modal-centered *) {
+  background: color-mix(in srgb, var(--sparc-action-c) 12%, #fff);
+  border-color: color-mix(in srgb, var(--sparc-action-c) 34%, transparent);
+}
+[data-bs-theme="dark"] .sparc-gradient-header .sparc-action--solid:not(.sparc-modal-centered *):hover,
+[data-bs-theme="dark"] .sparc-gradient-header .sparc-action--outline:not(.sparc-modal-centered *):hover {
+  background: color-mix(in srgb, var(--sparc-action-c) 32%, #fff);
+}
+[data-bs-theme="dark"] .sparc-gradient-header .sparc-action--ghost:not(.sparc-modal-centered *):hover {
+  background: color-mix(in srgb, var(--sparc-action-c) 22%, #fff);
+}
+
 /* ── focus, disabled, size ───────────────────────────────────────────── */
 .sparc-action:focus-visible {
   outline: 2px solid var(--sparc-action-c);
@@ -3379,7 +3430,8 @@ button.sparc-heatmap-badge { border: 0; }
 .sparc-enrich-field-caption { font-size: 0.7rem; margin-bottom: 0.35rem; }
 
 /* Inline reference chip. NOTE: hard-coded colours, not tokens — flagged for #1088. */
-.sparc-enrich-ref-chip { background: rgba(52,152,219,0.15); color: #2980b9; border: 1px solid rgba(52,152,219,0.3); font-weight: 500; }
+.sparc-enrich-ref-chip { background: rgba(52,152,219,0.15); color: #1a5276; border: 1px solid rgba(52,152,219,0.3); font-weight: 500; }
+[data-bs-theme="dark"] .sparc-enrich-ref-chip { color: #5dade2; }
 
 /* <code> that should not carry the code background. */
 .sparc-code-plain { background: transparent; color: inherit; }
@@ -4023,10 +4075,16 @@ button.sparc-heatmap-badge { border: 0; }
    `color-mix(... N%, transparent)` is equivalent to the rgba it replaces:
    mixing with transparent scales alpha to N% and leaves the channels, so
    15% of #e74c3c IS rgba(231,76,60,0.15). Sits on top of .sparc-hero-tile,
-   whose own rgba(255,255,255,0.15) background it overrides. */
+   whose own rgba(255,255,255,0.15) background it overrides.
+
+   #1447: the count on the tile is white, so the status colour lives in the
+   tint and a solid 3px left rule, the look `.sparc-border-l-3` gives the SAP
+   chips. It is declared here because the `border` shorthand above would
+   override that class's left edge. */
 .sparc-hero-tile--tinted {
   background: color-mix(in srgb, var(--sparc-accent) 15%, transparent);
   border: 1px solid color-mix(in srgb, var(--sparc-accent) 30%, transparent);
+  border-left: 3px solid var(--sparc-accent);
 }
 
 /* The items table, which scrolls horizontally inside its card. */
