@@ -3705,3 +3705,45 @@ findings:
     kev_listed: false
   verified_absent_on: '2026-12-02'
   verified_by: grype 0.114.0 (DB built 2026-12-02 06:27 UTC) and Trivy 0.74.0, image scan of sparc:1413-cf6ea06d (arm64, RHEL 10.3), sqlite-libs 3.46.1-7.el10_3
+- cve_id: CVE-2026-124851
+  package: libzstd
+  installed_version: 1.5.5-9.el10
+  fixed_version: none available upstream (not-fixed)
+  severity: HIGH
+  disposition: remediated
+  rationale: 'REMEDIATED (2026-12-12: UBI 10 base release 1796911023 carries libzstd 1.5.5-9.el10_3.1, Red Hat''s fix, RHSA-2026:109203 of 2026-12-07). PRESENT IN THE BASE IMAGE''S libzstd 1.5.5-9.el10 [rpm]. When decompressing streaming data,
+    zstd fails to invalidate expired frame history after the output buffer wraps, so crafted input with
+    malformed offsets, fed to a REUSED decompression context, can expose up to 64 KiB of uninitialized
+    memory or earlier decompressed data in the output (information disclosure). Red Hat rates it 7.5
+    (CVSS 3.1 AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H); the CNA rates it 3.7 (AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:N/A:N).
+    Red Hat el10 data: not-fixed, no package to take. NOT INTRODUCED BY A CODE CHANGE: first reported by
+    grype on its database built 2026-12-02 06:27 UTC, against the v1.17.11 base (sparc:1412-4ac5d0c8) and
+    the 1796161733 base (sparc:1413-cf6ea06d) alike. Deferred as a POA&M with a risk_adjustment deviation
+    until Red Hat ships a fix, which the next image build then takes.'
+  nist_control: si-2
+  reviewed_by: '@clem-field'
+  discovery_date: '2026-12-02'
+  next_review_date: '2027-01-01'
+  deviation:
+    type: risk_adjustment
+    risk_status: deviation-approved
+    approved_by: "@clem-field"
+    approved_in: "risk-sentinel/sparc#1413"
+    approved_at: "2026-12-02"
+    approval_mechanism: approve-deviation-comment
+    adjusted_severity: LOW
+    adjustment_rationale: HIGH grades a process that decompresses attacker-supplied zstd streams through a
+      reused context. Nothing SPARC runs loads libzstd (measured 2026-12-02, below). No fix exists to
+      apply, so the residual is what is being accepted until Red Hat ships one.
+    mitigating_factors:
+    - description: only libarchive, libgnutls and libsystemd link libzstd, and no library or executable in
+        the image links any of those three - not Ruby, its native gems, libpq or OpenSSL (every ELF file
+        and shared object searched, sparc:1413-cf6ea06d arm64, measured 2026-12-02)
+    - description: SPARC decompresses no zstd input - uploads are parsed as JSON, XML, YAML or ZIP (rubyzip,
+        deflate), and no zstd codec is configured for HTTP, the cache or Active Storage
+    - description: the container listens only on SPARC's HTTP port (ECS Fargate, no exec); there is no
+        archive-extraction or package-management path reachable at runtime
+    kev_checked: '2026-12-02'
+    kev_listed: false
+  verified_absent_on: '2026-12-12'
+  verified_by: grype 0.114.0 (DB built 2026-12-12 06:22 UTC) and Trivy 0.74.0, image scans of sparc:v2.0.2 f341f9b52a05 and, on v1, sparc:v1.17.13 6b7860f6ce5c (arm64, RHEL 10.3), libzstd 1.5.5-9.el10_3.1
