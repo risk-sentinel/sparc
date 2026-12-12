@@ -108,9 +108,10 @@ def _over(fg, bg):
 
 
 # v2: the home page has no gradient header; the section summary is on the
-# boundary list, a converter and a CDEF coverage result.
+# classic boundary list (the default is the organization's Boundaries tab,
+# which has none), a converter and a CDEF coverage result.
 SCREENS = [
-    ("section summary (boundaries)", "/authorization_boundaries"),
+    ("section summary (boundaries)", "/authorization_boundaries?classic=1"),
     ("section summary (converter)", ("/converters", "/converters")),
     ("section summary (CDEF coverage)", ("/cdef_coverage", "/cdef_coverage")),
     ("POA&M document", ("/poam_documents", "/poam_documents")),
