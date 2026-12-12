@@ -246,12 +246,27 @@
   font-size: 1.05rem;
 }
 
-/* Gradient overlays on cards — must override card background */
+/* Gradient overlays on cards — must override card background.
+   #1447: the light end is #1a5276 (the .sparc-heading-controls blue), not
+   #3498db. White text on the old light end measured 3.1:1, and on a tile's
+   15% white wash 2.6:1, below AA for every label on the header. On #1a5276 a
+   tile label measures 5.7:1. */
 .card.sparc-gradient-header,
 .sparc-gradient-header {
-  background: linear-gradient(135deg, var(--sparc-ink) 0%, #3498db 100%) !important;
+  background: linear-gradient(135deg, var(--sparc-ink) 0%, #1a5276 100%) !important;
   color: white;
   border-color: transparent;
+}
+
+/* #1447: text on the gradient is full white. The translucent colours these
+   classes carry (45-75% white) measured 2.7-4.3:1 on the gradient in Chrome;
+   axe reports text over a gradient as "needs review", so nothing failed.
+   Scoped to the gradient header: the same classes on the navy dashboard
+   header are a separate question. */
+.sparc-gradient-header .sparc-hero-tile-label,
+.sparc-gradient-header .sparc-score-label,
+.sparc-gradient-header .sparc-chip-label {
+  color: #fff;
 }
 
 .card.sparc-dashboard-header,
@@ -4777,10 +4792,16 @@ button.sparc-heatmap-badge { border: 0; }
    `color-mix(... N%, transparent)` is equivalent to the rgba it replaces:
    mixing with transparent scales alpha to N% and leaves the channels, so
    15% of #e74c3c IS rgba(231,76,60,0.15). Sits on top of .sparc-hero-tile,
-   whose own rgba(255,255,255,0.15) background it overrides. */
+   whose own rgba(255,255,255,0.15) background it overrides.
+
+   #1447: the count on the tile is white, so the status colour lives in the
+   tint and a solid 3px left rule, the look `.sparc-border-l-3` gives the SAP
+   chips. It is declared here because the `border` shorthand above would
+   override that class's left edge. */
 .sparc-hero-tile--tinted {
   background: color-mix(in srgb, var(--sparc-accent) 15%, transparent);
   border: 1px solid color-mix(in srgb, var(--sparc-accent) 30%, transparent);
+  border-left: 3px solid var(--sparc-accent);
 }
 
 /* The items table, which scrolls horizontally inside its card. */
