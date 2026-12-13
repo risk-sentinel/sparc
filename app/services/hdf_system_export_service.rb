@@ -335,7 +335,7 @@ class HdfSystemExportService
   # Same rule as the OSCAL CDEF export: keep an upstream uuid when it is one,
   # derive a stable one when the source supplied something else.
   def indexed_component_id(doc, uuid)
-    return uuid if OscalComponentDefinitionExportService::OSCAL_UUID.match?(uuid.to_s)
+    return uuid if BackMatterResource::OSCAL_UUID_REGEX.match?(uuid.to_s)
 
     OscalUuidService.derived(doc.uuid, "cdef-component-#{uuid}")
   end
