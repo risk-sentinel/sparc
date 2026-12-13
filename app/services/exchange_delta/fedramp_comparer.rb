@@ -9,8 +9,9 @@ class ExchangeDelta
   #   security-decision-record      fedRampRequirements by frrID,
   #                                 keySecurityIndicators by ksiId,
   #                                 securityControls by controlId
-  #   certification-package-overview  identity fields: certification type or
-  #                                 class, package ID, trust-center address
+  #   certification-package-overview  identity fields: certification type,
+  #                                 path and class, package ID, trust-center
+  #                                 address
   #
   # Every type: a field FedRAMP's schema requires going blank (the PR 1
   # completeness check) is a regression, and filling one back in an
@@ -253,9 +254,10 @@ class ExchangeDelta
 
     # ── certification package overview ────────────────────────────────
 
-    # Identity fields are a regression whichever way they change: the issue
-    # flags a class change as top priority, and a moved trust center is where
-    # SPARC pulls from.
+    # Identity fields are a regression whichever way they change: the
+    # certification profile (type, path, class) decides which FedRAMP rules
+    # apply, the issue flags a class change as top priority, and a moved trust
+    # center is where SPARC pulls from.
     def cpo_fields
       JsonDiff.walk(@was, @now, skip: method(:suppressed?)) do |ptr, was, now|
         label = CPO_IDENTITY.find { |p, _| p == ptr || p.start_with?("#{ptr}/") }&.last
