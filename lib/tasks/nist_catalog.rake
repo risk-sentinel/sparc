@@ -71,13 +71,22 @@ namespace :catalog do
     path = NistCatalogSource.release_data_path
     path.write("#{JSON.pretty_generate(record)}\n")
 
+    # The report follows the sidecar's flag, so it never asks for a change
+    # already made, and a released sidecar no release backs is an error.
     carrying = NistCatalogSource.releases_requiring_action(record)
+    tags = carrying.map { |r| r["tag"] }.join(", ")
     puts "  recorded #{releases.size} release(s) in #{path.relative_path_from(Rails.root)}"
-    if carrying.any?
-      puts "  NIST release #{carrying.map { |r| r['tag'] }.join(', ')} carries #{commit[0, 8]}: " \
-           "replace the pre-release catalog and set pre_release to false."
+    if NistCatalogSource.pre_release?
+      if carrying.any?
+        puts "  NIST release #{tags} carries #{commit[0, 8]}: replace the pre-release catalog and set pre_release to false."
+      else
+        puts "  no release carries #{commit[0, 8]} yet; the catalog stays pre-release."
+      end
+    elsif carrying.any?
+      puts "  the catalog is NIST release #{tags} (it carries #{commit[0, 8]}); nothing to do."
     else
-      puts "  no release carries #{commit[0, 8]} yet; the catalog stays pre-release."
+      abort "  the sidecar says released, but no recorded NIST release carries #{commit[0, 8]}: " \
+            "check the pinned commit, or set pre_release back to true."
     end
   end
 end

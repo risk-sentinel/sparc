@@ -82,7 +82,11 @@ RSpec.describe "lib/tasks/nist_catalog.rake", type: :task do
 
     before { allow(NistCatalogSource).to receive(:release_data_path).and_return(dir.join("releases.json")) }
 
-    it "records each release and says none carries the commit yet" do
+    # The report follows the sidecar's flag (NistCatalogSource.pre_release?), so
+    # it never tells an operator to flip a flag that is already off, and it
+    # catches a mismatch in either direction.
+    it "records each release and says none carries the commit yet, while the catalog is pre-release" do
+      allow(NistCatalogSource).to receive(:pre_release?).and_return(true)
       stub_gh("commits/" => { "commit" => { "committer" => { "date" => "2026-10-22T00:00:00Z" } } },
               "releases?" => [ { "tag_name" => "v9.0.0", "published_at" => "2026-01-01T00:00:00Z" } ],
               "compare/" => { "status" => "ahead" })
@@ -96,7 +100,8 @@ RSpec.describe "lib/tasks/nist_catalog.rake", type: :task do
                                             "contains_fix_commit" => false } ])
     end
 
-    it "names a release whose tree already has the commit" do
+    it "names a release whose tree already has the commit, while the catalog is pre-release" do
+      allow(NistCatalogSource).to receive(:pre_release?).and_return(true)
       stub_gh("commits/" => { "commit" => { "committer" => { "date" => "2026-10-22T00:00:00Z" } } },
               "releases?" => [ { "tag_name" => "v9.1.0", "published_at" => "2026-11-01T00:00:00Z" } ],
               "compare/" => { "status" => "behind" })
@@ -104,6 +109,29 @@ RSpec.describe "lib/tasks/nist_catalog.rake", type: :task do
       expect { run("catalog:check_nist_release") }
         .to output(/NIST release v9\.1\.0 carries #{commit[0, 8]}: replace the pre-release catalog/).to_stdout
       expect(JSON.parse(dir.join("releases.json").read)["releases"].first["contains_fix_commit"]).to be(true)
+    end
+
+    it "says there is nothing to do once the catalog is that release" do
+      allow(NistCatalogSource).to receive(:pre_release?).and_return(false)
+      stub_gh("commits/" => { "commit" => { "committer" => { "date" => "2026-10-22T00:00:00Z" } } },
+              "releases?" => [ { "tag_name" => "v9.1.0", "published_at" => "2026-11-01T00:00:00Z" } ],
+              "compare/" => { "status" => "identical" })
+
+      expect { run("catalog:check_nist_release") }
+        .to output(/the catalog is NIST release v9\.1\.0 \(it carries #{commit[0, 8]}\); nothing to do/).to_stdout
+      expect(dir.join("releases.json")).to exist
+    end
+
+    it "fails, keeping what it recorded, when the sidecar says released but no recorded release carries the commit" do
+      allow(NistCatalogSource).to receive(:pre_release?).and_return(false)
+      stub_gh("commits/" => { "commit" => { "committer" => { "date" => "2026-10-22T00:00:00Z" } } },
+              "releases?" => [ { "tag_name" => "v9.0.0", "published_at" => "2026-01-01T00:00:00Z" } ],
+              "compare/" => { "status" => "ahead" })
+
+      expect { run("catalog:check_nist_release") }
+        .to raise_error(SystemExit)
+        .and output(/the sidecar says released, but no recorded NIST release carries #{commit[0, 8]}/).to_stderr
+      expect(dir.join("releases.json")).to exist
     end
 
     it "stops, writing nothing, when gh fails" do
