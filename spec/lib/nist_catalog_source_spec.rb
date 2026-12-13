@@ -64,13 +64,20 @@ RSpec.describe NistCatalogSource do
   end
 
   describe "pre-release" do
-    it "is flagged, from the sidecar" do
-      expect(provenance["pre_release"]).to be(true)
-      expect(described_class.pre_release?).to be(true)
-      expect(provenance).to include("source_branch" => "main")
+    # usnistgov/oscal-content v1.6.0 (2026-10-22) is the pinned commit, so the
+    # bundled catalog is a NIST release: same bytes, no longer pre-release.
+    it "is not pre-release once a NIST release contains the pinned commit" do
+      expect(provenance["pre_release"]).to be(false)
+      expect(described_class.pre_release?).to be(false)
+      expect(provenance).to include("source_release_tag" => "v1.6.0",
+                                    "source_commit" => "f0de6d8d8c059d374f15e0ae07508d82e370fc1d")
+      record = JSON.parse(described_class.release_data_path.read)
+      release = record["releases"].find { |r| r["tag"] == provenance["source_release_tag"] }
+      expect(release).to include("contains_fix_commit" => true)
     end
 
-    it "flags a catalog from either pre-release file, or one the data migration patched, and nothing else" do
+    it "flags a catalog from either pre-release file, or one the data migration patched, and nothing else, while the source is pre-release" do
+      allow(described_class).to receive(:pre_release?).and_return(true)
       develop = build(:control_catalog, oscal_uuid: described_class::DEVELOP_UUID)
       main = build(:control_catalog, metadata_extra: { "catalog_uuid" => described_class::MAIN_1_2_3_UUID })
       patched = build(:control_catalog, oscal_uuid: described_class::RELEASED_V5_2_0_UUID,
@@ -102,12 +109,18 @@ RSpec.describe NistCatalogSource do
       expect(record["fix_commit"]).to eq(provenance["source_commit"])
     end
 
-    it "fails once a recorded NIST release carries the fixes, while the catalog is still pre-release" do
+    # Both ways: flagged while no recorded release carries the pinned commit,
+    # and not flagged once one does.
+    it "is pre-release exactly while no recorded NIST release carries the fixes" do
       action = described_class.releases_requiring_action(record)
 
-      expect(action).to be_empty,
-        "NIST release #{action.map { |r| r['tag'] }.join(', ')} postdates or carries the develop fixes: " \
-        "replace the pre-release catalog with NIST's release and set pre_release to false"
+      expect(described_class.pre_release?).to eq(action.empty?),
+        if described_class.pre_release?
+          "NIST release #{action.map { |r| r['tag'] }.join(', ')} postdates or carries the pinned fixes: " \
+            "replace the pre-release catalog with NIST's release and set pre_release to false"
+        else
+          "the sidecar says released, but no recorded NIST release carries #{provenance['source_commit']}"
+        end
     end
 
     describe ".releases_requiring_action" do

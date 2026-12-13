@@ -94,7 +94,8 @@ RSpec.describe FixRev5DevelopCatalogParts do
       expect(part.uuid).to eq(OscalUuidService.derived(sa24.uuid, "catalog-part:assessment-objective", "sa-24_obj.b-6"))
     end
 
-    it "stamps the catalog with the commit, which the pre-release flag reads" do
+    it "stamps the catalog with the commit, which the pre-release flag reads while the source is pre-release" do
+      allow(NistCatalogSource).to receive(:pre_release?).and_return(true)
       migration.up
 
       stamp = catalog.reload.metadata_extra["nist_develop_patch"]
