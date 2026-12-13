@@ -198,6 +198,14 @@ RSpec.describe ExchangeDelta::FedrampComparer do
       )
     end
 
+    # Package overview 0.5.0 carries the whole certification profile; the path
+    # decides which FedRAMP rules apply, as the type and class do.
+    it "classes a certification path change as a regression" do
+      result = compare(cpo(certificationPath: "Program", certificationClass: "B"),
+                       cpo(certificationPath: "Agency", certificationClass: "B"), type)
+      expect(kinds(result)).to contain_exactly([ :regression, "Certification path: Program → Agency" ])
+    end
+
     it "classes a moved trust center as a regression" do
       after = cpo
       after["serviceProperties"]["trustCenter"]["url"] = "https://elsewhere.example"

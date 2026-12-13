@@ -46,11 +46,14 @@ class ExchangeDelta
     VULN_FIELDS = %w[/currentRating /finalDisposition /overdueStatus
                      /isInternetReachable /isLikelyExploitable].freeze
 
-    # CPO identity fields: a change to any of them is always reviewed. A
-    # certification class field (certificationClass, when FedRAMP's class
-    # schema lands) is matched by name.
+    # CPO identity fields: a change to any of them is always reviewed. The
+    # certification profile (type, path, class; package overview 0.5.0) decides
+    # which FedRAMP rules apply. Any other certification class field is
+    # matched by name.
     CPO_IDENTITY = {
       "/serviceIdentification/certificationType" => "Certification type",
+      "/serviceIdentification/certificationPath" => "Certification path",
+      "/serviceIdentification/certificationClass" => "Certification class",
       "/serviceIdentification/fedRampPackageId" => "FedRAMP package ID",
       "/serviceProperties/trustCenter/url" => "Trust center address"
     }.freeze
