@@ -29,6 +29,18 @@ RSpec.describe "NIST pre-release flag on catalogs (#1228)", type: :request do
     end
   end
 
+  # The catalog's own card (card view) or row (table view) in the list, and
+  # whether it carries the Pre-release badge.
+  def badge_in_list?(catalog, view)
+    get control_catalogs_path(view: view)
+    expect(response).to have_http_status(:ok)
+    link = Nokogiri::HTML(response.body).css("a").find { |a| a.text.strip == catalog.name }
+    expect(link).to be_present, "#{catalog.name} is not in the #{view} list"
+    holder = link.ancestors.find { |n| n.name == "tr" || n["class"].to_s.split.include?("sparc-item-card") }
+    expect(holder).to be_present
+    holder.text.include?("Pre-release")
+  end
+
   def badge_on_page(catalog)
     get control_catalog_path(catalog.url_id)
     expect(response).to have_http_status(:ok)
@@ -47,7 +59,28 @@ RSpec.describe "NIST pre-release flag on catalogs (#1228)", type: :request do
 
       page = Nokogiri::HTML(response.body)
       expect(page.at_css("[data-testid='nist-pre-release-badge']")&.text).to eq("Pre-release")
-      expect(page.at_css("[data-testid='nist-pre-release-note']").text).to include(NistCatalogSource.source_commit.first(8))
+      note = page.css("[data-testid='nist-pre-release-note']")
+      expect(note.size).to eq(1)
+      expect(note.text).to include(NistCatalogSource.source_commit.first(8), "no NIST release carries")
+      # Not the 2026 corrections, which NIST released in v1.6.0.
+      expect(note.text).not_to include("SA-15(13)")
+    end
+
+    it "explains the mark the same way in the classic page layout" do
+      get control_catalog_path(unreleased.url_id, classic: 1)
+      expect(response).to have_http_status(:ok)
+      note = Nokogiri::HTML(response.body).css("[data-testid='nist-pre-release-note']")
+      expect(note.size).to eq(1)
+      expect(note.text).to include("no NIST release carries", NistCatalogSource.source_commit.first(8))
+    end
+
+    it "badges the unreleased catalog in the list, in card and table view, and no other" do
+      unreleased
+      develop
+      %w[card table].each do |view|
+        expect(badge_in_list?(unreleased, view)).to be(true), view
+        expect(badge_in_list?(develop, view)).to be(false), view
+      end
     end
 
     it "shows no badge on any other catalog" do
@@ -65,10 +98,7 @@ RSpec.describe "NIST pre-release flag on catalogs (#1228)", type: :request do
       expect(badge_on_page(bundled)).to be_nil
 
       bundled
-      get control_catalogs_path
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Invented bundled copy")
-      expect(response.body).not_to include("Includes NIST corrections not yet in a NIST release")
+      %w[card table].each { |view| expect(badge_in_list?(bundled, view)).to be(false), view }
 
       expect(api_flags(bundled, develop)).to eq([ false, false ])
     end
