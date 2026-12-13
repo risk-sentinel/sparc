@@ -3,7 +3,8 @@ name: Security Scanning
 on:
   pull_request:
   push:
-    branches: [ main ]
+    # Owner 2026-12-12: `main` is v2 and `release-v1` is v1 (until 2027-02-01).
+    branches: [ main, release-v1 ]
   schedule:
     - cron: '0 6 * * 1'  # Every Monday at 06:00 UTC
   workflow_dispatch:
