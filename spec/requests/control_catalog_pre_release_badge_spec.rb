@@ -30,7 +30,7 @@ RSpec.describe "NIST pre-release flag on catalogs (#1228)", type: :request do
   end
 
   # The catalog's own card (card view) or row (table view) in the list, and
-  # whether it carries the Pre-release badge.
+  # whether it carries the Pre-release badge element.
   def badge_in_list?(catalog, view)
     get control_catalogs_path(view: view)
     expect(response).to have_http_status(:ok)
@@ -38,7 +38,7 @@ RSpec.describe "NIST pre-release flag on catalogs (#1228)", type: :request do
     expect(link).to be_present, "#{catalog.name} is not in the #{view} list"
     holder = link.ancestors.find { |n| n.name == "tr" || n["class"].to_s.split.include?("sparc-item-card") }
     expect(holder).to be_present
-    holder.text.include?("Pre-release")
+    holder.css("span.badge").any? { |badge| badge.text.strip == CollectionCardHelper::NIST_PRE_RELEASE_LABEL }
   end
 
   def badge_on_page(catalog)
@@ -66,12 +66,26 @@ RSpec.describe "NIST pre-release flag on catalogs (#1228)", type: :request do
       expect(note.text).not_to include("SA-15(13)")
     end
 
-    it "explains the mark the same way in the classic page layout" do
-      get control_catalog_path(unreleased.url_id, classic: 1)
-      expect(response).to have_http_status(:ok)
-      note = Nokogiri::HTML(response.body).css("[data-testid='nist-pre-release-note']")
-      expect(note.size).to eq(1)
-      expect(note.text).to include("no NIST release carries", NistCatalogSource.source_commit.first(8))
+    # The page has two layouts: the shell (signed in) and the classic one a
+    # signed-out reader gets when a deployment shares its catalogs
+    # (SPARC_PUBLIC_CATALOGS). Each renders the badge and the note once.
+    it "shows the badge and the note once in each page layout" do
+      { signed_in: "small", signed_out: "sparc-mt-05" }.each do |who, layout_class|
+        if who == :signed_out
+          # sign_in_as stubs these two, so a signed-out reader overrides them.
+          allow_any_instance_of(ApplicationController).to receive(:current_user).and_return(nil)
+          allow_any_instance_of(ApplicationController).to receive(:signed_in?).and_return(false)
+          allow(SparcConfig).to receive(:public_catalogs?).and_return(true)
+        end
+        get control_catalog_path(unreleased.url_id)
+        expect(response).to have_http_status(:ok), who.to_s
+        page = Nokogiri::HTML(response.body)
+        expect(page.css("[data-testid='nist-pre-release-badge']").size).to eq(1), who.to_s
+        note = page.css("[data-testid='nist-pre-release-note']")
+        expect(note.size).to eq(1), who.to_s
+        expect(note.first["class"].split).to include(layout_class), who.to_s
+        expect(note.text).to include("no NIST release carries", NistCatalogSource.source_commit.first(8))
+      end
     end
 
     it "badges the unreleased catalog in the list, in card and table view, and no other" do

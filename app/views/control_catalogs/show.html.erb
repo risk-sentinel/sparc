@@ -30,7 +30,7 @@
       <span class="badge sparc-status--<%= { "JSON" => "info", "XML" => "success", "YAML" => "purple", "YML" => "purple" }[ext] || "neutral" %>"><%= ext %></span>
     <% end %>
     <% if @control_catalog.nist_pre_release? %>
-      <span class="badge sparc-status--warning" data-testid="nist-pre-release-badge">Pre-release</span>
+      <%= nist_pre_release_badge %>
     <% end %>
   <% end %>
   <% catalog_after = capture do %>
@@ -71,7 +71,7 @@
           <span class="badge sparc-status--<%= ext_variant %> sparc-fs-055 sparc-va-middle"><%= ext %></span>
         <% end %>
         <% if @control_catalog.nist_pre_release? %>
-          <span class="badge sparc-status--warning sparc-fs-055 sparc-va-middle" data-testid="nist-pre-release-badge">Pre-release</span>
+          <%= nist_pre_release_badge("sparc-fs-055 sparc-va-middle") %>
         <% end %>
       </h2>
       <% if @control_catalog.nist_pre_release? %>

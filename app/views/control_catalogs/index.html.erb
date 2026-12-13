@@ -64,7 +64,7 @@
                 <span class="badge sparc-status--<%= ext_variant %> sparc-fs-065 sparc-va-middle sparc-ml-035"><%= ext %></span>
               <% end %>
               <% if catalog.nist_pre_release? %>
-                <span class="badge sparc-status--warning sparc-fs-065 sparc-va-middle sparc-ml-035" title="Includes NIST corrections not yet in a NIST release">Pre-release</span>
+                <%= nist_pre_release_badge("sparc-fs-065 sparc-va-middle sparc-ml-035") %>
               <% end %>
             </td>
             <td><%= catalog.version.presence || "—" %></td>

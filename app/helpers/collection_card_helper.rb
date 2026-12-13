@@ -12,6 +12,17 @@
 # state it is in, and how big it is — without the reader opening it. Fields that
 # only matter once you are inside stay inside.
 module CollectionCardHelper
+  # #1228 — the one label for a catalog carrying NIST content no release
+  # carries yet: the card view's badge and nist_pre_release_badge both use it.
+  NIST_PRE_RELEASE_LABEL = "Pre-release"
+
+  # The Pre-release badge on a catalog page (both layouts) and in the list
+  # table; size_class is that place's type size. Its page note explains it.
+  def nist_pre_release_badge(size_class = nil)
+    tag.span(NIST_PRE_RELEASE_LABEL, class: [ "badge", "sparc-status--warning", size_class ].compact_blank.join(" "),
+                                     data: { testid: "nist-pre-release-badge" })
+  end
+
   # The four artifact documents (SSP, SAR, SAP, POA&M) share a shape: a
   # lifecycle, a parse status, a version, a control or item count. Their
   # differences are the count's name and whether OSCAL enrichment applies.
@@ -45,7 +56,7 @@ module CollectionCardHelper
     # #1228 — a catalog carrying NIST content no release carries says so here
     # too, not only on its own page.
     if doc.respond_to?(:nist_pre_release?) && doc.nist_pre_release?
-      badges << { text: "Pre-release", class: "badge sparc-status--warning rounded fw-semibold" }
+      badges << { text: NIST_PRE_RELEASE_LABEL, class: "badge sparc-status--warning rounded fw-semibold" }
     end
 
     unless enriched.nil?
