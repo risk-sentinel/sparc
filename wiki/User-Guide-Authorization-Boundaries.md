@@ -193,7 +193,11 @@ Decision Record carries.
   Record version** counts up with every change.
 - The **Security Decision Record** card downloads the record, written from these
   answers and from the SSP's controls, parameters, ports and protocols (FedRAMP's
-  assigned parameter values fill any the SSP leaves unset, for Rev5). It needs
+  assigned parameter values fill any the SSP leaves unset, for Rev5). Each
+  control's status is FedRAMP's of the same name: Implemented, Partially
+  Implemented, Planned, Alternative Implementation or Not Applicable. A control
+  whose parts differ is Partially Implemented, setting aside parts that are not
+  applicable. It needs
   the overview address. Beside it, SPARC lists what FedRAMP still requires: the
   rules not yet answered, the KSIs for 20x, the Rev5 baseline controls missing
   from the SSP, and ports and protocols. Record ports and protocols on the SSP's

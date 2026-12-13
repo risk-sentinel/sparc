@@ -46,6 +46,10 @@ module FedrampPackageOverview
     "service_acronym" => [ "serviceIdentification", "serviceAcronym", "Service acronym", true, :string ],
     "service_description" => [ "serviceIdentification", "serviceDescription", "Service description", true, :text ],
     "certification_type" => [ "serviceIdentification", "certificationType", "Certification type", true, :enum ],
+    # Package overview 0.5.0 (FedRAMP/schemas c233f2a): the rest of the
+    # certification profile, optional, beside the type.
+    "certification_path" => [ "serviceIdentification", "certificationPath", "Certification path", false, :enum ],
+    "certification_class" => [ "serviceIdentification", "certificationClass", "Certification class", false, :enum ],
     "website" => [ "serviceIdentification", "website", "Website", true, :url ],
     "logo" => [ "serviceIdentification", "logo", "Logo address", true, :logo ],
     "service_types" => [ "serviceProperties", "serviceType", "Service model", true, :enum_list ],
@@ -58,11 +62,10 @@ module FedrampPackageOverview
   # The trust center (serviceProperties.trustCenter, a FedRAMP repository).
   TRUST_CENTER_KEYS = %w[trust_center_url trust_center_description
                          trust_center_authentication_required trust_center_access_instructions].freeze
-  # The certification profile beside the type (certification_type above):
-  # path and class. Not part of the overview, whose schema has no field for
-  # them; they decide which FedRAMP rules apply (FedrampRules).
-  PROFILE_KEYS = %w[certification_path certification_class].freeze
-  PACKAGE_KEYS = (FIELDS.keys + TRUST_CENTER_KEYS + PROFILE_KEYS).freeze
+  # The certification profile (type, path, class) also decides which FedRAMP
+  # rules apply (FedrampRules).
+  PROFILE_KEYS = %w[certification_type certification_path certification_class].freeze
+  PACKAGE_KEYS = (FIELDS.keys + TRUST_CENTER_KEYS).freeze
   BUSINESS_CATEGORY_MAX = 10
   LIST_KEYS = FIELDS.select { |_, f| f[4] == :enum_list }.keys.freeze
 
@@ -168,7 +171,7 @@ module FedrampPackageOverview
   def fedramp_value(key) = (fedramp_package || {})[key.to_s]
 
   # [type, path, class], each nil until recorded.
-  def fedramp_profile = %w[certification_type certification_path certification_class].map { |k| fedramp_value(k) }
+  def fedramp_profile = PROFILE_KEYS.map { |k| fedramp_value(k) }
 
   def fedramp_profile_complete? = fedramp_profile.all?(&:present?)
 
@@ -290,9 +293,12 @@ module FedrampPackageOverview
   def fedramp_profile_is_offered
     type, path, klass = fedramp_profile
     choices = FedrampRules.profile_choices
-    { "Certification path" => [ path, choices[:paths] ], "Certification class" => [ klass, choices[:classes] ] }
-      .each do |label, (value, allowed)|
-        errors.add(:fedramp_package, "#{label} must be one of: #{allowed.join(', ')}") if value.present? && !allowed.include?(value)
+    # A value outside the schema's list is already reported by the field check.
+    { "certification_path" => [ path, choices[:paths] ], "certification_class" => [ klass, choices[:classes] ] }
+      .each do |key, (value, allowed)|
+        next if value.blank? || allowed.include?(value) || !self.class.fedramp_choices(key).include?(value)
+
+        errors.add(:fedramp_package, "#{FIELDS.dig(key, 2)} must be one of: #{allowed.join(', ')}")
       end
     return if errors.any?
 

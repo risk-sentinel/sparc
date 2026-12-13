@@ -70,7 +70,59 @@ RSpec.describe FedrampSecurityDecisionRecordService do
                                    "parameterValues" => [ { "parameterId" => "ac-02_odp.10", "parameterValue" => "90 days" } ])
     expect(controls["AC-6(1)"]["controlImplementationStatus"]).to eq("Partially Implemented")
     expect(controls["AC-6(1)"]["parameterValues"].map { |p| p["parameterId"] }).to include("ac-06.01_odp.02")
-    expect(controls["AC-8"]).not_to have_key("controlImplementationStatus")
+    expect(controls["AC-8"]["controlImplementationStatus"]).to eq("Not Applicable")
+  end
+
+  # SDR 1.1.2 (FedRAMP/schemas 5ab5b8a) takes FedRAMP's five statuses (Rev5 SDR
+  # rule: Implemented, Partially Implemented, Planned, Alternative
+  # Implementation, Not Applicable). Each SPARC status maps to the one of the
+  # same name; every export must validate.
+  describe "control implementation status (SDR 1.1.2)" do
+    def status_for(*statuses)
+      control = ssp.ssp_controls.create!(control_id: "ac-#{ssp.ssp_controls.count + 2}", title: "Control")
+      statuses.each { |status| statement(control, status: status) }
+      doc = described_class.new(boundary.reload).call
+      expect(schema_errors(doc)).to eq([])
+      doc["securityControls"].find { |c| c["controlId"] == control.control_id.upcase }["controlImplementationStatus"]
+    end
+
+    {
+      "implemented" => "Implemented",
+      "partial" => "Partially Implemented",
+      "planned" => "Planned",
+      "alternative" => "Alternative Implementation",
+      "not-applicable" => "Not Applicable"
+    }.each do |sparc, fedramp|
+      it "exports a #{sparc} control as #{fedramp} and validates against SDR 1.1.2" do
+        expect(status_for(sparc)).to eq(fedramp)
+      end
+    end
+
+    it "covers every SPARC implementation status" do
+      expect(described_class::STATUS.keys).to match_array(SspControlStatement::IMPLEMENTATION_STATUSES)
+    end
+
+    it "ignores not-applicable parts when the rest agree" do
+      expect(status_for("implemented", "not-applicable")).to eq("Implemented")
+      expect(status_for("planned", "not-applicable")).to eq("Planned")
+    end
+
+    it "reports Not Applicable only when every part is not applicable" do
+      expect(status_for("not-applicable", "not-applicable")).to eq("Not Applicable")
+    end
+
+    it "reports any other mix as Partially Implemented" do
+      expect(status_for("implemented", "planned")).to eq("Partially Implemented")
+      expect(status_for("implemented", "alternative")).to eq("Partially Implemented")
+      expect(status_for("alternative", "planned", "not-applicable")).to eq("Partially Implemented")
+    end
+
+    it "leaves the status out when no part has one" do
+      control = ssp.ssp_controls.create!(control_id: "ac-20", title: "Control")
+      statement(control, status: nil, prose: "Described only.")
+      entry = described_class.new(boundary.reload).call["securityControls"].find { |c| c["controlId"] == "AC-20" }
+      expect(entry).not_to have_key("controlImplementationStatus")
+    end
   end
 
   it "writes each component protocol and port range, with encryption and purpose when recorded" do

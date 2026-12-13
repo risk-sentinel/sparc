@@ -21,7 +21,7 @@ module ReceivedDocumentViewerHelper
   WAS = "sparc-viewer-was"
   DATE = /\A(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?\z/
   STATUS_VARIANTS = {
-    /\A(implemented|passed|pass|final|remediated|fully mitigated|fixed)\z/i => "success",
+    /\A(implemented|alternative implementation|passed|pass|final|remediated|fully mitigated|fixed)\z/i => "success",
     /partially|planned|interim|initial|skipped|notapplicable|not applicable|notchecked|informational/i => "warning",
     /\A(not implemented|failed|fail|error|open)\z/i => "danger"
   }.freeze

@@ -7,6 +7,8 @@
     "serviceAcronym": "ECM",
     "serviceDescription": "DEMO/SAMPLE DATA. Example Case Manager is a fictional multi-tenant SaaS case-management service used to demonstrate SPARC's FedRAMP package exchange. Agencies track cases, attach documents and route approvals. The service runs in a single commercial cloud region pair with encrypted storage, centralized logging and phishing-resistant MFA for every user.",
     "certificationType": "20x",
+    "certificationPath": "Program",
+    "certificationClass": "B",
     "website": "https://www.example.com/case-manager",
     "logo": "https://trust.example.com/assets/example-cloud-works-logo.png"
   },

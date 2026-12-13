@@ -54,6 +54,20 @@ RSpec.describe FedrampPackageOverview do
       expect(errors_for(service_types: [ "SaaS" ], deployment_model: "Government-Only Cloud")).to be_empty
     end
 
+    # Package overview 0.5.0 (FedRAMP/schemas c233f2a) lists the path and class.
+    it "accepts only the certification paths and classes the FedRAMP schema lists, saying so once" do
+      path_errors = errors_for(certification_type: "Rev5", certification_path: "Direct")
+      expect(path_errors.grep(/Certification path must be one of: Program, Agency/).size).to eq(1)
+      class_errors = errors_for(certification_type: "Rev5", certification_class: "E")
+      expect(class_errors.grep(/Certification class must be one of: A, B, C, D/).size).to eq(1)
+    end
+
+    it "offers the Agency path only for Rev5, as the schema requires" do
+      expect(errors_for(certification_type: "20x", certification_path: "Agency"))
+        .to include(a_string_including("The Agency path is offered only for Rev5"))
+      expect(errors_for(certification_type: "Rev5", certification_path: "Agency", certification_class: "B")).to be_empty
+    end
+
     it "allows at most ten business categories" do
       categories = AuthorizationBoundary.fedramp_choices("business_categories").first(11)
       expect(errors_for(business_categories: categories)).to include(a_string_including("may list at most 10"))
@@ -159,7 +173,8 @@ RSpec.describe FedrampPackageOverview do
                                        trust_center_authentication_required: "true",
                                        trust_center_access_instructions: "Ask us." })
       doc = ready.fedramp_overview_document
-      expect(doc["serviceIdentification"]).to include("fedRampPackageId" => "FR2400000001", "certificationType" => "20x")
+      expect(doc["serviceIdentification"]).to include("fedRampPackageId" => "FR2400000001", "certificationType" => "20x",
+                                                      "certificationPath" => "Program", "certificationClass" => "B")
       expect(doc["serviceIdentification"]).not_to have_key("ueiNumber")
       expect(doc["serviceProperties"]["trustCenter"]).to eq(
         "repositoryType" => [ "Trust Center" ], "url" => "https://trust.example", "repositoryDescription" => "TC",
