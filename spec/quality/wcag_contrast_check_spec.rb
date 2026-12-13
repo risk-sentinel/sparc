@@ -37,11 +37,11 @@ RSpec.describe WcagContrastCheck do
   end
 
   def section(title, text = report)
-    text[/^## #{title}\n(.*?)(?=^## |\z)/m, 1] or raise "no '#{title}' section in the report"
+    text[/^## #{title}\n(.*?)(?=^## |\z)/m, 1] || raise("no '#{title}' section in the report")
   end
 
   def body_row(title)
-    section(title).lines.grep(/^\| body text on body bg \|/).first or raise "no body row in #{title}"
+    section(title).lines.grep(/^\| body text on body bg \|/).first || raise("no body row in #{title}")
   end
 
   def chip_rows(title, text = report)

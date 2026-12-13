@@ -205,7 +205,9 @@ module WcagContrastCheck
   # colour applies in dark mode too, which is the defect this guards. The tint is
   # composited over each card surface of the theme.
   def chip_rows(raw, mode, tokens)
-    base = raw[/^\.sparc-enrich-ref-chip \{[^}]*\}/] or return [ [ "reference chip", nil, nil, "RULE NOT FOUND", "FAIL", :text ] ]
+    base = raw[/^\.sparc-enrich-ref-chip \{[^}]*\}/]
+    return [ [ "reference chip", nil, nil, "RULE NOT FOUND", "FAIL", :text ] ] unless base
+
     fg = base[/[^-]color:\s*(#\h{6})/, 1]
     if mode == "dark"
       override = raw[/^\[data-bs-theme="dark"\] \.sparc-enrich-ref-chip \{[^}]*\}/]
