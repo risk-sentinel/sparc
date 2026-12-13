@@ -14,7 +14,7 @@ class LeveragedAuthorizationComponent < ApplicationRecord
   before_validation :assign_uuid_if_blank
 
   validates :uuid, presence: true,
-                   format: { with: BackMatterResource::UUID_V4_REGEX }
+                   format: { with: BackMatterResource::OSCAL_UUID_REGEX }
   validates :title, presence: true
   validates :component_type, inclusion: { in: COMPONENT_TYPES }
 
