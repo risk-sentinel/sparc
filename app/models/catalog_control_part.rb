@@ -19,7 +19,7 @@ class CatalogControlPart < ApplicationRecord
   belongs_to :catalog_control
 
   validates :uuid, presence: true,
-                   format: { with: BackMatterResource::UUID_V4_REGEX }
+                   format: { with: BackMatterResource::OSCAL_UUID_REGEX }
   validates :part_id, presence: true,
                       uniqueness: { scope: :catalog_control_id }
   validates :part_name, presence: true

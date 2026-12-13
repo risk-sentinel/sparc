@@ -80,6 +80,31 @@ RSpec.describe "OscalMetadata UUID handling", type: :model do
       end
     end
 
+    context "with a version 5 UUID (OSCAL allows v4 or v5)" do
+      let(:v5) { Digest::UUID.uuid_v5(Digest::UUID::URL_NAMESPACE, "https://example.org/oscal/cdef") }
+
+      it "keeps the source UUID" do
+        document.assign_oscal_uuid!(v5)
+        expect(document.reload.uuid).to eq(v5)
+        expect(document.import_metadata&.dig("uuid_replaced")).to be_nil
+      end
+    end
+
+    context "with a UUID version OSCAL does not allow" do
+      {
+        "v3" => Digest::UUID.uuid_v3(Digest::UUID::URL_NAMESPACE, "https://example.org/oscal/cdef"),
+        "v7" => "01934f5e-7c2a-7b3d-9e4f-5a6b7c8d9e0f"
+      }.each do |label, value|
+        it "replaces a #{label} UUID and records why" do
+          original_uuid = document.uuid
+          document.assign_oscal_uuid!(value)
+          expect(document.reload.uuid).to eq(original_uuid)
+          expect(document.import_metadata["original_uuid"]).to eq(value)
+          expect(document.import_metadata["uuid_replace_reason"]).to eq("non_rfc4122_format")
+        end
+      end
+    end
+
     context "with invalid RFC 4122 v4 format" do
       it "rejects UUIDs with wrong version nibble" do
         original_uuid = document.uuid
