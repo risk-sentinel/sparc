@@ -25,8 +25,13 @@ class ExchangeDelta
     SDR = "security-decision-record"
     CPO = "certification-package-overview"
 
-    # Implementation status, best first. Down is a regression.
-    STATUS_RANK = { "Implemented" => 2, "Partially Implemented" => 1, "Not Implemented" => 0 }.freeze
+    # Implementation status, best first. Down is a regression. SDR 1.1.2's
+    # control statuses rank with the ones they match: Alternative
+    # Implementation is in place, as Implemented is; Planned is not in place,
+    # as Not Implemented (SDR 1.1.1, still on rules, KSIs and received records)
+    # is not. Not Applicable is unranked: a change of scope, so neutral.
+    STATUS_RANK = { "Implemented" => 2, "Alternative Implementation" => 2, "Partially Implemented" => 1,
+                    "Planned" => 0, "Not Implemented" => 0 }.freeze
 
     # SDR collections: field => [label, the entry's status field].
     SDR_COLLECTIONS = {

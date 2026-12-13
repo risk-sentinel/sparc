@@ -143,6 +143,25 @@ RSpec.describe ExchangeDelta::FedrampComparer do
       )
     end
 
+    # SDR 1.1.2 control statuses: Alternative Implementation is in place, as
+    # Implemented is; Planned is not in place, as Not Implemented (SDR 1.1.1,
+    # still on received records) is not; Not Applicable is a change of scope.
+    it "ranks the SDR 1.1.2 control statuses" do
+      result = compare(sdr(controls: [ %w[AC-2 Implemented], [ "AC-3", "Planned" ], [ "AC-4", "Implemented" ],
+                                       [ "AC-5", "Not Implemented" ], [ "AC-6", "Implemented" ] ]),
+                       sdr(controls: [ [ "AC-2", "Planned" ], [ "AC-3", "Alternative Implementation" ],
+                                       [ "AC-4", "Alternative Implementation" ], [ "AC-5", "Planned" ],
+                                       [ "AC-6", "Not Applicable" ] ]),
+                       type)
+      expect(kinds(result)).to contain_exactly(
+        [ :regression, "AC-2: Implemented → Planned" ],
+        [ :improvement, "AC-3: Planned → Alternative Implementation" ],
+        [ :neutral, "AC-4: Implemented → Alternative Implementation" ],
+        [ :neutral, "AC-5: Not Implemented → Planned" ],
+        [ :neutral, "AC-6: Implemented → Not Applicable" ]
+      )
+    end
+
     it "classes a requirement no longer addressed as a regression and a new one as neutral" do
       result = compare(sdr(controls: [ %w[AC-2 Implemented] ]), sdr(controls: [ %w[AC-3 Implemented] ]), type)
       expect(kinds(result)).to contain_exactly([ :regression, "AC-2: no longer addressed in the security decision record" ],

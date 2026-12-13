@@ -153,6 +153,7 @@ RSpec.describe "API v1 FedRAMP reports", type: :request do
       body = response.parsed_body
       expect(body["$schema"]).to end_with("fedramp-certification-package-overview-schema-2026-06-24.json")
       expect(body.dig("serviceIdentification", "serviceName")).to eq("Example Cloud")
+      expect(body["serviceIdentification"]).to include("certificationPath" => "Program", "certificationClass" => "B")
       expect(AuditEvent.where(action: action).last.metadata).to include("authorization_boundary_id" => boundary.id, "contacts" => 2)
     end
 
@@ -231,6 +232,21 @@ RSpec.describe "API v1 FedRAMP reports", type: :request do
       expect(body["fedRampRequirements"].sole["frrID"]).to eq("SDR-CSO-FRR")
       expect(response.headers["X-SPARC-SDR-Gaps"].to_i).to be_positive
       expect(AuditEvent.where(action: action).last.metadata).to include("version" => "1", "requirements" => 1)
+    end
+
+    # SDR 1.1.2: FedRAMP's five control statuses, one per SPARC status.
+    it "serves each control's status in FedRAMP's SDR 1.1.2 terms, valid against the pinned schema" do
+      ssp = SspDocument.create!(name: "SDR SSP", authorization_boundary: boundary)
+      { "ac-2" => "planned", "ac-3" => "alternative", "ac-8" => "not-applicable" }.each do |control_id, status|
+        control = ssp.ssp_controls.create!(control_id: control_id, title: control_id)
+        control.ssp_control_statements.create!(uuid: SecureRandom.uuid, statement_id: "#{control_id}_smt",
+                                                implementation_status: status)
+      end
+      get path, headers: headers_for(reader)
+      expect(response).to have_http_status(:ok)
+      statuses = response.parsed_body["securityControls"].to_h { |c| [ c["controlId"], c["controlImplementationStatus"] ] }
+      expect(statuses).to include("AC-2" => "Planned", "AC-3" => "Alternative Implementation", "AC-8" => "Not Applicable")
+      expect(DocumentValidationService.call(response.body, format: "fedramp").errors).to eq([])
     end
 
     it "422s without the overview address it names" do
