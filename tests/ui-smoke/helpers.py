@@ -137,6 +137,10 @@ RESERVED_SEGMENTS = {
     # /control_catalogs/<uuid>/controls/ac-1 is mistaken for a catalog show URL
     # and every caller exercises the wrong screen while appearing to pass.
     "controls", "control_families",
+    # #1447 — /converters/stig_parser is a collection route (the STIG parser
+    # page), not a converter; without it the first converter "show" was that
+    # page.
+    "stig_parser",
 }
 
 

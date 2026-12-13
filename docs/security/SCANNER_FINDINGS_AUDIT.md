@@ -1,8 +1,33 @@
 # Scanner Findings Audit
 
-**Last reviewed:** 2026-12-05 (v2.0.1 release rescan; see below)
+**Last reviewed:** 2026-12-12 (base image update for the glibc fix; see below)
 **Cadence:** every major SPARC release (enforced by `docs/dev/issue_rules.md`),
 or whenever a new suppression is added.
+
+> **Base image update (2026-12-12).** The security gate failed on PR #1449 (v1)
+> with `grype-container failed.high.max: received 1, allowed 0`: glibc
+> CVE-2026-136270 (HIGH; `OUTPUT_CHARSET` reaches set-user-ID programs
+> unsanitised), which the scanner began reporting when Red Hat published the
+> fix on 2026-12-10. The UBI 10 base moves to release 1796911023 (built
+> 2026-12-10). Against the previous base its arm64 package list changes in
+> four packages of 98: glibc, glibc-common and glibc-minimal-langpack
+> 2.39-147.el10_3 -> 2.39-147.el10_3.2, glib2 2.80.4-22.el10_3.23 -> .24, and
+> libzstd 1.5.5-9.el10 -> 1.5.5-9.el10_3.1, Red Hat's fix for CVE-2026-124851
+> (RHSA-2026:109203), so that deferral is retired as remediated. Real rescans,
+> not SBOMs, with grype 0.114.0 (DB v6.1.10 built 2026-12-12 06:22 UTC) and
+> Trivy 0.74.0 (DB 2026-12-12):
+>
+> | Image | grype High | grype Medium | grype Low | Trivy High |
+> |---|---|---|---|---|
+> | before: `sparc:v2.0.2` at `release-1.18.0-rf` 0ca6fcd5 (`ceb3cb5b5907`, previous base) | 7 | 46 | 42 | 0 |
+> | after: `sparc:v2.0.2` with this update (`f341f9b52a05`, base 1796911023) | **1** | 36 | 38 | 0 |
+>
+> Before, on today's database: glibc CVE-2026-136270 (three packages),
+> libzstd CVE-2026-124851, libpq CVE-2026-116328, and openssl-libs
+> CVE-2026-124709 and CVE-2026-107494 in 1:3.5.9-1.el10_3. The new image
+> installs openssl-libs 1:3.5.10-1.el10_3 from Red Hat's repo, so neither
+> openssl-libs finding applies. After: only libpq CVE-2026-116328, which stays
+> deferred under its own entry. v1 took the same update in #1449.
 
 > **v2.0.1 release rescan (2026-12-05).** Real rescan of the release image,
 > not an SBOM: `sparc:v2.0.1` (arm64, `f7109013e675`, built from

@@ -119,7 +119,7 @@ body {
    Aligning it with its siblings is the fix; matching the bleed to the gutter
    only corrected a 4px overhang and left the 12px asymmetry in place. */
 .sparc-gradient-header {
-  background: linear-gradient(135deg, var(--sparc-ink) 0%, #3498db 100%);
+  background: linear-gradient(135deg, var(--sparc-ink) 0%, #1a5276 100%);  /* #1447: see sparc-theme.css */
   color: white;
   padding: 1.5rem 2rem;
   border-radius: 0.5rem 0.5rem 0 0;

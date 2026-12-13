@@ -81,7 +81,17 @@ ARG HDF_LIBS_COMMIT=b556f22f1339219e9db5fd4a755e1b0217fe7845
 # libcurl-minimal 8.12.1-6.el10 -> -9.el10_3, json-glib -5 -> -6.el10_3,
 # libmodulemd -12 -> -13.el10_3; nothing else changed (arm64 rpm lists
 # compared, 98 packages each).
-ARG UBI_IMAGE=registry.access.redhat.com/ubi10/ubi-minimal@sha256:aebb7daff686a9f738ef94f0727a933de3280ecece334b0c235bbeffe8824332
+#
+# Bumped 2026-12-12 (v2.0.2, owner): release 1796911023, built 2026-12-10 for
+# amd64, arm64, ppc64le and s390x. glibc, glibc-common and
+# glibc-minimal-langpack 2.39-147.el10_3 -> 2.39-147.el10_3.2 is Red Hat's fix
+# for CVE-2026-136270 (HIGH: OUTPUT_CHARSET reaches set-user-ID programs
+# unsanitised), which the security gate's container scan began reporting when
+# the fix was published. libzstd 1.5.5-9.el10 -> 1.5.5-9.el10_3.1 is Red Hat's
+# fix for CVE-2026-124851 (RHSA-2026:109203), retiring that deferral; glib2
+# moves -22.el10_3.23 -> .24; nothing else changed (arm64 rpm lists compared,
+# 98 packages each).
+ARG UBI_IMAGE=registry.access.redhat.com/ubi10/ubi-minimal@sha256:029db6a61c7389158b92b24fd06664a8e3915bdf347bfcaf5603da12aad503e0
 
 # ── hdf-builder: hdf-cli compiled from source, toolchain pinned (#1001) ──────
 # This used to be a release-tarball download (script/dev/install-hdf.sh, then
