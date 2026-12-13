@@ -115,8 +115,22 @@ RSpec.describe BackMatterPromotable do
     end
   end
 
-  describe "skip behavior unchanged" do
-    it "still skips entries without a v4 uuid" do
+  describe "skip behavior" do
+    # OSCAL 1.2.3 UUIDDatatype: version 4 or 5 (BackMatterResource::OSCAL_UUID_REGEX).
+    it "promotes a v5 source uuid, as it does a v4 one" do
+      v5 = Digest::UUID.uuid_v5(Digest::UUID::URL_NAMESPACE, "https://example.org/resource")
+      host_class.new(cdef_a).promote([ back_matter_resource.merge("uuid" => v5) ])
+      expect(cdef_a.back_matter_resources.first.resource_data["source_uuid"]).to eq(v5)
+    end
+
+    it "skips a source uuid of a version OSCAL does not allow (v7)" do
+      v7_resource = back_matter_resource.merge("uuid" => "01934f5e-7c2a-7b3d-9e4f-5a6b7c8d9e0f")
+      expect {
+        host_class.new(cdef_a).promote([ v7_resource ])
+      }.not_to change { cdef_a.back_matter_resources.count }
+    end
+
+    it "still skips entries that are not a uuid" do
       bad_resource = back_matter_resource.merge("uuid" => "not-a-uuid")
       expect {
         host_class.new(cdef_a).promote([ bad_resource ])
@@ -134,6 +148,60 @@ RSpec.describe BackMatterPromotable do
       expect {
         host_class.new(cdef_a).promote([ back_matter_resource ])
       }.to change { BackMatterResourceChange.where(change_type: "create").count }.by(1)
+    end
+  end
+  # The two import paths that include this concern, end to end.
+  describe "on import" do
+    let(:v4_uuid) { "ba047e56-faef-430c-bafb-c54e9a87c6e8" }
+    let(:v5_uuid) { Digest::UUID.uuid_v5(Digest::UUID::URL_NAMESPACE, "https://example.org/resource") }
+    let(:v7_uuid) { "01934f5e-7c2a-7b3d-9e4f-5a6b7c8d9e0f" }
+    let(:resources) do
+      [ v4_uuid, v5_uuid, v7_uuid ].map do |uuid|
+        { "uuid" => uuid, "title" => "Resource #{uuid.first(8)}",
+          "rlinks" => [ { "href" => "https://example.org/#{uuid}" } ] }
+      end
+    end
+
+    def promoted_source_uuids(document)
+      document.back_matter_resources.where(source: "imported")
+              .map { |r| r.resource_data["source_uuid"] }
+    end
+
+    describe "a component definition" do
+      let(:document) { create(:cdef_document, file_type: "json", status: "processing") }
+      let(:file) do
+        fixture = Rails.root.join("spec/fixtures/files/components/example-component-definition.json")
+        data = JSON.parse(File.read(fixture))
+        data["component-definition"]["back-matter"] = { "resources" => resources }
+        Tempfile.new([ "cdef-back-matter", ".json" ]).tap do |f|
+          f.write(JSON.generate(data))
+          f.flush
+        end
+      end
+
+      after { file.close! }
+
+      it "keeps v4 and v5 back-matter resources and does not promote a v7 one" do
+        CdefJsonParserService.new(document, file.path).parse
+        expect(promoted_source_uuids(document.reload)).to contain_exactly(v4_uuid, v5_uuid)
+      end
+    end
+
+    describe "a POA&M" do
+      let(:document) { create(:poam_document, status: "processing") }
+
+      it "keeps v4 and v5 back-matter resources and does not promote a v7 one" do
+        PoamJsonParserService.new(document, nil).parse_from_hash(
+          "plan-of-action-and-milestones" => {
+            "uuid" => SecureRandom.uuid,
+            "metadata" => { "title" => "Imported POA&M", "version" => "1.0", "oscal-version" => "1.2.3",
+                            "last-modified" => Time.current.iso8601 },
+            "poam-items" => [ { "uuid" => SecureRandom.uuid, "title" => "Item", "description" => "D" } ],
+            "back-matter" => { "resources" => resources }
+          }
+        )
+        expect(promoted_source_uuids(document.reload)).to contain_exactly(v4_uuid, v5_uuid)
+      end
     end
   end
 end

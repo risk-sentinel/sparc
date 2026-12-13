@@ -16,6 +16,17 @@ RSpec.describe "OSCAL UUID acceptance" do
     "not a UUID" => "not-a-uuid"
   }
 
+  # One definition: a second hand-written copy of the version-position pattern
+  # is how a v4-only check survived the first pass of this fix.
+  it "is the only UUID version pattern in app/ and lib/" do
+    version_pattern = /\{4\}-(?:4|\[45\])\[0-9a-f/i
+    copies = Rails.root.glob("{app,lib}/**/*.rb").select do |path|
+      path.read.match?(version_pattern)
+    end
+    expect(copies.map { |path| path.relative_path_from(Rails.root).to_s })
+      .to eq([ "app/models/back_matter_resource.rb" ])
+  end
+
   it "matches the pattern NIST publishes for OSCAL 1.2.3" do
     schema = JSON.parse(Rails.root.join("lib/oscal_schemas/oscal_ssp_schema.json").read)
     nist = Regexp.new(schema.dig("definitions", "UUIDDatatype", "pattern"))
@@ -36,20 +47,22 @@ RSpec.describe "OSCAL UUID acceptance" do
     ssp_control_statement_inheritance: :source_uuid
   }.each do |factory, attribute|
     describe factory.to_s do
-      def uuid_errors(factory, attribute, value)
+      # The format validator's error, not any error: a presence or uniqueness
+      # failure on the same attribute must not pass for a format rejection.
+      def format_errors(factory, attribute, value)
         record = build(factory, attribute => value)
         record.valid?
-        record.errors[attribute]
+        record.errors.details[attribute].select { |detail| detail[:error] == :invalid }
       end
 
       it "accepts a v4 and a v5 #{attribute}" do
-        expect(uuid_errors(factory, attribute, v4)).to be_empty
-        expect(uuid_errors(factory, attribute, v5)).to be_empty
+        expect(format_errors(factory, attribute, v4)).to be_empty
+        expect(format_errors(factory, attribute, v5)).to be_empty
       end
 
       rejected.each do |label, value|
-        it "rejects #{label} as #{attribute}" do
-          expect(uuid_errors(factory, attribute, value)).not_to be_empty
+        it "rejects #{label} as #{attribute} with a format error" do
+          expect(format_errors(factory, attribute, value)).not_to be_empty
         end
       end
     end

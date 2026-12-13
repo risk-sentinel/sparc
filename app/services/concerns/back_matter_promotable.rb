@@ -50,8 +50,6 @@
 module BackMatterPromotable
   extend ActiveSupport::Concern
 
-  V4_UUID_RE = /\A[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\z/i
-
   private
 
   def promote_back_matter_resources(resources)
@@ -61,7 +59,9 @@ module BackMatterPromotable
 
     Array(resources).each do |res|
       source_uuid = res["uuid"].to_s
-      next unless source_uuid.match?(V4_UUID_RE)
+      # OSCAL allows a version 4 or 5 uuid; a resource carrying any other
+      # version is not promoted.
+      next unless source_uuid.match?(BackMatterResource::OSCAL_UUID_REGEX)
       next if back_matter_already_promoted?(@document, source_uuid)
 
       first_rlink = Array(res["rlinks"]).first || {}

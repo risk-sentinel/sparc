@@ -135,7 +135,8 @@ class OscalComponentDefinitionExportService
     component
   end
 
-  # OSCAL requires a v4-shaped uuid. A component uuid carried in from an
+  # OSCAL requires a version 4 or 5 uuid (BackMatterResource::OSCAL_UUID_REGEX,
+  # the one definition of OSCAL's UUIDDatatype). A component uuid carried in from an
   # upstream document is preserved — that is the round-trip fidelity #1088 is
   # for, and the AWS corpus supplies real ones — but a source that supplies
   # something else must not make the export schema-invalid. Caught by
@@ -146,10 +147,8 @@ class OscalComponentDefinitionExportService
   # The fallback is DERIVED from the document uuid and the source's own string,
   # so it is stable across exports and distinct per component rather than a
   # random value that changes every time.
-  OSCAL_UUID = /\A[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[45][0-9A-Fa-f]{3}-[89ABab][0-9A-Fa-f]{3}-[0-9A-Fa-f]{12}\z/
-
   def oscal_component_uuid(uuid)
-    return uuid if OSCAL_UUID.match?(uuid.to_s)
+    return uuid if BackMatterResource::OSCAL_UUID_REGEX.match?(uuid.to_s)
 
     OscalUuidService.derived(@document.uuid, "cdef-component-#{uuid}")
   end
