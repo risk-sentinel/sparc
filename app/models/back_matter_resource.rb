@@ -19,6 +19,12 @@ class BackMatterResource < ApplicationRecord
   # A back-matter resource has a title, not a name, and is often hunted by URL.
   searchable_on :title, :description, :href
   UUID_V4_REGEX = /\A[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\z/i
+  # What OSCAL accepts as a UUID: its UUIDDatatype is "a type 4 ('random' or
+  # 'pseudorandom') or type 5 UUID per RFC 4122" (lib/oscal_schemas/*, the
+  # version position is [45]). Every OSCAL UUID SPARC validates or imports is
+  # checked against this, never against UUID_V4_REGEX, which describes only
+  # what SecureRandom.uuid produces.
+  OSCAL_UUID_REGEX = /\A[0-9a-f]{8}-[0-9a-f]{4}-[45][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\z/i
 
   PROMOTION_STATES = %w[none pending_review approved rejected].freeze
   SOURCES          = %w[managed imported sparc authoritative].freeze
@@ -74,7 +80,7 @@ class BackMatterResource < ApplicationRecord
 
   validates :title, presence: true
   validates :uuid, presence: true, uniqueness: true,
-            format: { with: UUID_V4_REGEX, message: "must be a valid RFC 4122 v4 UUID" }
+            format: { with: OSCAL_UUID_REGEX, message: "must be a version 4 or version 5 UUID, as OSCAL requires" }
   validates :source, inclusion: { in: SOURCES }
   validates :rel, inclusion: { in: REL_VALUES, message: "must be a valid OSCAL link relationship" },
             allow_blank: true

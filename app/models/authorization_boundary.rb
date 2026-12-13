@@ -126,7 +126,7 @@ class AuthorizationBoundary < ApplicationRecord
   validate :staffed_before_authorization, if: -> { status_changed? && authorized? }
   validates :status, presence: true
   validates :uuid, presence: true,
-                   format: { with: BackMatterResource::UUID_V4_REGEX }
+                   format: { with: BackMatterResource::OSCAL_UUID_REGEX }
 
   STATUSES = %w[draft active authorized deauthorized].freeze
 

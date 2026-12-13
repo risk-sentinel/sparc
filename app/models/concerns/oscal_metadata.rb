@@ -287,7 +287,7 @@ module OscalMetadata
   end
 
   # Assign the OSCAL UUID from an imported document. Validates the UUID
-  # format (RFC 4122 v4) and checks for collisions with existing documents
+  # format (OSCAL: an RFC 4122 version 4 or 5 UUID) and checks for collisions with existing documents
   # before assignment. On collision or invalid format, keeps the auto-generated
   # UUID and preserves the original in import_metadata for audit trail.
   #
@@ -307,15 +307,16 @@ module OscalMetadata
       return
     end
 
-    # Validate RFC 4122 v4 format
-    unless source_uuid.match?(BackMatterResource::UUID_V4_REGEX)
+    # OSCAL accepts a version 4 or 5 UUID. The stored reason code predates
+    # that wording and is kept: existing records carry it.
+    unless source_uuid.match?(BackMatterResource::OSCAL_UUID_REGEX)
       store_replaced_uuid(source_uuid, reason: "non_rfc4122_format")
-      Rails.logger.warn("[OSCAL UUID] Non-RFC 4122 v4 UUID detected: #{source_uuid}. Assigned fresh UUID to #{self.class.name}##{id}.")
+      Rails.logger.warn("[OSCAL UUID] Not a version 4 or 5 UUID, which OSCAL requires: #{source_uuid}. Assigned fresh UUID to #{self.class.name}##{id}.")
       return
     end
 
     # Detect obvious placeholder/sequential UUIDs (e.g., a1b2c3d4-1111-4000-a000-000000000008)
-    # These are technically valid v4 format but clearly not random.
+    # These are technically valid UUIDs but clearly not generated.
     if placeholder_uuid?(source_uuid)
       store_replaced_uuid(source_uuid, reason: "placeholder_pattern")
       Rails.logger.warn("[OSCAL UUID] Placeholder UUID detected: #{source_uuid}. Assigned fresh UUID to #{self.class.name}##{id}.")

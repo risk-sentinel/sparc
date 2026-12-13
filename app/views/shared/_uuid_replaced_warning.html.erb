@@ -12,9 +12,13 @@
         This document's source UUID (<code><%= original %></code>) matched an existing document
         (ID: <%= document.import_metadata["uuid_collision_with"] %>).
         A new UUID was auto-assigned to prevent conflicts.
-      <% elsif reason == "non_rfc4122_placeholder" %>
-        This document contained a non-RFC 4122 v4 UUID (<code><%= original %></code>)
-        which does not meet OSCAL compliance requirements.
+      <% elsif reason == "non_rfc4122_format" %>
+        This document's UUID (<code><%= original %></code>) is not one OSCAL accepts:
+        OSCAL requires a version 4 or version 5 UUID.
+        A valid UUID was auto-assigned.
+      <% elsif reason == "placeholder_pattern" || reason == "non_rfc4122_placeholder" %>
+        This document's UUID (<code><%= original %></code>) looks like a placeholder
+        rather than a generated identifier, so it cannot identify the document.
         A valid UUID was auto-assigned.
       <% else %>
         This document's UUID was replaced during import.
