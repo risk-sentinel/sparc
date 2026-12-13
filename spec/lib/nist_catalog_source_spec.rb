@@ -76,25 +76,43 @@ RSpec.describe NistCatalogSource do
       expect(release).to include("contains_fix_commit" => true)
     end
 
-    it "flags a catalog from either pre-release file, or one the data migration patched, and nothing else, while the source is pre-release" do
-      allow(described_class).to receive(:pre_release?).and_return(true)
-      develop = build(:control_catalog, oscal_uuid: described_class::DEVELOP_UUID)
-      main = build(:control_catalog, metadata_extra: { "catalog_uuid" => described_class::MAIN_1_2_3_UUID })
-      patched = build(:control_catalog, oscal_uuid: described_class::RELEASED_V5_2_0_UUID,
-                                        metadata_extra: { "nist_develop_patch" => { "commit" => "d56011a5" } })
-      released = build(:control_catalog, oscal_uuid: described_class::RELEASED_V5_2_0_UUID)
-      other = build(:control_catalog, oscal_uuid: SecureRandom.uuid)
-
-      expect([ develop, main, patched, released, other ].map { |c| described_class.pre_release_catalog?(c) })
-        .to eq([ true, true, true, false, false ])
+    # Every catalog SPARC has bundled, and the corrections the data migration
+    # patched in, are in NIST's release v1.6.0. None of them means pre-release,
+    # even if a later pin turns the sidecar's flag back on.
+    let(:bundled_catalogs) do
+      { develop: build(:control_catalog, oscal_uuid: described_class::DEVELOP_UUID),
+        v1_6_0: build(:control_catalog, metadata_extra: { "catalog_uuid" => described_class::MAIN_1_2_3_UUID }),
+        patched: build(:control_catalog, oscal_uuid: described_class::RELEASED_V5_2_0_UUID,
+                                         metadata_extra: { "nist_develop_patch" => { "commit" => "d56011a5" } }),
+        v5_2_0: build(:control_catalog, oscal_uuid: described_class::RELEASED_V5_2_0_UUID) }
     end
 
-    it "flags nothing once the sidecar stops calling the source pre-release" do
-      allow(described_class).to receive(:pre_release?).and_return(false)
+    it "names no pre-release catalog file: every bundled one is in a NIST release" do
+      expect(described_class::PRE_RELEASE_UUIDS).to be_empty
+      expect(described_class::CATALOG_UUIDS).to contain_exactly(described_class::RELEASED_V5_2_0_UUID,
+                                                                described_class::DEVELOP_UUID,
+                                                                described_class::MAIN_1_2_3_UUID)
+    end
 
-      described_class::PRE_RELEASE_UUIDS.each do |uuid|
-        expect(described_class.pre_release_catalog?(build(:control_catalog, oscal_uuid: uuid))).to be(false)
-      end
+    it "never flags a bundled catalog or a patched install, even if the sidecar is pre-release again" do
+      allow(described_class).to receive(:pre_release?).and_return(true)
+
+      expect(bundled_catalogs.transform_values { |c| described_class.pre_release_catalog?(c) })
+        .to eq(develop: false, v1_6_0: false, patched: false, v5_2_0: false)
+    end
+
+    it "flags a catalog from a pre-release file the code names, only while the sidecar is pre-release" do
+      future = SecureRandom.uuid
+      stub_const("#{described_class}::PRE_RELEASE_UUIDS", [ future ].freeze)
+      by_uuid = build(:control_catalog, oscal_uuid: future)
+      by_metadata = build(:control_catalog, metadata_extra: { "catalog_uuid" => future })
+
+      allow(described_class).to receive(:pre_release?).and_return(true)
+      expect([ by_uuid, by_metadata, bundled_catalogs[:v1_6_0] ].map { |c| described_class.pre_release_catalog?(c) })
+        .to eq([ true, true, false ])
+
+      allow(described_class).to receive(:pre_release?).and_return(false)
+      expect(described_class.pre_release_catalog?(by_uuid)).to be(false)
     end
   end
 
