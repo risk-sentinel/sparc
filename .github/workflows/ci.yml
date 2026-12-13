@@ -3,7 +3,8 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [ main ]
+    # Owner 2026-12-12: `main` is v2 and `release-v1` is v1 (until 2027-02-01).
+    branches: [ main, release-v1 ]
   # Run CI on main by hand when GitHub drops main's push event. A merge whose
   # request errored (a 502 on #1278 and on #1280) landed its commits but raised
   # no push event, so nothing ran on them, and a re-run repeats the old commit.
@@ -734,8 +735,9 @@ jobs:
   # errors. A clean PR legitimately fetches zero issues, so an empty result is
   # judged by the analysis behind it, never by its size.
   #
-  # Only PRs into main: SonarCloud does not analyse PRs into
-  # release-1.18.0-rf on our plan (HTTP 403), so those skip with a notice.
+  # Only PRs into main: SonarCloud does not analyse PRs into any other
+  # branch on our plan (HTTP 403; release-v1 since 2026-12-12), so those skip
+  # with a notice.
   sonar_threshold:
     name: "Sonar: no new issues"
     runs-on: ubuntu-latest
