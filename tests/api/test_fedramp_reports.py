@@ -122,6 +122,8 @@ OVERVIEW_FIELDS = {
         "service_acronym": "EXC",
         "service_description": "Created by the FedRAMP report API contract tests (#1390).",
         "certification_type": "20x",
+        "certification_path": "Program",
+        "certification_class": "B",
         "website": "https://provider.example",
         "logo": "https://provider.example/logo.png",
         "service_types": ["SaaS"],
@@ -157,6 +159,9 @@ class TestFedrampPackageOverview:
         assert response.status_code == 200, response.text
         overview = response.json()
         assert overview["serviceIdentification"]["fedRampPackageId"] == "FR2400000001"
+        # Package overview 0.5.0: the certification path and class beside the type.
+        assert overview["serviceIdentification"]["certificationPath"] == "Program"
+        assert overview["serviceIdentification"]["certificationClass"] == "B"
         assert {c["contactType"] for c in overview["contactInformation"]} == {"Security", "Sales"}
 
         checked = admin_client.post(

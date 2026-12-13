@@ -11,7 +11,7 @@
   "license_basis": "United States Government public data, published by FedRAMP (GSA). A work of the United States Government is not subject to copyright in the United States (17 U.S.C. 105).",
   "privacy": "The records name real people as contacts. Every person's name, email address and phone number is replaced with a placeholder (Example Contact N, contact-N@example.com, 202-555-01NN). Each replacement keeps the value's type and format, and blank values stay blank, so neither check's outcome changes; expected below is measured on these files, and was the same on the original records. Company names, service descriptions, URLs and role mailboxes (such as security@<company>) are the providers' published business information and are kept.",
   "source_record_sha256_method": "SHA-256 of the original record as compact JSON: Python json.dumps(record, ensure_ascii=False, separators=(\",\", \":\")).",
-  "expected_method": "DocumentValidationService.call(file bytes) with no format or document type named, so detection is checked too. Measured 2026-11-20 against the schemas vendored in lib/data/fedramp/schemas.",
+  "expected_method": "DocumentValidationService.call(file bytes) with no format or document type named, so detection is checked too. Measured 2026-11-20 against the schemas vendored in lib/data/fedramp/schemas; re-measured 2026-12-13 after the re-vendor to FedRAMP/schemas 5ab5b8a, where package overview 0.5.0 adds two optional fields (serviceIdentification.certificationPath and certificationClass), so a record without them carries two more optional-field warnings. Validity and errors unchanged.",
   "checked_by": "spec/samples/fedramp_package_demo_spec.rb",
   "files": {
     "cpo-blank-certified-service-description-FR2103344623.json": {
@@ -31,7 +31,7 @@
             "message": "required field is blank"
           }
         ],
-        "warnings_total": 11
+        "warnings_total": 13
       },
       "privacy_substitutions": [
         {
@@ -63,7 +63,7 @@
             "message": "required field is blank"
           }
         ],
-        "warnings_total": 10
+        "warnings_total": 12
       },
       "privacy_substitutions": [
         {
@@ -109,7 +109,7 @@
         "valid": true,
         "document_type": "certification-package-overview",
         "errors": [],
-        "warnings_total": 4
+        "warnings_total": 6
       },
       "privacy_substitutions": [
         {
@@ -326,7 +326,7 @@
         "valid": true,
         "document_type": "certification-package-overview",
         "errors": [],
-        "warnings_total": 2
+        "warnings_total": 4
       },
       "privacy_substitutions": [
         {

@@ -200,7 +200,9 @@ Each valid version is compared with the version in effect when it arrived, and
 every change is classed:
 
 - **Regression:** a new failure, a new vulnerability, an implementation status
-  moving down, a required field going blank, or a class change.
+  moving down, a required field going blank, or a change to a package
+  overview's identity: its certification type, path or class, FedRAMP package
+  ID or trust center address.
 - **Improvement:** the reverse of each of those.
 - **Neutral:** anything else that changed.
 
