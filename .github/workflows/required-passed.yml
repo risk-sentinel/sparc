@@ -25,7 +25,9 @@ on:
     # Without `edited` here the aggregator never re-evaluates when an updated
     # body produces a passing pr-checklist run, leaving stale failures pinned.
     types: [ opened, edited, synchronize, reopened ]
-    branches: [ main ]
+    # Owner 2026-12-12: `main` is v2 and `release-v1` is v1 (until 2027-02-01).
+    # PRs into either get the single gate the Merge_Main ruleset requires.
+    branches: [ main, release-v1 ]
 
 permissions:
   checks: read

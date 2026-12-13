@@ -17,52 +17,58 @@ unedited.
 
 | Line | Branch | Tags | Merges | Ends |
 |---|---|---|---|---|
-| v1 | `main` | `v1.17.x` | owner only (rebase merge) | **support ends 2027-02-01** |
-| v2 | `release-1.18.0-rf` | `v2.x.y` | owner only (rebase merge) | current |
+| v1 | `release-v1` | `v1.17.x` | owner only (rebase merge) | **support ends 2027-02-01** |
+| v2 | `main` | `v2.x.y` | owner only (rebase merge) | current |
 
 <!-- markdownlint-enable MD013 -->
 
-Owner decision 2026-11-13 (Option A): v2 joins `main` only when v1 support
-ends. Until then both lines are live, and every change answers one question
-first: **which line does it go to?**
+Owner decision 2026-12-12: `main` is the v2 line. The branches were renamed
+that day: `main` became `release-v1` and `release-1.18.0-rf` became `main`.
+Until v1 support ends both lines are live, and every change answers one
+question first: **which line does it go to?**
 
 <!-- markdownlint-disable MD013 -->
 
 | Change | Goes to | Then |
 |---|---|---|
-| Bug or security fix in code both lines share | `main` | carried to `release-1.18.0-rf` in the cycle's port PR |
-| Dependency bump (gems; Actions only with approval) | `main`, riding the current work PR | carried with the cycle |
-| Migration | `main` | carried; **never on one line only** (section 3) |
-| Anything in the v2 navigation (shell header, tabs, `_page_header`, sign-in on the shell) | `release-1.18.0-rf` only | — |
-| Anything only v1 has (the left sidebar, `_controls_nav`, the layer dropdowns) | `main` only | — |
+| Bug or security fix in code both lines share | `main` | backported to `release-v1` in the cycle's backport PR |
+| FedRAMP / OSCAL schema conformance fix | `main` | backported to `release-v1` (owner, 2026-12-12: v1 users stay whole until support ends) |
+| Dependency bump (gems; Actions only with approval) | `main`, riding the current work PR | backported with the cycle when v1 needs it |
+| Migration | `main` | backported; **never on one line only** (section 3) |
+| Anything in the v2 navigation (shell header, tabs, `_page_header`, sign-in on the shell) | `main` only | — |
+| Anything only v1 has (the left sidebar, `_controls_nav`, the layer dropdowns) | `release-v1` only | — |
+| Feature | `main` only | — |
 | CI workflow change (needs owner approval) | both, as a pair of PRs (e.g. #1402 + #1403, #1410 + #1411) | — |
 | Release items (Changelog date, scanner rescan, release notes) | the last PR of the cycle on each line | — |
 
 <!-- markdownlint-enable MD013 -->
 
-On 2027-02-01 `main` becomes the v2 line and takes no further v1 fixes
-(owner, 2026-12-02); how the branches are joined is still to decide
-(`roadmap.md`).
+On 2027-02-01 v1 support ends: `release-v1` takes no further fixes (owner,
+2026-12-02), and Docker `latest` moves to v2 (`SPARC_LATEST_MAJOR=2`).
 
-## 2. Carrying a cycle from `main` to v2
+## 2. Backporting a cycle from `main` to v1
 
-One port PR per cycle (for example #1385, #1400), not one per fix:
+One backport PR per cycle, not one per fix. Before 2026-12-12 the direction
+was the reverse, v1 carried to v2 (for example #1385, #1400); the mechanics
+are the same:
 
 ```bash
 git fetch origin
-git checkout -b chore/rf_carry_<cycle> origin/release-1.18.0-rf
-# every commit on main since the last carry, oldest first
+git checkout -b chore/v1_backport_<cycle> origin/release-v1
+# the cycle's fix commits on main, oldest first (features stay on main)
 git cherry-pick -x --empty=drop <first>^..<last>
 ```
 
 - **Merge commits stop the sequencer.** Check `.git/sequencer/todo` before
   calling a carry done. A merge whose remerge-diff is empty can be skipped.
-- **Prove nothing was missed before opening the PR.** Every non-merge commit on
-  `main` since the last release must be on the rf branch, either by its
+- **Prove nothing was missed before opening the PR.** Every fix commit on
+  `main` since the last backport must be on `release-v1`, either by its
   `(cherry picked from commit …)` trailer or by an identical
   `git patch-id --stable`. A commit that matches neither was hand-resolved:
   name it in the PR body.
-- **Conflict hot spots seen on every carry so far:**
+- **Conflict hot spots seen on every v1 → v2 carry so far.** A v2 → v1
+  backport meets the same files the other way round: keep v1's side where
+  the table says v2's.
 
 <!-- markdownlint-disable MD013 -->
 
@@ -76,18 +82,18 @@ git cherry-pick -x --empty=drop <first>^..<last>
 | `app/models/sparc_config.rb` `VERSION`, `docs/c4/components.yml`, `wiki/Home.md` | keep v2's during the carry; set the v2 version in its own commit |
 | `wiki/Changelog.md` | v2's entry on top, the carried v1 entry beneath it |
 | `docs/api/sparc-api.postman_collection.json` description | recount with `bin/api_postman_check.rb` (never sed) |
-| `docs/dev/roadmap.md` | keep `main`'s; the roadmap lives on `main` |
+| `docs/dev/roadmap.md` | keep `main`'s; the roadmap lives on `main` (v2) |
 
 <!-- markdownlint-enable MD013 -->
 
-- New screens from `main` must be fitted to the v2 page frame and button roles
-  (`shared/_page_header`, `sparc-action--*`) in the port PR, with the matching
-  spec and ui-smoke updates (#1400 did this for Connections).
+- A backported fix that touches a screen must be fitted to v1's page frame
+  and navigation, with the matching spec and ui-smoke updates (#1400 did the
+  reverse for Connections).
 
 ## 3. Migrations across two lines
 
-- A migration lands on `main` and is carried unchanged (same file name and
-  timestamp) to v2 in the same cycle. **No migration exists on only one line**:
+- A migration lands on `main` and is backported unchanged (same file name and
+  timestamp) to `release-v1` in the same cycle. **No migration exists on only one line**:
   v1.17.11 and v2.0.0 share schema version `2026_11_23_120000`, which is what
   makes v1 → v2 an image swap, and moving back possible.
 - Before tagging either line, compare
@@ -136,8 +142,8 @@ cross-cutting files need two reviewers.
 ## 6. Shared files (hot files)
 
 Carried from the previous plan, still true of both lines. The row for the
-navigation partials now differs per line: on `main` they are v1's sidebar and
-dropdowns, on `release-1.18.0-rf` the shell header, tabs and page header.
+navigation partials now differs per line: on `release-v1` they are v1's sidebar
+and dropdowns, on `main` the shell header, tabs and page header.
 
 <!-- markdownlint-disable MD013 -->
 
@@ -177,11 +183,11 @@ dropdowns, on `release-1.18.0-rf` the shell header, tabs and page header.
 
 ## 7. Branch names and PRs
 
-- `feature/<issue>_<short>` or `bug/<issue>_<short>` from `main`; carries are
-  `chore/rf_carry_<cycle>`; v2-only work branches from `release-1.18.0-rf`.
+- `feature/<issue>_<short>` or `bug/<issue>_<short>` from `main`; backports are
+  `chore/v1_backport_<cycle>` from `release-v1`.
   Cut the branch before the first edit.
 - A bundle may carry several issues; each gets its own closing line in the PR
-  body (`Closes #A` / `Closes #B`). PRs into `release-1.18.0-rf` do not close
+  body (`Closes #A` / `Closes #B`). PRs into `release-v1` do not close
   issues: close them by hand after the merge, with evidence.
 - PR test plans contain only what was verified before merge, all checked. A
   hook refuses any `gh pr create` / `gh pr edit` whose body has an unchecked
