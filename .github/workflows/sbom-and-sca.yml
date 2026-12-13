@@ -34,7 +34,8 @@ name: SBOM + SCA
 on:
   pull_request:
   push:
-    branches: [ main ]
+    # Owner 2026-12-12: `main` is v2 and `release-v1` is v1 (until 2027-02-01).
+    branches: [ main, release-v1 ]
   schedule:
     - cron: '0 8 * * *'   # daily drift check — new CVEs land against unchanged deps
   workflow_dispatch:
