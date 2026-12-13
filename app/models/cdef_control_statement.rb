@@ -17,7 +17,7 @@ class CdefControlStatement < ApplicationRecord
   belongs_to :cdef_control
 
   validates :uuid, presence: true,
-                   format: { with: BackMatterResource::UUID_V4_REGEX }
+                   format: { with: BackMatterResource::OSCAL_UUID_REGEX }
   validates :statement_id, presence: true,
                            uniqueness: { scope: :cdef_control_id }
 

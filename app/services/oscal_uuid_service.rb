@@ -6,9 +6,10 @@
 # rely on this) stay stable. SecureRandom.uuid in the export services
 # breaks this -- replace with OscalUuidService.derived(...).
 #
-# Why v4-shaped (not UUIDv5): SPARC's BackMatterResource::UUID_V4_REGEX and
-# OscalMetadata#assign_oscal_uuid! enforce v4. UUIDv5 would be silently
-# rewritten to a fresh v4 on import, defeating the entire point.
+# Why v4-shaped (not UUIDv5): SPARC's import and model validations once
+# accepted only v4, so a v5 would have been rewritten to a fresh v4 on import.
+# They now accept v4 or v5, as OSCAL does (BackMatterResource::OSCAL_UUID_REGEX);
+# moving these derived UUIDs to true v5, with a migration, is its own change.
 #
 # NOTE FOR #393: when ssp_control_statements gains a stored uuid column,
 # backfill via OscalUuidService.derived(ssp_document.uuid, "ssp-statement",

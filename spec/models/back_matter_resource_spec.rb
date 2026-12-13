@@ -10,14 +10,14 @@ RSpec.describe BackMatterResource, type: :model do
       expect(resource.errors[:title]).to be_present
     end
 
-    it "requires a valid RFC 4122 v4 UUID" do
+    it "requires a UUID OSCAL accepts (version 4 or 5)" do
       resource = described_class.new(
         resourceable: ssp,
         title: "Test",
         uuid: "not-a-uuid"
       )
       expect(resource).not_to be_valid
-      expect(resource.errors[:uuid]).to include("must be a valid RFC 4122 v4 UUID")
+      expect(resource.errors[:uuid]).to include("must be a version 4 or version 5 UUID, as OSCAL requires")
     end
 
     it "accepts a valid UUID" do

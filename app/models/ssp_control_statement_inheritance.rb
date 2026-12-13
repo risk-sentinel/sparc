@@ -18,7 +18,7 @@ class SspControlStatementInheritance < ApplicationRecord
 
   validates :source_type, inclusion: { in: SOURCE_TYPES }
   validates :source_uuid, presence: true,
-                          format: { with: BackMatterResource::UUID_V4_REGEX }
+                          format: { with: BackMatterResource::OSCAL_UUID_REGEX }
   validates :ssp_control_statement_id,
             uniqueness: { scope: [ :source_type, :source_id ] }
 
