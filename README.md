@@ -36,8 +36,8 @@ program managers to document, assess, and prove compliance across the full RMF l
 baselines and assembling components
 - **Multi-Format Import** — Import from OSCAL JSON, OSCAL XML,
 DISA STIGs (XCCDF), and InSpec profiles
-- **OSCAL Export** — Export validated OSCAL v1.1.2 JSON for SSPs, CDEFs, Profiles,
-SARs, and POA&Ms
+- **OSCAL Export** — Export validated OSCAL 1.2.3 as JSON, XML or YAML for Catalogs,
+Profiles, CDEFs, SSPs, SAPs, SARs, POA&Ms and Control Mappings
 - **HDF ↔ OSCAL Translation** — Convert scanner findings (HDF) to OSCAL SAR via the
 MITRE hdf-libs bridge, with optional evidence back-matter enrichment
 - **Document Review & Approval** — Optional review queue and approval workflow for
@@ -49,7 +49,7 @@ by NIST family
 - **Inline Field Editing** — Edit implementation details directly in the browser
 - **Authentication & SSO** — Local login, GitHub/GitLab OAuth, OIDC (Okta/Keycloak/
 Entra ID), and LDAP
-- **Role-Based Access** — 29 NIST RMF roles with instance and authorization-boundary
+- **Role-Based Access** — 30 NIST RMF roles with instance and authorization-boundary
 scoping, boundary-scoped document access (AC-3), and an admin UI
 - **Background Processing** — Async job processing for large files via Solid Queue
 (database-backed; Sidekiq + Redis optional)
