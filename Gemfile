@@ -39,8 +39,8 @@ gem "pagy", "~> 43.8"              # Pagination
 gem "sidekiq"                       # Background jobs
 gem "redis", "~> 6.1"              # For Sidekiq
 gem "aws-sdk-s3"                    # File storage
-gem "aws-sdk-secretsmanager", "~> 1.149"  # Secrets Manager (ECS deployments)
-gem "aws-sdk-rds", "~> 1.337"           # IAM DB auth token generation
+gem "aws-sdk-secretsmanager", "~> 1.150"  # Secrets Manager (ECS deployments)
+gem "aws-sdk-rds", "~> 1.340"           # IAM DB auth token generation
 gem "json_schemer", "~> 2.3"         # JSON Schema validation (OSCAL)
 # #620 / #1065 — pin patched versions of Ruby DEFAULT gems so Bundler loads them
 # instead of the copy Ruby ships. Two independent layers, and both are wanted:
@@ -96,7 +96,7 @@ gem "omniauth_openid_connect", "~> 0.8"        # Generic OIDC (Okta, Keycloak, E
 # raised on every OIDC discovery request and broke OIDC sign-in in v1.17.0.
 gem "faraday", ">= 2.14.4"
 gem "net-ldap", "~> 0.21"                      # LDAP authentication
-gem "jwt", "~> 3.3"                            # JWT decoding for OIDC API token validation
+gem "jwt", "~> 3.4"                            # JWT decoding for OIDC API token validation
 gem "webauthn", "~> 3.5"                       # FIDO2/WebAuthn passwordless + 2FA (#779)
 # Pin the openssl *gem* (the thin Ruby binding, NOT the OpenSSL C library) to the
 # 3.x line — which is exactly what the UBI9 prod image already ships (Ruby 3.4.4's
