@@ -113,6 +113,14 @@ RSpec.describe "OscalMetadata UUID handling", type: :model do
         expect(document.reload.import_metadata["uuid_replace_reason"]).to eq("non_rfc4122_format")
       end
 
+      it "replaces a value that is not a UUID at all and records why" do
+        original_uuid = document.uuid
+        document.assign_oscal_uuid!("not-a-uuid")
+        expect(document.reload.uuid).to eq(original_uuid)
+        expect(document.import_metadata).to include("uuid_replaced" => true, "original_uuid" => "not-a-uuid",
+                                                    "uuid_replace_reason" => "non_rfc4122_format")
+      end
+
       it "rejects UUIDs with wrong variant nibble" do
         original_uuid = document.uuid
         document.assign_oscal_uuid!("f7e6d5c4-b3a2-4190-0877-665544332211")

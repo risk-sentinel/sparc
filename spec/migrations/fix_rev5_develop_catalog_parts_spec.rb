@@ -94,12 +94,15 @@ RSpec.describe FixRev5DevelopCatalogParts do
       expect(part.uuid).to eq(OscalUuidService.derived(sa24.uuid, "catalog-part:assessment-objective", "sa-24_obj.b-6"))
     end
 
-    it "stamps the catalog with the commit, which the pre-release flag reads" do
+    # The corrections it applies are in NIST's release v1.6.0, so a patched
+    # install is never pre-release, even if a later pin turns the flag on.
+    it "stamps the catalog with the commit, and the stamp never makes it pre-release" do
+      allow(NistCatalogSource).to receive(:pre_release?).and_return(true)
       migration.up
 
       stamp = catalog.reload.metadata_extra["nist_develop_patch"]
       expect(stamp).to include("source_commit" => NistCatalogSource.source_commit)
-      expect(catalog.nist_pre_release?).to be(true)
+      expect(catalog.nist_pre_release?).to be(false)
     end
 
     it "keeps a person's edit, skips the fix for that field or part only, and names it" do

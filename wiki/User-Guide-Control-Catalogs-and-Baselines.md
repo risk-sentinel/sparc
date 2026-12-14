@@ -114,10 +114,10 @@ A catalog is not checked for control **priority** or **baseline impact**. Those
 belong to a baseline (profile), which sets them for its own controls. NIST's
 catalogs carry neither. The NIST catalogs SPARC seeds are already published.
 
-### What the "Pre-release" badge on NIST SP 800-53 Rev 5 means
+### NIST's Rev 5 corrections, and the "Pre-release" badge
 
-NIST has corrected three controls in SP 800-53 Rev 5 that its latest release
-still gets wrong:
+NIST corrected three controls in SP 800-53 Rev 5 that its earlier releases got
+wrong:
 
 - **SA-15(13)** — the statement was SA-15(12)'s requirement, and its Examine
   method was labelled `SA-15(12)-Examine`;
@@ -125,11 +125,13 @@ still gets wrong:
   objectives pointed at AC-2's statement;
 - **SI-02(07)** — objectives c.[01] and c.[02] had no labels.
 
-The corrections are on NIST's `main` branch of oscal-content and in no NIST release yet.
-SPARC's bundled Rev 5 catalog includes them, so it is marked **Pre-release** on
-the catalog list and the catalog page, which names the NIST commit it was built
-from. The catalog's own OSCAL metadata stays exactly as NIST wrote it. When NIST
-releases the fixes, SPARC moves to the released catalog and the badge goes away.
+The corrections are in NIST's oscal-content release **v1.6.0** (2026-10-22), and
+SPARC's bundled Rev 5 catalog is that release, so it carries no badge. The
+catalog's own OSCAL metadata stays exactly as NIST wrote it.
+
+A **Pre-release** badge appears on the catalog list and the catalog page only
+while SPARC bundles NIST content that no NIST release carries yet; the page then
+names the NIST commit the catalog was built from.
 
 An existing installation receives the three corrections automatically after the
 upgrade (a background data migration, listed on the admin *Data Migrations* page). Only those

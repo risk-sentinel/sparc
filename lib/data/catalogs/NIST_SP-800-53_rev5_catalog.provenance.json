@@ -1,12 +1,14 @@
 {
-  "description": "Provenance for the vendored NIST SP 800-53 Rev 5 catalog. NIST_SP-800-53_rev5_catalog.xml is a byte-for-byte copy of NIST's XML source at a pinned commit of the oscal-content main branch; NIST_SP-800-53_rev5_catalog.json is GENERATED from it by OscalCatalogXmlToJson (bin/rails catalog:build_rev5). NIST's own catalog metadata is left as NIST wrote it, so the record of where the file came from lives here (#1228).",
+  "description": "Provenance for the vendored NIST SP 800-53 Rev 5 catalog. NIST_SP-800-53_rev5_catalog.xml is a byte-for-byte copy of NIST's XML source at usnistgov/oscal-content release v1.6.0 (commit f0de6d8d, on the main branch); NIST_SP-800-53_rev5_catalog.json is GENERATED from it by OscalCatalogXmlToJson (bin/rails catalog:build_rev5). NIST's own catalog metadata is left as NIST wrote it, so the record of where the file came from lives here (#1228).",
   "source_repository": "https://github.com/usnistgov/oscal-content",
   "source_branch": "main",
   "source_commit": "f0de6d8d8c059d374f15e0ae07508d82e370fc1d",
+  "source_release_tag": "v1.6.0",
+  "source_release_published_at": "2026-10-22T22:59:02Z",
   "source_path": "src/nist.gov/SP800-53/rev5/xml/NIST_SP-800-53_rev5_catalog.xml",
   "retrieved": "2026-10-22",
-  "pre_release": true,
-  "pre_release_reason": "NIST's fixes to SA-15(13), SA-24 and SI-02(07) are on oscal-content main (merged from develop and regenerated at OSCAL 1.2.3 on 2026-10-22) and in no NIST release yet. The catalog stays flagged until a release carries them; spec/lib/nist_catalog_source_spec.rb fails once the recorded release data shows one.",
+  "pre_release": false,
+  "release_note": "Pinned 2026-10-22 to oscal-content main for NIST's then-unreleased fixes to SA-15(13), SA-24 and SI-02(07), and flagged pre-release. NIST's release v1.6.0, published 2026-10-22T22:59Z, is that exact commit and carries all four fix commits, so the files are unchanged and the flag is off. Verified 2026-12-13: git rev-list -n1 v1.6.0 = f0de6d8d; the release's XML has the sha256 under files, and NIST's released JSON the sha256 under nist_published_json (SPARC's committed JSON is its own conversion of that XML, so its hash differs by design); bin/rails catalog:check_nist_release recorded v1.6.0 with contains_fix_commit true.",
   "fix_commits": [
     "92f3985d",
     "5c83a339",
@@ -34,7 +36,7 @@
       "bytes": 5766532
     }
   },
-  "re_vendor": "When a NIST release carries these fixes: replace the XML with the released file (or take NIST's released JSON), update this sidecar (commit, sha256, bytes, pre_release false), run bin/rails catalog:build_rev5 and bin/rails samples:odp_worksheets, and commit what they write.",
+  "re_vendor": "For a new NIST release: replace the XML with the released file (or take NIST's released JSON), update this sidecar (commit, release tag, sha256, bytes; pre_release true only for a commit no release carries), run bin/rails catalog:build_rev5 and bin/rails samples:odp_worksheets, and commit what they write.",
   "previous_pins": [
     {
       "source_branch": "develop",

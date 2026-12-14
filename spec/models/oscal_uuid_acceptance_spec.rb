@@ -18,9 +18,11 @@ RSpec.describe "OSCAL UUID acceptance" do
 
   # One definition: a second hand-written copy of the version-position pattern
   # is how a v4-only check survived the first pass of this fix.
+  # Any hex spelling ([0-9a-f], \h, [[:xdigit:]]) and Ruby, ERB or JavaScript.
   it "is the only UUID version pattern in app/ and lib/" do
-    version_pattern = /\{4\}-(?:4|\[45\])\[0-9a-f/i
-    copies = Rails.root.glob("{app,lib}/**/*.rb").select do |path|
+    hex = '(?:\\[0-9a-f|\\\\h|\\[\\[:xdigit:)'
+    version_pattern = /(?:\{4\}|\\h\{4\}|:\]\]\{4\})-(?:4|\[45\]|\[1-5\])#{hex}/i
+    copies = Rails.root.glob("{app,lib}/**/*.{rb,erb,js}").select do |path|
       path.read.match?(version_pattern)
     end
     expect(copies.map { |path| path.relative_path_from(Rails.root).to_s })

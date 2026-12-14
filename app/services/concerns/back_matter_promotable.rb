@@ -19,9 +19,9 @@
 #   - One BackMatterResource row per OSCAL `back-matter.resources` entry.
 #   - source: "imported" (the exporter's managed_resources query
 #     picks these up via the !"authoritative" filter).
-#   - Skips entries without a v4 UUID (the model enforces v4 and we
-#     don't want a non-conformant upstream entry to fail the whole
-#     parse).
+#   - Skips entries whose uuid is not one OSCAL allows (version 4 or 5,
+#     BackMatterResource::OSCAL_UUID_REGEX), so a non-conformant upstream
+#     entry does not fail the whole parse.
 #   - Emits one BackMatterResourceChange create row per BMR under a
 #     shared batch_uuid (#581) so the audit log can render the
 #     parser run as one event.

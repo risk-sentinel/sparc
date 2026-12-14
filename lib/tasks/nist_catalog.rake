@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # #1228 — the bundled NIST SP 800-53 Rev 5 catalog: build it, check it, and
-# notice when NIST releases what it currently takes from an unreleased commit.
+# notice when NIST releases a pinned commit no release carries yet.
 #
 #   bin/rails catalog:build_rev5               — regenerate the committed JSON from the vendored XML
 #   bin/rails catalog:integrity[path]          — run the content checks over a catalog file
@@ -40,7 +40,7 @@ namespace :catalog do
   end
 
   # Network task, never run by the suite: the suite reads what this records.
-  desc "Record whether a usnistgov/oscal-content release carries the pinned, unreleased fixes (needs gh)"
+  desc "Record which usnistgov/oscal-content releases carry the pinned commit, and check the pre-release flag against them (needs gh)"
   task check_nist_release: :environment do
     repo = "usnistgov/oscal-content"
     commit = NistCatalogSource.source_commit
@@ -71,13 +71,22 @@ namespace :catalog do
     path = NistCatalogSource.release_data_path
     path.write("#{JSON.pretty_generate(record)}\n")
 
+    # The report follows the sidecar's flag, so it never asks for a change
+    # already made, and a released sidecar no release backs is an error.
     carrying = NistCatalogSource.releases_requiring_action(record)
+    tags = carrying.map { |r| r["tag"] }.join(", ")
     puts "  recorded #{releases.size} release(s) in #{path.relative_path_from(Rails.root)}"
-    if carrying.any?
-      puts "  NIST release #{carrying.map { |r| r['tag'] }.join(', ')} carries #{commit[0, 8]}: " \
-           "replace the pre-release catalog and set pre_release to false."
+    if NistCatalogSource.pre_release?
+      if carrying.any?
+        puts "  NIST release #{tags} carries #{commit[0, 8]}: replace the pre-release catalog and set pre_release to false."
+      else
+        puts "  no release carries #{commit[0, 8]} yet; the catalog stays pre-release."
+      end
+    elsif carrying.any?
+      puts "  the catalog is NIST release #{tags} (it carries #{commit[0, 8]}); nothing to do."
     else
-      puts "  no release carries #{commit[0, 8]} yet; the catalog stays pre-release."
+      abort "  the sidecar says released, but no recorded NIST release carries #{commit[0, 8]}: " \
+            "check the pinned commit, or set pre_release back to true."
     end
   end
 end
