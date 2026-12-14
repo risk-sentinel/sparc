@@ -103,6 +103,17 @@ RSpec.describe "OscalMetadata UUID handling", type: :model do
           expect(document.import_metadata["uuid_replace_reason"]).to eq("non_rfc4122_format")
         end
       end
+
+      # The operator's log names what OSCAL allows; it no longer calls a
+      # valid version 5 UUID "non-RFC 4122".
+      it "logs that OSCAL requires a version 4 or 5 UUID" do
+        allow(Rails.logger).to receive(:warn)
+        value = "01934f5e-7c2a-7b3d-9e4f-5a6b7c8d9e0f"
+        document.assign_oscal_uuid!(value)
+        expect(Rails.logger).to have_received(:warn)
+          .with(a_string_including("Not a version 4 or 5 UUID, which OSCAL requires: #{value}"))
+        expect(Rails.logger).not_to have_received(:warn).with(a_string_matching(/non-RFC|RFC 4122 v4/i))
+      end
     end
 
     context "with invalid RFC 4122 v4 format" do
