@@ -37,7 +37,8 @@ baselines and assembling components
 - **Multi-Format Import** — Import from OSCAL JSON, OSCAL XML,
 DISA STIGs (XCCDF), and InSpec profiles
 - **OSCAL Export** — Export validated OSCAL 1.2.3 as JSON, XML or YAML for Catalogs,
-Profiles, CDEFs, SSPs, SAPs, SARs, POA&Ms and Control Mappings
+Profiles, CDEFs, SSPs, SAPs, SARs and POA&Ms; Control Mappings export as OSCAL
+JSON or YAML (SPARC carries no OSCAL XML schema for the mapping model)
 - **HDF ↔ OSCAL Translation** — Convert scanner findings (HDF) to OSCAL SAR via the
 MITRE hdf-libs bridge, with optional evidence back-matter enrichment
 - **Document Review & Approval** — Optional review queue and approval workflow for
