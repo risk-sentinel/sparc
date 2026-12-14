@@ -9,8 +9,9 @@ class ExchangeDelta
   #   security-decision-record      fedRampRequirements by frrID,
   #                                 keySecurityIndicators by ksiId,
   #                                 securityControls by controlId
-  #   certification-package-overview  identity fields: certification type or
-  #                                 class, package ID, trust-center address
+  #   certification-package-overview  identity fields: certification type,
+  #                                 path and class, package ID, trust-center
+  #                                 address
   #
   # Every type: a field FedRAMP's schema requires going blank (the PR 1
   # completeness check) is a regression, and filling one back in an
@@ -25,8 +26,13 @@ class ExchangeDelta
     SDR = "security-decision-record"
     CPO = "certification-package-overview"
 
-    # Implementation status, best first. Down is a regression.
-    STATUS_RANK = { "Implemented" => 2, "Partially Implemented" => 1, "Not Implemented" => 0 }.freeze
+    # Implementation status, best first. Down is a regression. SDR 1.1.2's
+    # control statuses rank with the ones they match: Alternative
+    # Implementation is in place, as Implemented is; Planned is not in place,
+    # as Not Implemented (SDR 1.1.1, still on rules, KSIs and received records)
+    # is not. Not Applicable is unranked: a change of scope, so neutral.
+    STATUS_RANK = { "Implemented" => 2, "Alternative Implementation" => 2, "Partially Implemented" => 1,
+                    "Planned" => 0, "Not Implemented" => 0 }.freeze
 
     # SDR collections: field => [label, the entry's status field].
     SDR_COLLECTIONS = {
@@ -41,11 +47,14 @@ class ExchangeDelta
     VULN_FIELDS = %w[/currentRating /finalDisposition /overdueStatus
                      /isInternetReachable /isLikelyExploitable].freeze
 
-    # CPO identity fields: a change to any of them is always reviewed. A
-    # certification class field (certificationClass, when FedRAMP's class
-    # schema lands) is matched by name.
+    # CPO identity fields: a change to any of them is always reviewed. The
+    # certification profile (type, path, class; package overview 0.5.0) decides
+    # which FedRAMP rules apply. Any other certification class field is
+    # matched by name.
     CPO_IDENTITY = {
       "/serviceIdentification/certificationType" => "Certification type",
+      "/serviceIdentification/certificationPath" => "Certification path",
+      "/serviceIdentification/certificationClass" => "Certification class",
       "/serviceIdentification/fedRampPackageId" => "FedRAMP package ID",
       "/serviceProperties/trustCenter/url" => "Trust center address"
     }.freeze
@@ -245,9 +254,10 @@ class ExchangeDelta
 
     # ── certification package overview ────────────────────────────────
 
-    # Identity fields are a regression whichever way they change: the issue
-    # flags a class change as top priority, and a moved trust center is where
-    # SPARC pulls from.
+    # Identity fields are a regression whichever way they change: the
+    # certification profile (type, path, class) decides which FedRAMP rules
+    # apply, the issue flags a class change as top priority, and a moved trust
+    # center is where SPARC pulls from.
     def cpo_fields
       JsonDiff.walk(@was, @now, skip: method(:suppressed?)) do |ptr, was, now|
         label = CPO_IDENTITY.find { |p, _| p == ptr || p.start_with?("#{ptr}/") }&.last

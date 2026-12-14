@@ -31,6 +31,23 @@ RSpec.describe FedrampPackageOverviewService do
     expect(DocumentValidationService.call(JSON.generate(doc), format: "fedramp").errors).to eq([])
   end
 
+  # Package overview 0.5.0 (FedRAMP/schemas c233f2a): the certification path
+  # and class join the type in serviceIdentification.
+  it "writes the certification path and class beside the type, valid against 0.5.0" do
+    doc = described_class.call(boundary)
+    expect(doc["serviceIdentification"]).to include("certificationType" => "20x", "certificationPath" => "Program",
+                                                    "certificationClass" => "B")
+    expect(FedrampPackageSchemas.fetch("certification-package-overview").document["$schemaVersion"]).to eq("0.5.0")
+    expect(DocumentValidationService.call(JSON.generate(doc), format: "fedramp").errors).to eq([])
+  end
+
+  it "writes a Rev5 Agency overview that validates" do
+    boundary.update!(fedramp_package: { certification_type: "Rev5", certification_path: "Agency", certification_class: "C" })
+    doc = described_class.call(boundary)
+    expect(doc["serviceIdentification"]).to include("certificationType" => "Rev5", "certificationPath" => "Agency")
+    expect(DocumentValidationService.call(JSON.generate(doc), format: "fedramp").errors).to eq([])
+  end
+
   it "refuses, listing what is missing, when the boundary lacks a required field or contact" do
     boundary.update!(fedramp_package: { logo: "" }, fedramp_contacts: boundary.fedramp_contacts.first(1))
     expect { described_class.call(boundary) }

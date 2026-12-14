@@ -29,9 +29,13 @@
 # protocols), SI-10 (output validated against the pinned schema).
 class FedrampSecurityDecisionRecordService
   DOCUMENT_TYPE = FedrampStatement::DOCUMENT_TYPE
-  STATUS = { "implemented" => "Implemented", "alternative" => "Implemented",
-             "partial" => "Partially Implemented", "planned" => "Not Implemented" }.freeze
+  # Each SPARC implementation status as the SDR's controlImplementationStatus
+  # (SDR 1.1.2, FedRAMP/schemas 5ab5b8a; FedRAMP's Rev5 SDR rule lists the same
+  # five). One entry per SspControlStatement::IMPLEMENTATION_STATUSES value.
   NOT_APPLICABLE = "not-applicable"
+  PARTIALLY_IMPLEMENTED = "Partially Implemented"
+  STATUS = { "implemented" => "Implemented", "partial" => PARTIALLY_IMPLEMENTED, "planned" => "Planned",
+             "alternative" => "Alternative Implementation", NOT_APPLICABLE => "Not Applicable" }.freeze
   GAP_SAMPLE = 10
 
   def self.call(boundary) = new(boundary).call
@@ -135,16 +139,19 @@ class FedrampSecurityDecisionRecordService
       "controlImplementationDescription" => prose.presence }.compact.reject { |_, v| v == [] }
   end
 
-  # implemented / alternative → Implemented; any partial, or a mix of in place
-  # and planned → Partially Implemented; only planned → Not Implemented.
-  # Not-applicable items do not count; nothing recorded → omitted.
+  # Not-applicable statements are set aside when others have a status; if the
+  # rest agree, the control takes their status, and any other mix is Partially
+  # Implemented. All not applicable → Not Applicable; nothing recorded →
+  # omitted. (Owner-decided 2026-12-13.)
   def control_status(statements)
-    states = statements.map(&:implementation_status).compact_blank - [ NOT_APPLICABLE ]
-    mapped = states.map { |s| STATUS[s] }.compact.uniq
-    return nil if mapped.empty?
-    return mapped.first if mapped.size == 1
+    states = statements.map(&:implementation_status).compact_blank.uniq
+    return nil if states.empty?
 
-    "Partially Implemented"
+    applicable = states - [ NOT_APPLICABLE ]
+    return STATUS[NOT_APPLICABLE] if applicable.empty?
+    return STATUS.fetch(applicable.first) if applicable.size == 1
+
+    PARTIALLY_IMPLEMENTED
   end
 
   # "ac-2.1" => "AC-2(1)"

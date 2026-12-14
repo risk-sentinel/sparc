@@ -1,0 +1,10 @@
+<%# #1228 — why a catalog is marked Pre-release, shown only while it is
+    (NistCatalogSource.pre_release_catalog?). One definition for both page
+    layouts; css_class is the layout's spacing. %>
+<% source = NistCatalogSource.provenance %>
+<p class="text-body-secondary <%= css_class %>" data-testid="nist-pre-release-note">
+  This catalog includes NIST content that no NIST release carries yet.
+  It was built from the <code><%= source["source_branch"] %></code> branch of
+  <%= link_to "usnistgov/oscal-content", source["source_repository"], target: "_blank", rel: "noopener" %>
+  at commit <code><%= source["source_commit"].to_s.first(8) %></code>; the mark goes once a NIST release carries that commit.
+</p>

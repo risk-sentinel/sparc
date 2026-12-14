@@ -103,6 +103,17 @@ RSpec.describe "OscalMetadata UUID handling", type: :model do
           expect(document.import_metadata["uuid_replace_reason"]).to eq("non_rfc4122_format")
         end
       end
+
+      # The operator's log names what OSCAL allows; it no longer calls a
+      # valid version 5 UUID "non-RFC 4122".
+      it "logs that OSCAL requires a version 4 or 5 UUID" do
+        allow(Rails.logger).to receive(:warn)
+        value = "01934f5e-7c2a-7b3d-9e4f-5a6b7c8d9e0f"
+        document.assign_oscal_uuid!(value)
+        expect(Rails.logger).to have_received(:warn)
+          .with(a_string_including("Not a version 4 or 5 UUID, which OSCAL requires: #{value}"))
+        expect(Rails.logger).not_to have_received(:warn).with(a_string_matching(/non-RFC|RFC 4122 v4/i))
+      end
     end
 
     context "with invalid RFC 4122 v4 format" do
@@ -111,6 +122,14 @@ RSpec.describe "OscalMetadata UUID handling", type: :model do
         document.assign_oscal_uuid!("f7e6d5c4-b3a2-1190-8877-665544332211")
         expect(document.reload.uuid).to eq(original_uuid)
         expect(document.reload.import_metadata["uuid_replace_reason"]).to eq("non_rfc4122_format")
+      end
+
+      it "replaces a value that is not a UUID at all and records why" do
+        original_uuid = document.uuid
+        document.assign_oscal_uuid!("not-a-uuid")
+        expect(document.reload.uuid).to eq(original_uuid)
+        expect(document.import_metadata).to include("uuid_replaced" => true, "original_uuid" => "not-a-uuid",
+                                                    "uuid_replace_reason" => "non_rfc4122_format")
       end
 
       it "rejects UUIDs with wrong variant nibble" do
