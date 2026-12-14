@@ -72,9 +72,12 @@ request, and it is never answered 304.
 - **Use `uuid`, not `id` or `slug`.** Every boundary, organization and document
   carries a durable RFC 4122 `uuid`. `id` is a database key (not stable across
   environments); `slug` and `name` change on rename.
-- **SPARC's rows use version-4 UUIDs** (`gen_random_uuid()`), not version 5.
-  Fixtures that show v5 UUIDs for organizations, boundaries or SSPs do not match
-  what a live instance returns.
+- **Accept a version 4 or version 5 `uuid`**, as OSCAL does. SPARC creates its
+  own rows with version-4 UUIDs (`gen_random_uuid()`). A document imported with
+  a version-5 `uuid` keeps it, so a live instance can return a v5 uuid for an
+  imported SSP, SAP, SAR, POA&M, CDEF or profile. An imported uuid of any other
+  version is replaced with a fresh v4 one. Treat the value as opaque: never
+  derive meaning from its version.
 - **Organization → boundary tree.** Boundary rows (list and detail) carry
   `organization_id` and `organization_uuid` (#1178); both are `null` when a
   boundary has no organization. Leveraged authorizations carry
