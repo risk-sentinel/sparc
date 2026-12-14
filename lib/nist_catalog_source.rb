@@ -12,7 +12,8 @@
 #   NistCatalogSource.json_path   — the JSON generated from it (committed)
 #   NistCatalogSource.provenance  — the sidecar: repo, branch, commit, sha256, …
 #   NistCatalogSource.pre_release? — true while the catalog comes from an
-#                                   oscal-content branch rather than a NIST release
+#                                   oscal-content commit no NIST release carries
+#                                   (false since release v1.6.0)
 #
 # Regenerate the JSON with `bin/rails catalog:build_rev5`;
 # spec/lib/nist_catalog_source_spec.rb fails when the committed file drifts.
@@ -32,11 +33,14 @@ module NistCatalogSource
   RELEASED_V5_2_0_UUID = "5ba2a3ba-1aa2-47d8-ad69-5beef7372b98"
   # NIST's May 2026 republish, which the develop pin carried (#1228).
   DEVELOP_UUID = "ea7c7688-79c5-463b-a91b-0650f2d98623"
-  # NIST's OSCAL 1.2.3 regeneration on main, 2026-10-22: the bundled file now.
+  # NIST's OSCAL 1.2.3 regeneration on main, 2026-10-22: the bundled file
+  # now, and exactly NIST's release v1.6.0.
   MAIN_1_2_3_UUID = "d3880008-f544-4620-8f66-aaa4dfeb1202"
-  # The uuids that carry NIST's unreleased fixes.
-  PRE_RELEASE_UUIDS = [ DEVELOP_UUID, MAIN_1_2_3_UUID ].freeze
-  CATALOG_UUIDS = [ RELEASED_V5_2_0_UUID, *PRE_RELEASE_UUIDS ].freeze
+  # The uuids of a pinned file no NIST release carries yet. None: every file
+  # above, and the corrections the data migration patched in, are in v1.6.0.
+  # A future pre-release pin adds its own file's uuid here.
+  PRE_RELEASE_UUIDS = [].freeze
+  CATALOG_UUIDS = [ RELEASED_V5_2_0_UUID, DEVELOP_UUID, MAIN_1_2_3_UUID, *PRE_RELEASE_UUIDS ].freeze
 
   extend self
 
@@ -95,17 +99,15 @@ module NistCatalogSource
     end
   end
 
-  # Does this catalog row carry NIST's unreleased fixes? True for a catalog
-  # imported from a pre-release file (its uuid says so) and for an older
-  # install whose rows FixRev5DevelopCatalogParts patched (its stamp says so).
-  # False for everything once the provenance stops calling the source
-  # pre-release, which is the whole of "dropping the flag".
+  # Does this catalog row carry NIST content no release carries yet? Only a
+  # catalog imported from a pinned pre-release file (its uuid is in
+  # PRE_RELEASE_UUIDS), and only while the provenance calls the source
+  # pre-release. An install FixRev5DevelopCatalogParts patched is not: the
+  # corrections it applied are in NIST's release v1.6.0.
   def pre_release_catalog?(control_catalog)
     return false unless pre_release? && control_catalog
 
-    extra = control_catalog.metadata_extra.to_h
-    PRE_RELEASE_UUIDS.include?(control_catalog.oscal_uuid) ||
-      PRE_RELEASE_UUIDS.include?(extra["catalog_uuid"]) ||
-      extra["nist_develop_patch"].present?
+    uuids = [ control_catalog.oscal_uuid, control_catalog.metadata_extra.to_h["catalog_uuid"] ]
+    uuids.any? { |uuid| PRE_RELEASE_UUIDS.include?(uuid) }
   end
 end
