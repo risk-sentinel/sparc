@@ -23,8 +23,9 @@ class OscalUuidService
 
   # SHA-256 over (NAMESPACE | parts joined by |) -> take 16 bytes ->
   # force version=4 (high nibble of byte 6) + variant=10xx (high bits of
-  # byte 8). Output matches BackMatterResource::UUID_V4_REGEX so
-  # OscalMetadata's v4 enforcement won't rewrite it on import.
+  # byte 8). The output is a valid OSCAL uuid
+  # (BackMatterResource::OSCAL_UUID_REGEX), so import keeps it. Why v4 and
+  # not v5: see the header.
   def self.derived(*parts)
     raise ArgumentError, "derived requires at least one part" if parts.empty?
 

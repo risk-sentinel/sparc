@@ -75,9 +75,10 @@ request, and it is never answered 304.
 - **Accept a version 4 or version 5 `uuid`**, as OSCAL does. SPARC creates its
   own rows with version-4 UUIDs (`gen_random_uuid()`). A document imported with
   a version-5 `uuid` keeps it, so a live instance can return a v5 uuid for an
-  imported SSP, SAP, SAR, POA&M, CDEF or profile. An imported uuid of any other
-  version is replaced with a fresh v4 one. Treat the value as opaque: never
-  derive meaning from its version.
+  imported SSP, SAP, SAR, POA&M, CDEF or profile. Any other version is not
+  kept: a document's uuid is replaced with a fresh v4 one (the original is
+  recorded with the reason), and a back-matter resource carrying one is
+  skipped. Treat the value as opaque: never derive meaning from its version.
 - **Organization → boundary tree.** Boundary rows (list and detail) carry
   `organization_id` and `organization_uuid` (#1178); both are `null` when a
   boundary has no organization. Leveraged authorizations carry
