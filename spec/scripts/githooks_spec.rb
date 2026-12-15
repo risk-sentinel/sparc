@@ -123,7 +123,9 @@ RSpec.describe ".githooks" do
 
   before do
     FileUtils.mkdir_p(repo)
-    write(File.join(@tmp, "gitconfig"), "")
+    # git commit starts `git maintenance run --auto --detach`, which can still be
+    # writing under .git/objects when the temp dir is removed (ENOTEMPTY).
+    write(File.join(@tmp, "gitconfig"), "[maintenance]\n\tauto = false\n")
     sh("git", "init", "-q", "-b", "main")
     FileUtils.cp_r(root.join(".githooks"), repo)
     if hook_interpreter
@@ -204,8 +206,9 @@ RSpec.describe ".githooks" do
         it "still refuses a trailer above the scissors line" do
           message = File.join(@tmp, "MSG")
           write(message, "fix: a thing\n\n#{trailer}\n# ------------------------ >8 ------------------------\ndiff\n")
-          _out, _err, status = sh(File.join(repo, ".githooks/commit-msg"), message)
+          _out, err, status = sh(File.join(repo, ".githooks/commit-msg"), message)
           expect(status).not_to be_success
+          expect(err).to include("the commit message carries assistant attribution")
         end
 
         it "reports a checker that cannot run as such, never as attribution, and refuses" do
@@ -215,6 +218,15 @@ RSpec.describe ".githooks" do
           _out, err, status = commit("fix: clean message")
           expect(status).not_to be_success
           expect(err).to include("bin/attribution_check could not run (exit 2, above), so the message was not checked")
+          expect(err).not_to include("carries assistant attribution")
+        end
+
+        it "reports a missing checker as such, not as attribution (ruby exits 1 for a missing script)" do
+          File.delete(File.join(repo, "bin/attribution_check"))
+          stage("a.txt", "a\n")
+          _out, err, status = commit("fix: clean message")
+          expect(status).not_to be_success
+          expect(err).to include("commit-msg: bin/attribution_check is missing, so the message was not checked")
           expect(err).not_to include("carries assistant attribution")
         end
 

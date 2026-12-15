@@ -129,11 +129,13 @@ RSpec.describe "bin/attribution_check" do
       out.strip
     end
 
+    # maintenance.auto=false: git commit otherwise starts a detached
+    # `git maintenance run --auto`, which can outlive the temp dir (ENOTEMPTY).
     def commit(message)
       File.write(File.join(@repo, "f.txt"), "#{message}\n", mode: "a")
       git("add", "f.txt")
       git("-c", "user.name=Spec", "-c", "user.email=spec@example.com", "-c", "core.hooksPath=/dev/null",
-          "commit", "-q", "-m", message)
+          "-c", "maintenance.auto=false", "commit", "-q", "-m", message)
       git("rev-parse", "HEAD")
     end
 

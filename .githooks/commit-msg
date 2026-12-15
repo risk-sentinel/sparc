@@ -8,6 +8,12 @@
 . "$(dirname "$0")/lib/env.sh"
 
 message=$(sed '/^# -\{24\} >8 -\{24\}$/,$d' "$1" | git stripspace --strip-comments)
+# ruby exits 1 for a missing script, the code that means a finding, so a
+# missing checker is caught before ruby runs.
+if [ ! -f bin/attribution_check ]; then
+  echo "commit-msg: bin/attribution_check is missing, so the message was not checked." >&2
+  exit 1
+fi
 printf '%s\n' "$message" | ruby bin/attribution_check
 status=$?
 case $status in
