@@ -77,6 +77,45 @@ empty if there is genuinely nothing to verify.
 - Commit messages: imperative subject, body explains the *why*. Reference
   the issue (`Closes #N` in the PR body, not every commit).
 
+## Git hooks
+
+The repository carries its git hooks in `.githooks/`. `bin/setup` enables them;
+to enable them alone, run `bin/install-git-hooks` once per clone (it sets
+`core.hooksPath=.githooks`, and every `git worktree` of the clone uses the hooks
+of the branch it has checked out).
+
+| Hook | What it checks |
+| --- | --- |
+| `commit-msg` | The message git will record, with `bin/attribution_check`: no AI-assistant attribution (see [`docs/dev/issue_rules.md`](docs/dev/issue_rules.md)). |
+| `pre-commit` | **Staged content only**, in about a second: Gitleaks on the staged diff with `.gitleaks.toml`; RuboCop (`bin/rubocop`, the repo config) on staged files it targets; Ruff on staged `.py` under `tests/api` and `tests/ui-smoke`. A partly staged file is checked as staged, not as it sits in the working tree. |
+
+The hooks run the versions CI pins, read from the workflow lines that install
+them (Gitleaks from `.github/workflows/security.yml`, Ruff from
+`.github/workflows/ci.yml`), so local and CI cannot disagree. They need:
+
+- **Gitleaks** at that exact version on `PATH` or in `~/.local/bin` (the hooks
+  look there first). Install the release, checksum-verified:
+
+  ```bash
+  V=$(sed -n 's/^[[:space:]]*GITLEAKS_VERSION="\([0-9.]*\)".*/\1/p' .github/workflows/security.yml)
+  OS=darwin ARCH=arm64   # or linux / x64, darwin / x64, linux / arm64
+  curl -sSfLO "https://github.com/gitleaks/gitleaks/releases/download/v$V/gitleaks_${V}_${OS}_${ARCH}.tar.gz"
+  curl -sSfLO "https://github.com/gitleaks/gitleaks/releases/download/v$V/gitleaks_${V}_checksums.txt"
+  grep " gitleaks_${V}_${OS}_${ARCH}.tar.gz\$" "gitleaks_${V}_checksums.txt" | shasum -a 256 -c -
+  tar xzf "gitleaks_${V}_${OS}_${ARCH}.tar.gz" gitleaks && install -m 0755 gitleaks ~/.local/bin/gitleaks
+  ```
+
+- **uv** (`uvx` runs Ruff at the pinned version), only when you commit Python.
+- The project's **Ruby** (`.ruby-version`). Hooks started from a git client
+  without a login shell also look in `~/.rvm/wrappers/default`, rbenv, mise and
+  asdf shims.
+
+A hook that cannot run a check refuses the commit and says which check and
+why; it never skips one silently. The full test suite is not run from a hook;
+it stays the gate before a PR. `--no-verify` is not a workaround: CI runs the
+same checks on every PR, and the **No AI attribution** check reads the PR body
+and every commit on the PR.
+
 ## Tests, lint, security
 
 Before pushing, run locally:
