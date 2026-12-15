@@ -217,8 +217,20 @@ RSpec.describe ".githooks" do
           stage("a.txt", "a\n")
           _out, err, status = commit("fix: clean message")
           expect(status).not_to be_success
-          expect(err).to include("bin/attribution_check could not run (exit 2, above), so the message was not checked")
+          expect(err).to include("bin/attribution_check could not run its self-test (exit 2, above), so the message was not checked")
           expect(err).not_to include("carries assistant attribution")
+        end
+
+        it "refuses when the self-test cannot run even if the message run would pass" do
+          # Exits 2 on the self-test trailer and 0 on anything else, so only the
+          # self-test's own refusal stops the commit.
+          write(File.join(repo, "bin/attribution_check"),
+                "exit 2 if $stdin.read.include?('noreply@anthropic.com')\nexit 0\n")
+          stage("a.txt", "a\n")
+          _out, err, status = commit("fix: clean message")
+          expect(status).not_to be_success
+          expect(err).to include("bin/attribution_check could not run its self-test (exit 2, above), so the message was not checked")
+          expect(commits).to eq(1)
         end
 
         it "reports a checker that passes its self-test but cannot check this message as such, and refuses" do

@@ -26,7 +26,7 @@ case $status in
     exit 1
     ;;
   *)
-    echo "commit-msg: bin/attribution_check could not run (exit $status, above), so the message was not checked." >&2
+    echo "commit-msg: bin/attribution_check could not run its self-test (exit $status, above), so the message was not checked." >&2
     exit 1
     ;;
 esac
