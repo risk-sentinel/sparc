@@ -153,7 +153,11 @@ findings:
   next_review_date: '2027-02-13'
   deviation:
     type: operational_requirement
-    risk_status: deviation-requested
+    risk_status: deviation-approved
+    approved_by: "@clem-field"
+    approved_in: "risk-sentinel/sparc#1467"
+    approved_at: "2026-12-15"
+    approval_mechanism: approve-deviation-comment
     operational_justification: 'systemd-libs ships with the UBI 10 base image and Red Hat publishes no fix
       (grype 0.114.0 on sparc:v1.17.2, vulnerability DB built 2026-10-20T06:29:49Z: present, not-fixed,
       severity unchanged). The finding stays open in the POA&M and is re-reviewed each window until
@@ -189,7 +193,11 @@ findings:
   next_review_date: '2027-02-13'
   deviation:
     type: operational_requirement
-    risk_status: deviation-requested
+    risk_status: deviation-approved
+    approved_by: "@clem-field"
+    approved_in: "risk-sentinel/sparc#1467"
+    approved_at: "2026-12-15"
+    approval_mechanism: approve-deviation-comment
     operational_justification: 'openldap ships with the UBI 10 base image and Red Hat publishes no fix
       (grype 0.114.0 on sparc:v1.17.2, vulnerability DB built 2026-10-20T06:29:49Z: present, not-fixed,
       severity unchanged). The finding stays open in the POA&M and is re-reviewed each window until
@@ -224,7 +232,11 @@ findings:
   next_review_date: '2027-04-14'
   deviation:
     type: operational_requirement
-    risk_status: deviation-requested
+    risk_status: deviation-approved
+    approved_by: "@clem-field"
+    approved_in: "risk-sentinel/sparc#1467"
+    approved_at: "2026-12-15"
+    approval_mechanism: approve-deviation-comment
     operational_justification: 'sqlite-libs ships with the UBI 10 base image and Red Hat publishes no fix
       (grype 0.115.0 on sparc:v2.0.2 3cc117e5d2fe, vulnerability DB built 2026-12-15 06:25 UTC: present,
       not-fixed, severity unchanged). The finding stays open in the POA&M and is re-reviewed each window until
@@ -256,7 +268,11 @@ findings:
   next_review_date: '2027-01-14'
   deviation:
     type: risk_adjustment
-    risk_status: deviation-requested
+    risk_status: deviation-approved
+    approved_by: "@clem-field"
+    approved_in: "risk-sentinel/sparc#1467"
+    approved_at: "2026-12-15"
+    approval_mechanism: approve-deviation-comment
     adjusted_severity: LOW
     adjustment_rationale: HIGH grades a PostgreSQL server that an authenticated database user can drive.
       The image runs no PostgreSQL server; it carries the client library only (measured
