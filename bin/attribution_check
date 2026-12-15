@@ -41,6 +41,14 @@
 # it, which covers missing and directory. It reports the other cases as
 # attribution. Every caller still refuses on exit 1, so none of them is silent.
 #
+# The opposite failure, exit 0 on everything (an empty file, or one cut short
+# before its entry point), would pass attribution silently. commit-msg runs the
+# checker on a known trailer first and refuses unless that exits 1. The other
+# callers do not self-test. For CI, a PR that changes this file must pass the
+# required test job (its path filter covers bin/**), and
+# spec/scripts/attribution_check_spec.rb fails there if the checker stops
+# detecting. The local Claude Code guard runs whatever checker is on disk.
+#
 # Standard library only, and no syntax or methods newer than the Ruby a git
 # client may fall back to (macOS ships 2.6): it runs from git hooks and on a
 # bare CI runner, outside Bundler.

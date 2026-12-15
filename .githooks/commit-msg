@@ -14,6 +14,22 @@ if [ ! -f bin/attribution_check ]; then
   echo "commit-msg: bin/attribution_check is missing, so the message was not checked." >&2
   exit 1
 fi
+# Self-test: a checker that is empty, cut short or gutted can exit 0 on
+# everything, which would pass attribution silently. It must flag a known
+# trailer (exit 1) before its verdict on the message is trusted.
+printf '%s\n' 'Co-Authored-By: Claude <noreply@anthropic.com>' | ruby bin/attribution_check >/dev/null
+status=$?
+case $status in
+  1) ;;
+  0)
+    echo "commit-msg: bin/attribution_check failed its self-test (exit 0 on a known trailer), so the message was not checked." >&2
+    exit 1
+    ;;
+  *)
+    echo "commit-msg: bin/attribution_check could not run (exit $status, above), so the message was not checked." >&2
+    exit 1
+    ;;
+esac
 printf '%s\n' "$message" | ruby bin/attribution_check
 status=$?
 case $status in

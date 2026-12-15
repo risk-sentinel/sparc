@@ -221,6 +221,17 @@ RSpec.describe ".githooks" do
           expect(err).not_to include("carries assistant attribution")
         end
 
+        it "reports a checker that passes its self-test but cannot check this message as such, and refuses" do
+          # Flags the self-test trailer, then fails on the real message.
+          write(File.join(repo, "bin/attribution_check"),
+                "exit 1 if $stdin.read.include?('noreply@anthropic.com')\nwarn 'attribution_check: boom'\nexit 2\n")
+          stage("a.txt", "a\n")
+          _out, err, status = commit("fix: clean message")
+          expect(status).not_to be_success
+          expect(err).to include("attribution_check: boom", "bin/attribution_check could not run (exit 2, above), so the message was not checked")
+          expect(err).not_to include("carries assistant attribution", "self-test")
+        end
+
         it "reports a missing checker as such, not as attribution (ruby exits 1 for a missing script)" do
           File.delete(File.join(repo, "bin/attribution_check"))
           stage("a.txt", "a\n")
@@ -228,6 +239,26 @@ RSpec.describe ".githooks" do
           expect(status).not_to be_success
           expect(err).to include("commit-msg: bin/attribution_check is missing, so the message was not checked")
           expect(err).not_to include("carries assistant attribution")
+        end
+
+        # A checker that exits 0 on everything would let attribution through
+        # silently, so the hook first runs it on a known trailer.
+        {
+          "empty" => ->(_real) { "" },
+          "cut off before its entry point" => ->(real) { real[/\A.*?(?=^if \$PROGRAM_NAME == __FILE__$)/m] }
+        }.each do |kind, gut|
+          it "refuses when the checker is #{kind} and passes a known trailer, saying so" do
+            path = File.join(repo, "bin/attribution_check")
+            gutted = gut.call(File.read(path))
+            expect(gutted).not_to be_nil
+            File.write(path, gutted)
+            stage("a.txt", "a\n")
+            _out, err, status = commit("fix: x\n\n#{trailer}")
+            expect(status).not_to be_success
+            expect(err).to include("commit-msg: bin/attribution_check failed its self-test (exit 0 on a known trailer), so the message was not checked")
+            expect(err).not_to include("carries assistant attribution")
+            expect(commits).to eq(1)
+          end
         end
 
         it "works in a git worktree" do
