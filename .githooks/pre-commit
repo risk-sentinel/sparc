@@ -33,8 +33,12 @@ fi
 
 # ── rubocop ─────────────────────────────────────────────────────────────────
 # Ask rubocop which files it targets, so the repo config decides (no second
-# list of Ruby extensions here).
-targets=$(bin/rubocop -L 2>/dev/null)
+# list of Ruby extensions here). If rubocop cannot run, nothing is known about
+# the staged files, so the commit is refused rather than the check skipped.
+if ! targets=$(bin/rubocop -L 2>/dev/null); then
+  fail "bin/rubocop could not list its target files (is the project's Ruby, .ruby-version, on PATH?)"
+  targets=""
+fi
 ruby_whole=""
 ruby_partial=""
 for f in $staged; do

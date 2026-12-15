@@ -19,13 +19,14 @@
 #                                                every commit on the PR (base..head)
 #
 # Exit 0 = clean; 1 = attribution found (each match printed as
-# "<source>:<line>: <text>"); 2 = usage or input error.
+# "<source>:<line>: <text>"); 2 = it could not check (usage, input, git, or
+# any error at all). Exit 1 means a finding and nothing else: Ruby itself exits
+# 1 on an uncaught error, so every error is caught and turned into 2, and the
+# commit-msg hook can tell "found" from "could not run".
 #
-# Standard library only: it runs from git hooks and on a bare CI runner,
-# outside Bundler.
-
-require "json"
-require "open3"
+# Standard library only, and no syntax or methods newer than the Ruby a git
+# client may fall back to (macOS ships 2.6): it runs from git hooks and on a
+# bare CI runner, outside Bundler.
 
 module AttributionCheck
   PATTERNS = [
@@ -43,10 +44,13 @@ module AttributionCheck
   module_function
 
   def matches(text, source)
-    text.each_line.with_index(1).filter_map do |line, number|
-      line = line.chomp
-      "#{source}:#{number}: #{line}" if PATTERNS.any? { |pattern| pattern.match?(line) }
-    end
+    # Read as UTF-8 whatever the locale (a hook may run with no LANG at all),
+    # and replace invalid bytes rather than fail on them.
+    text = text.dup.force_encoding(Encoding::UTF_8).scrub
+    # Plain each/select/map (no filter_map): see the Ruby note above.
+    text.each_line.with_index(1)
+        .select { |line, _number| PATTERNS.any? { |pattern| pattern.match?(line.chomp) } }
+        .map { |line, number| "#{source}:#{number}: #{line.chomp}" }
   end
 
   def git(*args)
@@ -89,10 +93,19 @@ module AttributionCheck
       end
     found.each { |line| puts line }
     found.empty? ? 0 : 1
-  rescue ArgumentError, KeyError, JSON::ParserError, SystemCallError => e
+  rescue StandardError => e
     warn "attribution_check: #{e.message}"
     2
   end
 end
 
-exit AttributionCheck.run(ARGV, $stdin) if $PROGRAM_NAME == __FILE__
+if $PROGRAM_NAME == __FILE__
+  begin
+    require "json"
+    require "open3"
+  rescue ScriptError, StandardError => e
+    warn "attribution_check: could not load the standard library: #{e.class}: #{e.message.lines.first}"
+    exit 2
+  end
+  exit AttributionCheck.run(ARGV, $stdin)
+end

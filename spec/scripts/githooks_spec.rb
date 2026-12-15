@@ -38,8 +38,8 @@ RSpec.describe ".githooks" do
   let(:home) { File.join(@tmp, "home") }
   let(:log) { File.join(@tmp, "tools.log") }
   # A PATH without the Ruby toolchain: what a git GUI that skips the login
-  # shell passes. The hook must find ruby (via ~/.rvm/bin) and gitleaks (via
-  # ~/.local/bin) itself.
+  # shell passes. The hook must find ruby (via rvm's ~/.rvm/wrappers/default)
+  # and gitleaks (via ~/.local/bin) itself.
   let(:bare_path) { "#{File.join(@tmp, 'bin')}:/usr/bin:/bin" }
 
   def write(path, content, mode: nil)
@@ -61,9 +61,9 @@ RSpec.describe ".githooks" do
 
   def install_fakes(gitleaks_version: gitleaks_pin)
     install_fake_gitleaks(gitleaks_version)
-    # ruby through an rvm-style shim dir under HOME, not through PATH.
-    FileUtils.mkdir_p(File.join(home, ".rvm/bin"))
-    File.symlink(RbConfig.ruby, File.join(home, ".rvm/bin/ruby"))
+    # ruby through rvm's real default-wrapper dir under HOME, not through PATH.
+    FileUtils.mkdir_p(File.join(home, ".rvm/wrappers/default"))
+    File.symlink(RbConfig.ruby, File.join(home, ".rvm/wrappers/default/ruby"))
     # uvx: logs its arguments (and stdin, for --stdin-filename); fails on RUFF_BAD.
     write(File.join(@tmp, "bin/uvx"), <<~SH, mode: 0o755)
       #!/bin/sh
@@ -173,6 +173,16 @@ RSpec.describe ".githooks" do
       expect(status).not_to be_success
     end
 
+    it "reports a checker that cannot run as such, never as attribution, and refuses" do
+      # The real checker turns every error into exit 2 (its spec proves it).
+      write(File.join(repo, "bin/attribution_check"), "warn 'attribution_check: boom'\nexit 2\n")
+      stage("a.txt", "a\n")
+      _out, err, status = commit("fix: clean message")
+      expect(status).not_to be_success
+      expect(err).to include("bin/attribution_check could not run (exit 2, above), so the message was not checked")
+      expect(err).not_to include("carries assistant attribution")
+    end
+
     it "works in a git worktree" do
       worktree = File.join(@tmp, "wt")
       git!("worktree", "add", "-q", "-b", "wt", worktree)
@@ -208,6 +218,14 @@ RSpec.describe ".githooks" do
       stage("app/good.rb", "good\n")
       _out, err, accepted = commit("feat: good")
       expect([ refused.success?, accepted.success?, err ]).to eq([ false, true, "" ])
+    end
+
+    it "refuses, rather than skipping rubocop, when bin/rubocop cannot list its targets" do
+      write(File.join(repo, "bin/rubocop"), "#!/bin/sh\nexit 1\n", mode: 0o755)
+      stage("app/r.rb", "fine\n")
+      _out, err, status = commit("feat: r")
+      expect(status).not_to be_success
+      expect(err).to include("bin/rubocop could not list its target files")
     end
 
     it "lints only staged files rubocop targets: not unstaged edits, not non-Ruby files" do

@@ -8,9 +8,17 @@
 . "$(dirname "$0")/lib/env.sh"
 
 message=$(sed '/^# -\{24\} >8 -\{24\}$/,$d' "$1" | git stripspace --strip-comments)
-if printf '%s\n' "$message" | ruby bin/attribution_check; then
-  exit 0
-fi
-echo "commit-msg: the commit message carries assistant attribution (line above, counted after comment lines are removed)." >&2
-echo "Remove it and commit again. See docs/dev/issue_rules.md; --no-verify is not a workaround: CI checks every commit on the PR." >&2
+printf '%s\n' "$message" | ruby bin/attribution_check
+status=$?
+case $status in
+  0) exit 0 ;;
+  1)
+    echo "commit-msg: the commit message carries assistant attribution (line above, counted after comment lines are removed)." >&2
+    echo "Remove it and commit again. See docs/dev/issue_rules.md; --no-verify is not a workaround: CI checks every commit on the PR." >&2
+    ;;
+  *)
+    # A crash or a missing ruby is NOT a finding; say so, and refuse.
+    echo "commit-msg: bin/attribution_check could not run (exit $status, above), so the message was not checked." >&2
+    ;;
+esac
 exit 1

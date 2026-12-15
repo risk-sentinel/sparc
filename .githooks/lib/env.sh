@@ -4,7 +4,7 @@
 # the tool PATH a terminal has is missing. Put the usual per-user tool
 # locations first; ~/.local/bin is where the pinned gitleaks release and uv's
 # own installer put their binaries (CONTRIBUTING.md, "Git hooks").
-PATH="$HOME/.local/bin:$HOME/.rvm/bin:$HOME/.rbenv/shims:$HOME/.local/share/mise/shims:$HOME/.asdf/shims:$PATH"
+PATH="$HOME/.local/bin:$HOME/.rvm/wrappers/default:$HOME/.rbenv/shims:$HOME/.local/share/mise/shims:$HOME/.asdf/shims:$PATH"
 export PATH
 
 # The working tree the commit is made in: the clone, or a `git worktree`.

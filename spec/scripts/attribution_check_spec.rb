@@ -51,6 +51,34 @@ RSpec.describe "bin/attribution_check" do
     end
   end
 
+  describe "inputs a git client really sends" do
+    let(:c_locale) { { "LANG" => "C", "LC_ALL" => "C" } }
+
+    it "matches under a C locale, with an em dash and an invalid byte in the text" do
+      text = "fix: ACME HR — SSP\n\xFF\nCo-Authored-By: Claude <noreply@anthropic.com>\n".b
+      out, err, status = Open3.capture3(c_locale, "ruby", script, stdin_data: text, binmode: true)
+      expect([ status.exitstatus, err ]).to eq([ 1, "" ])
+      expect(out).to start_with("stdin:3: Co-Authored-By: Claude")
+    end
+
+    it "passes clean text under a C locale, with an em dash and an invalid byte" do
+      out, err, status = Open3.capture3(c_locale, "ruby", script, stdin_data: "docs: CLAUDE.md — ok\n\xFF\n".b, binmode: true)
+      expect([ status.exitstatus, out, err ]).to eq([ 0, "", "" ])
+    end
+  end
+
+  describe "exit 1 means a finding and nothing else" do
+    it "exits 2 on an unexpected error (Ruby's own crash status would be 1)" do
+      Dir.mktmpdir do |dir|
+        event = File.join(dir, "event.json")
+        File.write(event, '{"pull_request": []}')
+        _out, err, status = check("", "--github-event", event)
+        expect(status.exitstatus).to eq(2)
+        expect(err).to start_with("attribution_check: ")
+      end
+    end
+  end
+
   describe "accepts text that only names Claude (exit 0, prints nothing)" do
     {
       "a message naming the file CLAUDE.md" =>
