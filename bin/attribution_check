@@ -36,8 +36,8 @@ module AttributionCheck
     # The assistant's "Generated with Claude Code" footer, with or without the
     # emoji, the link markup, or a particular casing.
     /generated\s+with\s+\[?claude\s+code/i,
-    # A Claude Code session link.
-    %r{claude\.ai/code/session_}i,
+    # A Claude Code session or artifact link.
+    %r{claude\.ai/code/(?:session_|artifact/)}i,
     # A session trailer.
     /^\s*claude-session:/i
   ].freeze

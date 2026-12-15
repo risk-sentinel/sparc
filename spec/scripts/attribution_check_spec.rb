@@ -35,6 +35,9 @@ RSpec.describe "bin/attribution_check" do
         "Body.\n\ngenerated WITH claude code\n",
       "a bare claude.ai/code session URL" =>
         "Body.\n\nhttps://claude.ai/code/session_011CUZxyz\n",
+      # Owner decision 2026-12-15: an artifact link is attribution too.
+      "a claude.ai/code artifact URL" =>
+        "Body.\n\nSee https://claude.ai/code/artifact/c3f0af3e-c6b0-4cd0-94ed-aa6bf6680c7b\n",
       "a Claude-Session trailer" =>
         "fix: a thing\n\nClaude-Session: 3f0c2a\n"
     }.each do |label, text|
