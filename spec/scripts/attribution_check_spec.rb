@@ -3,6 +3,8 @@
 require "rails_helper"
 require "open3"
 require "tmpdir"
+require "yaml"
+require "json"
 
 # sparc-o19 — bin/attribution_check is the ONE definition of what counts as
 # AI-assistant attribution (docs/dev/issue_rules.md, "No AI-assistant
@@ -191,6 +193,20 @@ RSpec.describe "bin/attribution_check" do
       shas = build_pr("two")
       out, err, status = run_in_repo("--github-event", event(body: pr_1462_body, **shas.slice(:base, :head)))
       expect([ status.exitstatus, out, err ]).to eq([ 0, "", "" ])
+    end
+
+    it "is exactly what the required No AI attribution job runs, on every PR event" do
+      workflow = YAML.load_file(Rails.root.join(".github/workflows/pr-checklist.yml"))
+      job = workflow["jobs"].values.find { |j| j["name"] == "No AI attribution" }
+      expect(job["steps"].map { |s| s["run"] }.compact).to eq([ 'ruby bin/attribution_check --github-event "$GITHUB_EVENT_PATH"' ])
+      checkout = job["steps"].find { |s| s["uses"].to_s.start_with?("actions/checkout@") }
+      expect(checkout["with"]).to include("fetch-depth" => 0, "persist-credentials" => false)
+      # YAML reads the bare key `on` as true.
+      expect(workflow[true]["pull_request"]["types"]).to eq(%w[opened edited synchronize reopened])
+      expect(workflow["permissions"]).to eq("contents" => "read")
+      rules = JSON.parse(Rails.root.join(".github/required-checks.json").read)["rules"]
+      expect(rules).to include(a_hash_including("checkName" => "No AI attribution", "alwaysRequired" => true,
+                                                "workflow" => ".github/workflows/pr-checklist.yml"))
     end
 
     it "exits 2, not 0, when the range cannot be read" do
