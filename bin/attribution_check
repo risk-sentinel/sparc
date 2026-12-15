@@ -20,10 +20,26 @@
 #
 # Exit 0 = clean; 1 = attribution found (each match printed as
 # "<source>:<line>: <text>"; with --github-event, as a GitHub error annotation
-# "::error title=No AI attribution::<source>:<line>: <text>"); 2 = it could not check (usage, input, git, or
-# any error at all). Exit 1 means a finding and nothing else: Ruby itself exits
-# 1 on an uncaught error, so every error is caught and turned into 2, and the
-# commit-msg hook can tell "found" from "could not run".
+# "::error title=No AI attribution::<source>:<line>: <text>"); 2 = it could
+# not check (usage, input, git, a StandardError raised during the check, or a
+# standard library that will not load). Ruby itself exits 1 on an uncaught
+# error, so those are caught and turned into 2, and the commit-msg hook can
+# tell "found" from "could not run".
+#
+# Exit 1 is not proof of a finding in two cases, which no rescue here turns
+# into 2:
+#   - Ruby cannot start the script, so it exits 1 before any line here runs:
+#     the file is missing, unreadable or a directory; it does not parse (a
+#     syntax error, or syntax newer than the Ruby running it); or RUBYOPT is
+#     bad (an unknown or disallowed switch, or a library that will not load).
+#   - An exception that is not a StandardError is raised during the check
+#     (SystemStackError, NoMemoryError, a ScriptError such as
+#     NotImplementedError): the check rescues StandardError only. A signal
+#     (Interrupt, TERM) exits 128+n instead, which the hook reports as
+#     could not run.
+# The commit-msg hook checks that the checker is a regular file before running
+# it, which covers missing and directory. It reports the other cases as
+# attribution. Every caller still refuses on exit 1, so none of them is silent.
 #
 # Standard library only, and no syntax or methods newer than the Ruby a git
 # client may fall back to (macOS ships 2.6): it runs from git hooks and on a
