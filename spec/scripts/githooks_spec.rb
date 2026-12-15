@@ -201,8 +201,23 @@ RSpec.describe ".githooks" do
       write(File.join(worktree, "b.txt"), "b\n")
       git!("add", "b.txt", dir: worktree)
       _out, _err, refused = commit("fix\n\n#{trailer}", dir: worktree)
+      File.delete(log) if File.exist?(log)
+      write(File.join(worktree, "app/w.rb"), "fine\n")
+      git!("add", "app/w.rb", dir: worktree)
       _out, err, accepted = commit("fix: clean", dir: worktree)
       expect([ refused.success?, accepted.success?, err ]).to eq([ false, true, "" ])
+      # pre-commit's checks really ran in the worktree, not just commit-msg.
+      expect(tool_log).to include("gitleaks git --pre-commit --staged", "rubocop --force-exclusion app/w.rb")
+    end
+
+    it "refuses in a git worktree when a staged file fails a check" do
+      worktree = File.join(@tmp, "wt2")
+      git!("worktree", "add", "-q", "-b", "wt2", worktree)
+      write(File.join(worktree, "app/bad.rb"), "OFFENCE\n")
+      git!("add", "app/bad.rb", dir: worktree)
+      _out, err, status = commit("feat: bad", dir: worktree)
+      expect(status).not_to be_success
+      expect(err).to include("rubocop offences")
     end
   end
 
