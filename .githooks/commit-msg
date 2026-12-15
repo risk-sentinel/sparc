@@ -1,0 +1,16 @@
+#!/bin/sh
+# sparc-o19 — refuse a commit message that carries AI-assistant attribution
+# (docs/dev/issue_rules.md). The patterns live in bin/attribution_check only.
+#
+# The text checked is what git will record: comment lines and everything below
+# the `git commit -v` scissors line are removed first, so a diff shown in the
+# editor is never mistaken for the message.
+. "$(dirname "$0")/lib/env.sh"
+
+message=$(sed '/^# -\{24\} >8 -\{24\}$/,$d' "$1" | git stripspace --strip-comments)
+if printf '%s\n' "$message" | ruby bin/attribution_check; then
+  exit 0
+fi
+echo "commit-msg: the commit message carries assistant attribution (line above, counted after comment lines are removed)." >&2
+echo "Remove it and commit again. See docs/dev/issue_rules.md; --no-verify is not a workaround: CI checks every commit on the PR." >&2
+exit 1

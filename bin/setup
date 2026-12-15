@@ -20,6 +20,9 @@ FileUtils.chdir APP_ROOT do
   #   FileUtils.cp "config/database.yml.sample", "config/database.yml"
   # end
 
+  puts "\n== Enabling git hooks =="
+  system! "bin/install-git-hooks"
+
   puts "\n== Preparing database =="
   system! "bin/rails db:prepare"
 
