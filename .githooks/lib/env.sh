@@ -1,4 +1,5 @@
-# Sourced by every hook in .githooks/ (sparc-o19). POSIX sh.
+# Sourced by every hook in .githooks/ (sparc-o19). POSIX sh, plus `local`, which
+# every /bin/sh these hooks run under supports (bash, dash, busybox ash, zsh).
 #
 # Git GUIs, IDEs and agent shells often run hooks without a login shell, so
 # the tool PATH a terminal has is missing. Put the usual per-user tool
@@ -44,5 +45,6 @@ IFS=$NL
 # True when the file has unstaged edits on top of what is staged, so the
 # working-tree copy is not what will be committed.
 partly_staged() {
-  ! git diff --quiet -- "$1"
+  local file="$1"
+  ! git diff --quiet -- "$file"
 }

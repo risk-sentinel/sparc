@@ -13,7 +13,8 @@
 
 failed=0
 fail() {
-  echo "pre-commit: $1" >&2
+  local message="$1"
+  echo "pre-commit: $message" >&2
   failed=1
 }
 
