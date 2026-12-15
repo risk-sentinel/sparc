@@ -1,0 +1,175 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+require "open3"
+require "tmpdir"
+
+# sparc-o19 — bin/attribution_check is the ONE definition of what counts as
+# AI-assistant attribution (docs/dev/issue_rules.md, "No AI-assistant
+# attribution"). The commit-msg hook, the Claude Code PreToolUse guard and the
+# PR Checklist workflow all call it, so these examples are the whole contract.
+#
+# It blocks attribution FORMS, never the bare word: the repo's real history
+# names CLAUDE.md, .claude/ paths and a claude/ branch, and those must pass.
+RSpec.describe "bin/attribution_check" do
+  let(:script) { Rails.root.join("bin/attribution_check").to_s }
+
+  def check(text, *args)
+    Open3.capture3("ruby", script, *args, stdin_data: text)
+  end
+
+  describe "rejects attribution (exit 1, printing the matching line)" do
+    {
+      "the Claude Code footer and session link from #1461's first body" =>
+        "## Test plan\n\nAll green.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n" \
+        "https://claude.ai/code/session_01AbCdEfGhIjKlMnOpQrStUv\n",
+      "a Co-Authored-By trailer naming Claude" =>
+        "fix: a thing\n\nCo-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>\n",
+      "a lower-case co-authored-by trailer naming Claude" =>
+        "fix: a thing\n\nCo-authored-by: Claude Opus 5 (1M context) <noreply@anthropic.com>\n",
+      "a co-author trailer with only an anthropic.com address" =>
+        "fix: a thing\n\nCo-authored-by: Assistant <bot@anthropic.com>\n",
+      "'Generated with Claude Code' without the emoji or link, any casing" =>
+        "Body.\n\ngenerated WITH claude code\n",
+      "a bare claude.ai/code session URL" =>
+        "Body.\n\nhttps://claude.ai/code/session_011CUZxyz\n",
+      "a Claude-Session trailer" =>
+        "fix: a thing\n\nClaude-Session: 3f0c2a\n"
+    }.each do |label, text|
+      it "rejects #{label}" do
+        out, _err, status = check(text)
+        expect(status.exitstatus).to eq(1)
+        offending = text.lines.map(&:chomp).reject(&:empty?).last
+        expect(out).to include(offending)
+      end
+    end
+
+    it "names the line number of each match" do
+      out, _err, status = check("subject\n\nbody\nCo-Authored-By: Claude <noreply@anthropic.com>\n")
+      expect(status.exitstatus).to eq(1)
+      expect(out).to match(/^stdin:4: Co-Authored-By: Claude/)
+    end
+  end
+
+  describe "accepts text that only names Claude (exit 0, prints nothing)" do
+    {
+      "a message naming the file CLAUDE.md" =>
+        "docs: CLAUDE.md and the wiki's Home name Rails 8.1.4.1\n",
+      "a .claude/settings.json path" =>
+        "chore: .claude/settings.json runs bd prime at session start\n",
+      "a docs(claude) subject" =>
+        "docs(claude): the issue import was one-time\n",
+      "a merge from a claude/ branch" =>
+        "Merge pull request #180 from Rebel-Raiders/claude/reorganize-fedramp-timeline-wkKpw\n",
+      "prose about Claude Code working clones and the claude-code-guide agent" =>
+        "(.claude/worktrees/* hits are Claude Code working clones; ask the claude-code-guide agent)\n",
+      "the dependabot co-author trailer" =>
+        "bump rack\n\nCo-authored-by: dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>\n",
+      "a human co-author trailer" =>
+        "fix: a thing\n\nCo-authored-by: Pat Example <pat@example.com>\n"
+    }.each do |label, text|
+      it "accepts #{label}" do
+        out, err, status = check(text)
+        expect([ status.exitstatus, out, err ]).to eq([ 0, "", "" ])
+      end
+    end
+  end
+
+  # The PR Checklist workflow's "No AI attribution" job runs exactly
+  # `bin/attribution_check --github-event "$GITHUB_EVENT_PATH"`, so these
+  # examples drive that entry point against a real git range and event payload.
+  describe "a pull request (--commits and --github-event)" do
+    let(:trailer) { "Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>" }
+    let(:pr_1462_body) { file_fixture("attribution_check/pr_1462_body.md").read }
+
+    around do |example|
+      Dir.mktmpdir("attribution-check-") do |dir|
+        @repo = dir
+        example.run
+      end
+    end
+
+    def git(*args)
+      out, err, status = Open3.capture3("git", "-C", @repo, *args)
+      raise "git #{args.join(' ')}: #{err}" unless status.success?
+
+      out.strip
+    end
+
+    def commit(message)
+      File.write(File.join(@repo, "f.txt"), "#{message}\n", mode: "a")
+      git("add", "f.txt")
+      git("-c", "user.name=Spec", "-c", "user.email=spec@example.com", "-c", "core.hooksPath=/dev/null",
+          "commit", "-q", "-m", message)
+      git("rev-parse", "HEAD")
+    end
+
+    # main has one commit; the PR branch adds three on top of it.
+    def build_pr(second_message, base_message: "base")
+      git("init", "-q", "-b", "main")
+      base = commit(base_message)
+      git("checkout", "-q", "-b", "feature")
+      commit("one")
+      second = commit(second_message)
+      head = commit("three")
+      { base: base, second: second, head: head }
+    end
+
+    def event(body:, base:, head:)
+      File.join(@repo, "event.json").tap do |path|
+        File.write(path, JSON.generate("pull_request" => { "body" => body,
+                                                           "base" => { "sha" => base },
+                                                           "head" => { "sha" => head } }))
+      end
+    end
+
+    def run_in_repo(*args)
+      Open3.capture3("ruby", script, *args, chdir: @repo)
+    end
+
+    it "rejects an attribution trailer in the second of three commits, naming the commit and line" do
+      shas = build_pr("two\n\n#{trailer}")
+      out, _err, status = run_in_repo("--commits", "#{shas[:base]}..#{shas[:head]}")
+      expect(status.exitstatus).to eq(1)
+      expect(out.lines.map(&:chomp)).to eq([ "commit #{shas[:second][0, 12]}:3: #{trailer}" ])
+    end
+
+    it "rejects an attribution footer in the PR body, naming the body line" do
+      shas = build_pr("two")
+      body = "#{pr_1462_body}\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n"
+      out, _err, status = run_in_repo("--github-event", event(body: body, **shas.slice(:base, :head)))
+      expect(status.exitstatus).to eq(1)
+      expect(out).to match(/^PR body:\d+: 🤖 Generated with \[Claude Code\]/)
+    end
+
+    it "rejects a trailer in a commit on the PR even when the body is clean" do
+      shas = build_pr("two\n\n#{trailer}")
+      out, _err, status = run_in_repo("--github-event", event(body: pr_1462_body, **shas.slice(:base, :head)))
+      expect(status.exitstatus).to eq(1)
+      expect(out).to include("commit #{shas[:second][0, 12]}:3: #{trailer}")
+    end
+
+    it "checks only the PR's own commits, so history already on main never fails a PR" do
+      # The branch was cut from a main commit that carries a trailer (main's
+      # real history has 972 of them), and main moved on after the cut.
+      shas = build_pr("two", base_message: "an old main commit\n\n#{trailer}")
+      git("checkout", "-q", "main")
+      main_tip = commit("main moved on\n\n#{trailer}")
+      out, err, status = run_in_repo("--github-event", event(body: pr_1462_body, base: main_tip, head: shas[:head]))
+      expect([ status.exitstatus, out, err ]).to eq([ 0, "", "" ])
+    end
+
+    it "passes #1462's real body with clean commits" do
+      shas = build_pr("two")
+      out, err, status = run_in_repo("--github-event", event(body: pr_1462_body, **shas.slice(:base, :head)))
+      expect([ status.exitstatus, out, err ]).to eq([ 0, "", "" ])
+    end
+
+    it "exits 2, not 0, when the range cannot be read" do
+      build_pr("two")
+      _out, err, status = run_in_repo("--commits", "nosuchref..HEAD")
+      expect(status.exitstatus).to eq(2)
+      expect(err).to include("attribution_check: git rev-list")
+    end
+  end
+end

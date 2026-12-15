@@ -1,0 +1,98 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# sparc-o19 — the ONE definition of AI-assistant attribution for this repository
+# (docs/dev/issue_rules.md, "No AI-assistant attribution anywhere in the
+# repository or its artifacts"). Every guard calls this script; none copies the
+# patterns:
+#   - .githooks/commit-msg          the commit message being written
+#   - the PR Checklist workflow     the PR body and every commit on the PR
+#   - the maintainer's local Claude Code PreToolUse guard
+#
+# It matches attribution FORMS, never the bare word "Claude": the repository
+# legitimately names CLAUDE.md, .claude/ paths and the claude-code-guide agent.
+#
+# Usage:
+#   bin/attribution_check [FILE...]              text from the files, or stdin
+#   bin/attribution_check --commits BASE..HEAD   every commit message in the range
+#   bin/attribution_check --github-event PATH    a pull_request event: its body, and
+#                                                every commit on the PR (base..head)
+#
+# Exit 0 = clean; 1 = attribution found (each match printed as
+# "<source>:<line>: <text>"); 2 = usage or input error.
+#
+# Standard library only: it runs from git hooks and on a bare CI runner,
+# outside Bundler.
+
+require "json"
+require "open3"
+
+module AttributionCheck
+  PATTERNS = [
+    # A co-author trailer naming an AI assistant or an Anthropic address.
+    /^\s*co-authored-by:.*(?:\bclaude\b|@anthropic\.com)/i,
+    # The assistant's "Generated with Claude Code" footer, with or without the
+    # emoji, the link markup, or a particular casing.
+    /generated\s+with\s+\[?claude\s+code/i,
+    # A Claude Code session link.
+    %r{claude\.ai/code/session_}i,
+    # A session trailer.
+    /^\s*claude-session:/i
+  ].freeze
+
+  module_function
+
+  def matches(text, source)
+    text.each_line.with_index(1).filter_map do |line, number|
+      line = line.chomp
+      "#{source}:#{number}: #{line}" if PATTERNS.any? { |pattern| pattern.match?(line) }
+    end
+  end
+
+  def git(*args)
+    out, err, status = Open3.capture3("git", *args)
+    raise ArgumentError, "git #{args.join(' ')} failed: #{err.strip}" unless status.success?
+
+    out
+  end
+
+  def commit_matches(range)
+    git("rev-list", "--reverse", range).split.flat_map do |sha|
+      matches(git("log", "-1", "--format=%B", sha), "commit #{sha[0, 12]}")
+    end
+  end
+
+  def event_matches(path)
+    pr = JSON.parse(File.read(path)).fetch("pull_request")
+    head = pr.fetch("head").fetch("sha")
+    base = pr.fetch("base").fetch("sha")
+    # BASE..HEAD is what the head reaches and the target branch does not: the
+    # PR's own commits, never history already on the target branch.
+    matches(pr["body"].to_s, "PR body") + commit_matches("#{base}..#{head}")
+  end
+
+  def run(argv, stdin)
+    found =
+      case argv.first
+      when "--commits"
+        raise ArgumentError, "--commits needs BASE..HEAD" unless argv.size == 2
+
+        commit_matches(argv[1])
+      when "--github-event"
+        raise ArgumentError, "--github-event needs the event file" unless argv.size == 2
+
+        event_matches(argv[1])
+      when nil
+        matches(stdin.read, "stdin")
+      else
+        argv.flat_map { |file| matches(File.read(file), file) }
+      end
+    found.each { |line| puts line }
+    found.empty? ? 0 : 1
+  rescue ArgumentError, KeyError, JSON::ParserError, SystemCallError => e
+    warn "attribution_check: #{e.message}"
+    2
+  end
+end
+
+exit AttributionCheck.run(ARGV, $stdin) if $PROGRAM_NAME == __FILE__
