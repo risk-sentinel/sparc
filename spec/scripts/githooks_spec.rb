@@ -40,7 +40,10 @@ RSpec.describe ".githooks" do
   # A PATH without the Ruby toolchain: what a git GUI that skips the login
   # shell passes. The hook must find ruby (via rvm's ~/.rvm/wrappers/default)
   # and gitleaks (via ~/.local/bin) itself.
-  let(:bare_path) { "#{File.join(@tmp, 'bin')}:/usr/bin:/bin" }
+  let(:bare_path) { "/usr/bin:/bin" }
+  # Tools a user's login shell puts on PATH (MacPorts' /opt/local/bin, say)
+  # but a bare hook environment lacks. The fake uvx lives only here.
+  let(:login_bin) { File.join(@tmp, "login-bin") }
 
   def write(path, content, mode: nil)
     FileUtils.mkdir_p(File.dirname(path))
@@ -65,7 +68,7 @@ RSpec.describe ".githooks" do
     FileUtils.mkdir_p(File.join(home, ".rvm/wrappers/default"))
     File.symlink(RbConfig.ruby, File.join(home, ".rvm/wrappers/default/ruby"))
     # uvx: logs its arguments (and stdin, for --stdin-filename); fails on RUFF_BAD.
-    write(File.join(@tmp, "bin/uvx"), <<~SH, mode: 0o755)
+    write(File.join(login_bin, "uvx"), <<~SH, mode: 0o755)
       #!/bin/sh
       echo "uvx $*" >> "#{log}"
       case "$*" in *--stdin-filename*) body=$(cat); echo "stdin: $body" >> "#{log}"; printf '%s' "$body" | grep -q RUFF_BAD && exit 1; exit 0 ;; esac
@@ -81,8 +84,17 @@ RSpec.describe ".githooks" do
     SH
   end
 
+  # A fake login shell: `$SHELL -lc CMD` runs CMD with the login PATH, as a
+  # user's bash/zsh profile would set it.
+  def login_shell(path_dirs)
+    File.join(@tmp, "login-shell").tap do |sh|
+      write(sh, "#!/bin/sh\n[ \"$1\" = -lc ] || exit 64\nPATH=\"#{path_dirs}\" exec /bin/sh -c \"$2\"\n", mode: 0o755)
+    end
+  end
+
   def env
-    { "HOME" => home, "PATH" => bare_path, "GIT_CONFIG_GLOBAL" => File.join(@tmp, "gitconfig"),
+    { "HOME" => home, "PATH" => bare_path, "SHELL" => login_shell("#{login_bin}:/usr/bin:/bin"),
+      "GIT_CONFIG_GLOBAL" => File.join(@tmp, "gitconfig"),
       "GIT_CONFIG_NOSYSTEM" => "1", "GIT_AUTHOR_NAME" => "Spec", "GIT_AUTHOR_EMAIL" => "spec@example.com",
       "GIT_COMMITTER_NAME" => "Spec", "GIT_COMMITTER_EMAIL" => "spec@example.com" }
   end
@@ -271,8 +283,23 @@ RSpec.describe ".githooks" do
       expect(tool_log.lines.grep(/^uvx /)).to eq([ "uvx ruff@#{ruff_pin} check --force-exclude tests/api/test_x.py\n" ])
     end
 
+    it "finds uv through the user's login shell when the hook's PATH lacks it" do
+      stage("tests/api/test_w.py", "clean\n")
+      _out, err, status = commit("test: w")
+      expect([ status.success?, err ]).to eq([ true, "" ])
+      expect(tool_log).to include("uvx ruff@#{ruff_pin} check --force-exclude tests/api/test_w.py")
+    end
+
+    it "is not confused by a login profile that prints text" do
+      noisy = File.join(@tmp, "noisy-shell")
+      write(noisy, "#!/bin/sh\necho 'Welcome! PATH=/nowhere'\nPATH=\"#{login_bin}:/usr/bin:/bin\" exec /bin/sh -c \"$2\"\n", mode: 0o755)
+      stage("tests/api/test_v.py", "clean\n")
+      _out, err, status = Open3.capture3(env.merge("SHELL" => noisy), "git", "commit", "-q", "-m", "test: v", chdir: repo)
+      expect([ status.success?, err ]).to eq([ true, "" ])
+    end
+
     it "refuses staged Python when uv is missing, saying so rather than reporting findings" do
-      File.delete(File.join(@tmp, "bin/uvx"))
+      File.delete(File.join(login_bin, "uvx"))
       stage("tests/api/test_z.py", "clean\n")
       _out, err, status = commit("test: z")
       expect(status).not_to be_success

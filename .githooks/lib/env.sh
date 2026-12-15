@@ -4,7 +4,16 @@
 # the tool PATH a terminal has is missing. Put the usual per-user tool
 # locations first; ~/.local/bin is where the pinned gitleaks release and uv's
 # own installer put their binaries (CONTRIBUTING.md, "Git hooks").
-PATH="$HOME/.local/bin:$HOME/.rvm/wrappers/default:$HOME/.rbenv/shims:$HOME/.local/share/mise/shims:$HOME/.asdf/shims:$PATH"
+#
+# Then ask the user's own login shell for its PATH, which finds tools wherever
+# the user installed them (MacPorts' /opt/local/bin, a custom prefix) without
+# this file naming each location. Only a marked line is read, so a profile
+# that prints anything cannot pollute it; ~0.3 s.
+login_path=""
+if [ -n "${SHELL:-}" ] && [ -x "$SHELL" ]; then
+  login_path=$("$SHELL" -lc 'printf "\nSPARC_LOGIN_PATH=%s\n" "$PATH"' </dev/null 2>/dev/null | sed -n 's/^SPARC_LOGIN_PATH=//p' | tail -n 1)
+fi
+PATH="$HOME/.local/bin:$HOME/.rvm/wrappers/default:$HOME/.rbenv/shims:$HOME/.local/share/mise/shims:$HOME/.asdf/shims${login_path:+:$login_path}:$PATH"
 export PATH
 
 # The working tree the commit is made in: the clone, or a `git worktree`.

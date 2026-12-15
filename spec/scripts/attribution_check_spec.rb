@@ -169,14 +169,28 @@ RSpec.describe "bin/attribution_check" do
       body = "#{pr_1462_body}\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n"
       out, _err, status = run_in_repo("--github-event", event(body: body, **shas.slice(:base, :head)))
       expect(status.exitstatus).to eq(1)
-      expect(out).to match(/^PR body:\d+: 🤖 Generated with \[Claude Code\]/)
+      # A GitHub error annotation (owner decision 2026-12-14: "::error names
+      # body line or commit sha+line"), one per match.
+      line = pr_1462_body.lines.size + 2
+      expect(out.lines.map(&:chomp)).to eq(
+        [ "::error title=No AI attribution::PR body:#{line}: 🤖 Generated with [Claude Code](https://claude.com/claude-code)" ]
+      )
     end
 
-    it "rejects a trailer in a commit on the PR even when the body is clean" do
+    it "rejects a trailer in a commit on the PR even when the body is clean, as an annotation" do
       shas = build_pr("two\n\n#{trailer}")
       out, _err, status = run_in_repo("--github-event", event(body: pr_1462_body, **shas.slice(:base, :head)))
       expect(status.exitstatus).to eq(1)
-      expect(out).to include("commit #{shas[:second][0, 12]}:3: #{trailer}")
+      expect(out.lines.map(&:chomp)).to eq([ "::error title=No AI attribution::commit #{shas[:second][0, 12]}:3: #{trailer}" ])
+    end
+
+    it "escapes the annotation text as GitHub workflow commands require (% CR LF)" do
+      shas = build_pr("two")
+      # GitHub bodies end lines with CRLF (chomp drops it); a CR mid-line stays.
+      body = "100% done\r\nhttps://claude.ai/code/session_01 at 50%\rtail\r\n"
+      out, _err, status = run_in_repo("--github-event", event(body: body, **shas.slice(:base, :head)))
+      expect(status.exitstatus).to eq(1)
+      expect(out).to eq("::error title=No AI attribution::PR body:2: https://claude.ai/code/session_01 at 50%25%0Dtail\n")
     end
 
     it "checks only the PR's own commits, so history already on main never fails a PR" do

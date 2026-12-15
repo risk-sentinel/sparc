@@ -19,7 +19,8 @@
 #                                                every commit on the PR (base..head)
 #
 # Exit 0 = clean; 1 = attribution found (each match printed as
-# "<source>:<line>: <text>"); 2 = it could not check (usage, input, git, or
+# "<source>:<line>: <text>"; with --github-event, as a GitHub error annotation
+# "::error title=No AI attribution::<source>:<line>: <text>"); 2 = it could not check (usage, input, git, or
 # any error at all). Exit 1 means a finding and nothing else: Ruby itself exits
 # 1 on an uncaught error, so every error is caught and turned into 2, and the
 # commit-msg hook can tell "found" from "could not run".
@@ -75,7 +76,15 @@ module AttributionCheck
     matches(pr["body"].to_s, "PR body") + commit_matches("#{base}..#{head}")
   end
 
+  # A GitHub Actions error annotation for one match, escaped as workflow
+  # commands require (% first, then CR and LF).
+  def annotation(match)
+    text = match.gsub("%", "%25").gsub("\r", "%0D").gsub("\n", "%0A")
+    "::error title=No AI attribution::#{text}"
+  end
+
   def run(argv, stdin)
+    annotate = argv.first == "--github-event"
     found =
       case argv.first
       when "--commits"
@@ -91,7 +100,7 @@ module AttributionCheck
       else
         argv.flat_map { |file| matches(File.read(file), file) }
       end
-    found.each { |line| puts line }
+    found.each { |line| puts(annotate ? annotation(line) : line) }
     found.empty? ? 0 : 1
   rescue StandardError => e
     warn "attribution_check: #{e.message}"
