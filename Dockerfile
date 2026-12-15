@@ -91,7 +91,14 @@ ARG HDF_LIBS_COMMIT=b556f22f1339219e9db5fd4a755e1b0217fe7845
 # fix for CVE-2026-124851 (RHSA-2026:109203), retiring that deferral; glib2
 # moves -22.el10_3.23 -> .24; nothing else changed (arm64 rpm lists compared,
 # 98 packages each).
-ARG UBI_IMAGE=registry.access.redhat.com/ubi10/ubi-minimal@sha256:029db6a61c7389158b92b24fd06664a8e3915bdf347bfcaf5603da12aad503e0
+#
+# Bumped 2026-12-15 (v2.0.2, owner): release 1797228972, built 2026-12-14.
+# openssl-libs 1:3.5.9-1.el10_3 -> 1:3.5.10-1.el10_3 is Red Hat's fix
+# (RHSA-2026:111468) for CVE-2026-107494 and CVE-2026-124709, retiring those
+# deferrals before their 2026-12-21 review dates. rpm and rpm-libs move -29 ->
+# -31.el10_3 (both stripped below); nothing else changed (arm64 rpm lists
+# compared, 98 packages each).
+ARG UBI_IMAGE=registry.access.redhat.com/ubi10/ubi-minimal@sha256:5d4c239582d5bb9e080ccc7f766330852edd66c3dc43dcb0f7c1d4ab39055b51
 
 # ── hdf-builder: hdf-cli compiled from source, toolchain pinned (#1001) ──────
 # This used to be a release-tarball download (script/dev/install-hdf.sh, then
