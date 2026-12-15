@@ -18,6 +18,7 @@ require "yaml"
 RSpec.describe ".githooks" do
   root = Rails.root
   trailer = "Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
+  dash = %w[/bin/dash /usr/bin/dash].find { |p| File.executable?(p) }
 
   def read_pin(workflow, step_name, pattern)
     steps = YAML.load_file(Rails.root.join(".github/workflows", workflow))["jobs"].values.flat_map { |job| job["steps"] || [] }
@@ -26,6 +27,8 @@ RSpec.describe ".githooks" do
 
   let(:gitleaks_pin) { read_pin("security.yml", "Install Gitleaks", /GITLEAKS_VERSION="([0-9.]+)"/) }
   let(:ruff_pin) { read_pin("ci.yml", "Install ruff", /ruff==([0-9.]+)/) }
+  # nil: the hooks keep their own #!/bin/sh (the dash leg below overrides it).
+  let(:hook_interpreter) { nil }
 
   around do |example|
     Dir.mktmpdir("githooks-") do |dir|
@@ -123,6 +126,12 @@ RSpec.describe ".githooks" do
     write(File.join(@tmp, "gitconfig"), "")
     sh("git", "init", "-q", "-b", "main")
     FileUtils.cp_r(root.join(".githooks"), repo)
+    if hook_interpreter
+      %w[commit-msg pre-commit].each do |hook|
+        file = File.join(repo, ".githooks", hook)
+        File.write(file, File.read(file).sub(%r{\A#!/bin/sh\n}) { "#!#{hook_interpreter}\n" })
+      end
+    end
     FileUtils.mkdir_p(File.join(repo, "bin"))
     %w[attribution_check install-git-hooks].each { |b| FileUtils.cp(root.join("bin", b), File.join(repo, "bin")) }
     FileUtils.mkdir_p(File.join(repo, ".github/workflows"))
@@ -145,203 +154,219 @@ RSpec.describe ".githooks" do
     File.exist?(log) ? File.read(log) : ""
   end
 
-  describe "commit-msg" do
-    it "refuses a message carrying an attribution trailer, and records nothing" do
-      stage("a.txt", "a\n")
-      _out, err, status = commit("fix: a thing\n\n#{trailer}")
-      expect(status).not_to be_success
-      expect(err).to include("assistant attribution")
-      expect(commits).to eq(1)
-    end
+  # The hooks say #!/bin/sh, which is bash on macOS and dash on Debian and
+  # Ubuntu (CI's runners). Every hook example runs twice: as written, and with
+  # the shebang pointed at dash, so a bashism fails here on any host that has
+  # dash, macOS included (/bin/dash). Without dash the leg is skipped locally
+  # and fails in CI.
+  { "/bin/sh" => nil, "dash" => dash }.each do |name, interpreter|
+    context "run by #{name}", skip: (name == "dash" && !interpreter && !ENV["CI"] && "dash is not installed") do
+      let(:hook_interpreter) { name == "dash" ? (interpreter or raise "dash is required in CI and was not found") : nil }
 
-    it "accepts a message that only names CLAUDE.md" do
-      stage("a.txt", "a\n")
-      _out, err, status = commit("docs: CLAUDE.md names Rails 8.1.4.1")
-      expect([ status.success?, err ]).to eq([ true, "" ])
-      expect(commits).to eq(2)
-    end
+      it "runs the hooks under #{name}" do
+        shebangs = %w[commit-msg pre-commit].map { |h| File.foreach(File.join(repo, ".githooks", h)).first.chomp }
+        expect(shebangs).to eq([ "#!#{hook_interpreter || '/bin/sh'}" ] * 2)
+      end
 
-    it "ignores comment lines, as git strips them from the recorded message" do
-      message = File.join(@tmp, "MSG")
-      write(message, "fix: a thing\n\n# see https://claude.ai/code/session_01Abc in the template\n")
-      _out, err, status = sh(File.join(repo, ".githooks/commit-msg"), message)
-      expect([ status.success?, err ]).to eq([ true, "" ])
-    end
+      describe "commit-msg" do
+        it "refuses a message carrying an attribution trailer, and records nothing" do
+          stage("a.txt", "a\n")
+          _out, err, status = commit("fix: a thing\n\n#{trailer}")
+          expect(status).not_to be_success
+          expect(err).to include("assistant attribution")
+          expect(commits).to eq(1)
+        end
 
-    it "ignores a `commit -v` diff below the scissors line, as git does" do
-      # A diff context line starts with a space, so a trailer quoted in a file
-      # being committed (this spec has some) would match if it were checked.
-      message = File.join(@tmp, "MSG")
-      write(message, "fix: a thing\n\n# ------------------------ >8 ------------------------\n" \
-                     "# Do not modify or remove the line above.\ndiff --git a/x b/x\n #{trailer}\n")
-      _out, err, status = sh(File.join(repo, ".githooks/commit-msg"), message)
-      expect([ status.success?, err ]).to eq([ true, "" ])
-    end
+        it "accepts a message that only names CLAUDE.md" do
+          stage("a.txt", "a\n")
+          _out, err, status = commit("docs: CLAUDE.md names Rails 8.1.4.1")
+          expect([ status.success?, err ]).to eq([ true, "" ])
+          expect(commits).to eq(2)
+        end
 
-    it "still refuses a trailer above the scissors line" do
-      message = File.join(@tmp, "MSG")
-      write(message, "fix: a thing\n\n#{trailer}\n# ------------------------ >8 ------------------------\ndiff\n")
-      _out, _err, status = sh(File.join(repo, ".githooks/commit-msg"), message)
-      expect(status).not_to be_success
-    end
+        it "ignores comment lines, as git strips them from the recorded message" do
+          message = File.join(@tmp, "MSG")
+          write(message, "fix: a thing\n\n# see https://claude.ai/code/session_01Abc in the template\n")
+          _out, err, status = sh(File.join(repo, ".githooks/commit-msg"), message)
+          expect([ status.success?, err ]).to eq([ true, "" ])
+        end
 
-    it "reports a checker that cannot run as such, never as attribution, and refuses" do
-      # The real checker turns every error into exit 2 (its spec proves it).
-      write(File.join(repo, "bin/attribution_check"), "warn 'attribution_check: boom'\nexit 2\n")
-      stage("a.txt", "a\n")
-      _out, err, status = commit("fix: clean message")
-      expect(status).not_to be_success
-      expect(err).to include("bin/attribution_check could not run (exit 2, above), so the message was not checked")
-      expect(err).not_to include("carries assistant attribution")
-    end
+        it "ignores a `commit -v` diff below the scissors line, as git does" do
+          # A diff context line starts with a space, so a trailer quoted in a file
+          # being committed (this spec has some) would match if it were checked.
+          message = File.join(@tmp, "MSG")
+          write(message, "fix: a thing\n\n# ------------------------ >8 ------------------------\n" \
+                         "# Do not modify or remove the line above.\ndiff --git a/x b/x\n #{trailer}\n")
+          _out, err, status = sh(File.join(repo, ".githooks/commit-msg"), message)
+          expect([ status.success?, err ]).to eq([ true, "" ])
+        end
 
-    it "works in a git worktree" do
-      worktree = File.join(@tmp, "wt")
-      git!("worktree", "add", "-q", "-b", "wt", worktree)
-      write(File.join(worktree, "b.txt"), "b\n")
-      git!("add", "b.txt", dir: worktree)
-      _out, _err, refused = commit("fix\n\n#{trailer}", dir: worktree)
-      File.delete(log) if File.exist?(log)
-      write(File.join(worktree, "app/w.rb"), "fine\n")
-      git!("add", "app/w.rb", dir: worktree)
-      _out, err, accepted = commit("fix: clean", dir: worktree)
-      expect([ refused.success?, accepted.success?, err ]).to eq([ false, true, "" ])
-      # pre-commit's checks really ran in the worktree, not just commit-msg.
-      expect(tool_log).to include("gitleaks git --pre-commit --staged", "rubocop --force-exclusion app/w.rb")
-    end
+        it "still refuses a trailer above the scissors line" do
+          message = File.join(@tmp, "MSG")
+          write(message, "fix: a thing\n\n#{trailer}\n# ------------------------ >8 ------------------------\ndiff\n")
+          _out, _err, status = sh(File.join(repo, ".githooks/commit-msg"), message)
+          expect(status).not_to be_success
+        end
 
-    it "refuses in a git worktree when a staged file fails a check" do
-      worktree = File.join(@tmp, "wt2")
-      git!("worktree", "add", "-q", "-b", "wt2", worktree)
-      write(File.join(worktree, "app/bad.rb"), "OFFENCE\n")
-      git!("add", "app/bad.rb", dir: worktree)
-      _out, err, status = commit("feat: bad", dir: worktree)
-      expect(status).not_to be_success
-      expect(err).to include("rubocop offences")
-    end
-  end
+        it "reports a checker that cannot run as such, never as attribution, and refuses" do
+          # The real checker turns every error into exit 2 (its spec proves it).
+          write(File.join(repo, "bin/attribution_check"), "warn 'attribution_check: boom'\nexit 2\n")
+          stage("a.txt", "a\n")
+          _out, err, status = commit("fix: clean message")
+          expect(status).not_to be_success
+          expect(err).to include("bin/attribution_check could not run (exit 2, above), so the message was not checked")
+          expect(err).not_to include("carries assistant attribution")
+        end
 
-  describe "pre-commit" do
-    it "refuses a staged secret (gitleaks on the staged diff, with the repo config)" do
-      stage("app/x.rb", "TOKEN = 'FAKE_SECRET'\n")
-      _out, err, status = commit("feat: x")
-      expect(status).not_to be_success
-      expect(err).to include("gitleaks found a secret")
-      expect(tool_log).to include("gitleaks git --pre-commit --staged --redact --no-banner --config .gitleaks.toml .")
-    end
+        it "works in a git worktree" do
+          worktree = File.join(@tmp, "wt")
+          git!("worktree", "add", "-q", "-b", "wt", worktree)
+          write(File.join(worktree, "b.txt"), "b\n")
+          git!("add", "b.txt", dir: worktree)
+          _out, _err, refused = commit("fix\n\n#{trailer}", dir: worktree)
+          File.delete(log) if File.exist?(log)
+          write(File.join(worktree, "app/w.rb"), "fine\n")
+          git!("add", "app/w.rb", dir: worktree)
+          _out, err, accepted = commit("fix: clean", dir: worktree)
+          expect([ refused.success?, accepted.success?, err ]).to eq([ false, true, "" ])
+          # pre-commit's checks really ran in the worktree, not just commit-msg.
+          expect(tool_log).to include("gitleaks git --pre-commit --staged", "rubocop --force-exclusion app/w.rb")
+        end
 
-    it "refuses when gitleaks is not CI's pinned version, naming the pin" do
-      install_fake_gitleaks("8.0.0")
-      stage("a.txt", "a\n")
-      _out, err, status = commit("feat: x")
-      expect(status).not_to be_success
-      expect(err).to include("gitleaks #{gitleaks_pin} is required (CI's pin); found 8.0.0")
-    end
+        it "refuses in a git worktree when a staged file fails a check" do
+          worktree = File.join(@tmp, "wt2")
+          git!("worktree", "add", "-q", "-b", "wt2", worktree)
+          write(File.join(worktree, "app/bad.rb"), "OFFENCE\n")
+          git!("add", "app/bad.rb", dir: worktree)
+          _out, err, status = commit("feat: bad", dir: worktree)
+          expect(status).not_to be_success
+          expect(err).to include("rubocop offences")
+        end
+      end
 
-    it "refuses a rubocop offence in a staged file, and passes a clean one" do
-      stage("app/bad.rb", "OFFENCE\n")
-      _out, _err, refused = commit("feat: bad")
-      git!("rm", "-q", "--cached", "app/bad.rb")
-      stage("app/good.rb", "good\n")
-      _out, err, accepted = commit("feat: good")
-      expect([ refused.success?, accepted.success?, err ]).to eq([ false, true, "" ])
-    end
+      describe "pre-commit" do
+        it "refuses a staged secret (gitleaks on the staged diff, with the repo config)" do
+          stage("app/x.rb", "TOKEN = 'FAKE_SECRET'\n")
+          _out, err, status = commit("feat: x")
+          expect(status).not_to be_success
+          expect(err).to include("gitleaks found a secret")
+          expect(tool_log).to include("gitleaks git --pre-commit --staged --redact --no-banner --config .gitleaks.toml .")
+        end
 
-    it "refuses, rather than skipping rubocop, when bin/rubocop cannot list its targets" do
-      write(File.join(repo, "bin/rubocop"), "#!/bin/sh\nexit 1\n", mode: 0o755)
-      stage("app/r.rb", "fine\n")
-      _out, err, status = commit("feat: r")
-      expect(status).not_to be_success
-      expect(err).to include("bin/rubocop could not list its target files")
-    end
+        it "refuses when gitleaks is not CI's pinned version, naming the pin" do
+          install_fake_gitleaks("8.0.0")
+          stage("a.txt", "a\n")
+          _out, err, status = commit("feat: x")
+          expect(status).not_to be_success
+          expect(err).to include("gitleaks #{gitleaks_pin} is required (CI's pin); found 8.0.0")
+        end
 
-    it "lints only staged files rubocop targets: not unstaged edits, not non-Ruby files" do
-      stage("app/untouched.rb", "clean\n")
-      git!("-c", "core.hooksPath=/dev/null", "commit", "-q", "-m", "tracked")
-      File.delete(log) if File.exist?(log)
-      write(File.join(repo, "app/untouched.rb"), "OFFENCE, edited but not staged\n")
-      stage("app/one.rb", "one\n")
-      stage("README.md", "OFFENCE in prose\n")
-      _out, err, status = commit("feat: one")
-      expect([ status.success?, err ]).to eq([ true, "" ])
-      expect(tool_log.lines.grep(/^rubocop /)).to eq([ "rubocop --force-exclusion app/one.rb\n" ])
-    end
+        it "refuses a rubocop offence in a staged file, and passes a clean one" do
+          stage("app/bad.rb", "OFFENCE\n")
+          _out, _err, refused = commit("feat: bad")
+          git!("rm", "-q", "--cached", "app/bad.rb")
+          stage("app/good.rb", "good\n")
+          _out, err, accepted = commit("feat: good")
+          expect([ refused.success?, accepted.success?, err ]).to eq([ false, true, "" ])
+        end
 
-    it "checks the staged copy of a partly staged file, not the working tree" do
-      stage("app/p.rb", "OFFENCE\n")
-      write(File.join(repo, "app/p.rb"), "fixed in the working tree only\n")
-      _out, _err, status = commit("feat: p")
-      expect(status).not_to be_success
-      expect(tool_log).to include("rubocop --force-exclusion --stdin app/p.rb", "stdin: OFFENCE")
-    end
+        it "refuses, rather than skipping rubocop, when bin/rubocop cannot list its targets" do
+          write(File.join(repo, "bin/rubocop"), "#!/bin/sh\nexit 1\n", mode: 0o755)
+          stage("app/r.rb", "fine\n")
+          _out, err, status = commit("feat: r")
+          expect(status).not_to be_success
+          expect(err).to include("bin/rubocop could not list its target files")
+        end
 
-    it "passes a partly staged file whose staged copy is clean" do
-      stage("app/q.rb", "clean\n")
-      write(File.join(repo, "app/q.rb"), "OFFENCE not staged\n")
-      _out, err, status = commit("feat: q")
-      expect([ status.success?, err ]).to eq([ true, "" ])
-    end
+        it "lints only staged files rubocop targets: not unstaged edits, not non-Ruby files" do
+          stage("app/untouched.rb", "clean\n")
+          git!("-c", "core.hooksPath=/dev/null", "commit", "-q", "-m", "tracked")
+          File.delete(log) if File.exist?(log)
+          write(File.join(repo, "app/untouched.rb"), "OFFENCE, edited but not staged\n")
+          stage("app/one.rb", "one\n")
+          stage("README.md", "OFFENCE in prose\n")
+          _out, err, status = commit("feat: one")
+          expect([ status.success?, err ]).to eq([ true, "" ])
+          expect(tool_log.lines.grep(/^rubocop /)).to eq([ "rubocop --force-exclusion app/one.rb\n" ])
+        end
 
-    it "handles a staged path with spaces and an em dash" do
-      stage("app/ACME HR — x.rb", "OFFENCE\n")
-      _out, _err, status = commit("feat: spaced")
-      expect(status).not_to be_success
-      expect(tool_log).to include("rubocop --force-exclusion app/ACME HR — x.rb")
-    end
+        it "checks the staged copy of a partly staged file, not the working tree" do
+          stage("app/p.rb", "OFFENCE\n")
+          write(File.join(repo, "app/p.rb"), "fixed in the working tree only\n")
+          _out, _err, status = commit("feat: p")
+          expect(status).not_to be_success
+          expect(tool_log).to include("rubocop --force-exclusion --stdin app/p.rb", "stdin: OFFENCE")
+        end
 
-    it "runs ruff at CI's pin on staged suite .py files only, and refuses findings" do
-      stage("tests/api/test_x.py", "RUFF_BAD\n")
-      stage("scripts/other.py", "RUFF_BAD\n")
-      _out, err, status = commit("test: x")
-      expect(status).not_to be_success
-      expect(err).to include("ruff findings")
-      expect(tool_log.lines.grep(/^uvx /)).to eq([ "uvx ruff@#{ruff_pin} check --force-exclude tests/api/test_x.py\n" ])
-    end
+        it "passes a partly staged file whose staged copy is clean" do
+          stage("app/q.rb", "clean\n")
+          write(File.join(repo, "app/q.rb"), "OFFENCE not staged\n")
+          _out, err, status = commit("feat: q")
+          expect([ status.success?, err ]).to eq([ true, "" ])
+        end
 
-    it "finds uv through the user's login shell when the hook's PATH lacks it" do
-      stage("tests/api/test_w.py", "clean\n")
-      _out, err, status = commit("test: w")
-      expect([ status.success?, err ]).to eq([ true, "" ])
-      expect(tool_log).to include("uvx ruff@#{ruff_pin} check --force-exclude tests/api/test_w.py")
-    end
+        it "handles a staged path with spaces and an em dash" do
+          stage("app/ACME HR — x.rb", "OFFENCE\n")
+          _out, _err, status = commit("feat: spaced")
+          expect(status).not_to be_success
+          expect(tool_log).to include("rubocop --force-exclusion app/ACME HR — x.rb")
+        end
 
-    it "is not confused by a login profile that prints text" do
-      noisy = File.join(@tmp, "noisy-shell")
-      write(noisy, "#!/bin/sh\necho 'Welcome! PATH=/nowhere'\nPATH=\"#{login_bin}:/usr/bin:/bin\" exec /bin/sh -c \"$2\"\n", mode: 0o755)
-      stage("tests/api/test_v.py", "clean\n")
-      _out, err, status = Open3.capture3(env.merge("SHELL" => noisy), "git", "commit", "-q", "-m", "test: v", chdir: repo)
-      expect([ status.success?, err ]).to eq([ true, "" ])
-    end
+        it "runs ruff at CI's pin on staged suite .py files only, and refuses findings" do
+          stage("tests/api/test_x.py", "RUFF_BAD\n")
+          stage("scripts/other.py", "RUFF_BAD\n")
+          _out, err, status = commit("test: x")
+          expect(status).not_to be_success
+          expect(err).to include("ruff findings")
+          expect(tool_log.lines.grep(/^uvx /)).to eq([ "uvx ruff@#{ruff_pin} check --force-exclude tests/api/test_x.py\n" ])
+        end
 
-    it "refuses staged Python when uv is missing, saying so rather than reporting findings" do
-      File.delete(File.join(login_bin, "uvx"))
-      stage("tests/api/test_z.py", "clean\n")
-      _out, err, status = commit("test: z")
-      expect(status).not_to be_success
-      expect(err).to include("uv (uvx) is required to run ruff #{ruff_pin}")
-      expect(err).not_to include("ruff findings")
-    end
+        it "finds uv through the user's login shell when the hook's PATH lacks it" do
+          stage("tests/api/test_w.py", "clean\n")
+          _out, err, status = commit("test: w")
+          expect([ status.success?, err ]).to eq([ true, "" ])
+          expect(tool_log).to include("uvx ruff@#{ruff_pin} check --force-exclude tests/api/test_w.py")
+        end
 
-    it "runs every check and reports each failure, not only the first" do
-      stage("app/bad.rb", "TOKEN = 'FAKE_SECRET' # OFFENCE\n")
-      stage("tests/ui-smoke/test_y.py", "RUFF_BAD\n")
-      _out, err, status = commit("feat: all bad")
-      expect(status).not_to be_success
-      expect(err).to include("gitleaks found a secret", "rubocop offences", "ruff findings")
-    end
-  end
+        it "is not confused by a login profile that prints text" do
+          noisy = File.join(@tmp, "noisy-shell")
+          write(noisy, "#!/bin/sh\necho 'Welcome! PATH=/nowhere'\nPATH=\"#{login_bin}:/usr/bin:/bin\" exec /bin/sh -c \"$2\"\n", mode: 0o755)
+          stage("tests/api/test_v.py", "clean\n")
+          _out, err, status = Open3.capture3(env.merge("SHELL" => noisy), "git", "commit", "-q", "-m", "test: v", chdir: repo)
+          expect([ status.success?, err ]).to eq([ true, "" ])
+        end
 
-  describe "pins (the hooks and CI cannot run different versions)" do
-    it "reads gitleaks and ruff versions from the workflow lines CI installs them with" do
-      out, err, status = Open3.capture3(env, "sh", "-c", ". .githooks/lib/env.sh && gitleaks_pin && ruff_pin", chdir: root.to_s)
-      expect([ status.success?, err ]).to eq([ true, "" ])
-      expect(out.lines.map(&:chomp)).to eq([ gitleaks_pin, ruff_pin ])
-    end
+        it "refuses staged Python when uv is missing, saying so rather than reporting findings" do
+          File.delete(File.join(login_bin, "uvx"))
+          stage("tests/api/test_z.py", "clean\n")
+          _out, err, status = commit("test: z")
+          expect(status).not_to be_success
+          expect(err).to include("uv (uvx) is required to run ruff #{ruff_pin}")
+          expect(err).not_to include("ruff findings")
+        end
 
-    it "keeps no version number of its own in any hook file" do
-      hook_files = Dir[root.join(".githooks/**/*")].select { |f| File.file?(f) }
-      expect(hook_files.grep_v(/\.githooks\/(pre-commit|commit-msg|lib\/env\.sh)$/)).to eq([])
-      expect(hook_files.flat_map { |f| File.read(f).scan(/\b\d+\.\d+\.\d+\b/) }).to eq([])
+        it "runs every check and reports each failure, not only the first" do
+          stage("app/bad.rb", "TOKEN = 'FAKE_SECRET' # OFFENCE\n")
+          stage("tests/ui-smoke/test_y.py", "RUFF_BAD\n")
+          _out, err, status = commit("feat: all bad")
+          expect(status).not_to be_success
+          expect(err).to include("gitleaks found a secret", "rubocop offences", "ruff findings")
+        end
+      end
+
+      describe "pins (the hooks and CI cannot run different versions)" do
+        it "reads gitleaks and ruff versions from the workflow lines CI installs them with" do
+          out, err, status = Open3.capture3(env, hook_interpreter || "sh", "-c", ". .githooks/lib/env.sh && gitleaks_pin && ruff_pin", chdir: root.to_s)
+          expect([ status.success?, err ]).to eq([ true, "" ])
+          expect(out.lines.map(&:chomp)).to eq([ gitleaks_pin, ruff_pin ])
+        end
+
+        it "keeps no version number of its own in any hook file" do
+          hook_files = Dir[root.join(".githooks/**/*")].select { |f| File.file?(f) }
+          expect(hook_files.grep_v(/\.githooks\/(pre-commit|commit-msg|lib\/env\.sh)$/)).to eq([])
+          expect(hook_files.flat_map { |f| File.read(f).scan(/\b\d+\.\d+\.\d+\b/) }).to eq([])
+        end
+      end
     end
   end
 
