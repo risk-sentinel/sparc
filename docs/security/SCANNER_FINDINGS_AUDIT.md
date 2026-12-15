@@ -1,8 +1,43 @@
 # Scanner Findings Audit
 
-**Last reviewed:** 2026-12-12 (base image update for the glibc fix; see below)
+**Last reviewed:** 2026-12-15 (register review and base image update; see below)
 **Cadence:** every major SPARC release (enforced by `docs/dev/issue_rules.md`),
 or whenever a new suppression is added.
+
+> **Register review and base image update (2026-12-15).** The security gate
+> failed on PR #1467 with `hdf amend verify`: `2 expired`, the libpq
+> deferral CVE-2026-116328 (one finding, reported under two identifiers),
+> whose review date was 2026-12-15; six more came due by 2026-12-21. The
+> UBI 10 base moves to release 1797228972 (built 2026-12-14). Against the
+> previous base its arm64 package list changes in three packages of 98:
+> openssl-libs 1:3.5.9-1.el10_3 -> 1:3.5.10-1.el10_3 (RHSA-2026:111468), and
+> rpm and rpm-libs -29 -> -31.el10_3, which the runtime strips. Real rescans,
+> not SBOMs, with grype 0.115.0 (CI's pin; DB v6.1.10 built 2026-12-15 06:25
+> UTC) and Trivy 0.74.0 (DB 2026-12-15):
+>
+> | Image | grype High | grype Medium | grype Low | Trivy High |
+> |---|---|---|---|---|
+> | `sparc:v2.0.2` with this update (`3cc117e5d2fe`, base 1797228972, arm64) | **1** | 42 | 38 | 0 |
+>
+> The 2026-12-12 row below was measured with grype 0.114.0 on an older
+> database, so its Medium and Low counts are not comparable; no Medium or Low
+> is gated (`thresholds/grype-container.yml` gates critical and high). The one
+> High is libpq CVE-2026-116328, deferred under its own entry.
+>
+> - **Retired** to `sparc-findings.retired.yml` with `verified_absent_on:
+>   2026-12-15`: openssl-libs CVE-2026-107494 and CVE-2026-124709 (fixed in
+>   1:3.5.10-1.el10_3), and cyrus-sasl-lib CVE-2026-129483 (package
+>   unchanged; Red Hat now marks RHEL 10 not affected and neither scanner
+>   reports it).
+> - **Narrowed:** CVE-2026-116328 covers libpq alone; the postgresql and
+>   postgresql-private-libs packages left the image in #1368.
+> - **Re-reviewed and requested again** for the owner's `/approve-deviation`:
+>   libpq CVE-2026-116328 (HIGH, risk_adjustment), systemd-libs
+>   CVE-2026-4105 and openldap CVE-2026-22185 (MEDIUM,
+>   operational_requirement), and sqlite-libs CVE-2025-70873 (LOW, a new
+>   operational_requirement deviation: its 120-day window from discovery
+>   ends 2026-12-18). All four are present and not-fixed; none is in CISA
+>   KEV (catalog of 2026-12-11).
 
 > **Base image update (2026-12-12).** The security gate failed on PR #1449 (v1)
 > with `grype-container failed.high.max: received 1, allowed 0`: glibc
