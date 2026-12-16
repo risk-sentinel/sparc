@@ -483,6 +483,20 @@ RSpec.describe ".githooks" do
           expect(tool_log.lines.grep(/^rubocop /)).to eq([ "rubocop --force-exclusion app/new.rb\n" ])
         end
 
+        it "checks a symlink replaced by a file (git status T) for secrets" do
+          FileUtils.mkdir_p(File.join(repo, "app"))
+          File.symlink("elsewhere", File.join(repo, "app/link.rb"))
+          git!("add", "app/link.rb")
+          git!("-c", "core.hooksPath=/dev/null", "commit", "-q", "-m", "tracked link")
+          File.delete(log) if File.exist?(log)
+          File.delete(File.join(repo, "app/link.rb"))
+          stage("app/link.rb", "FAKE_SECRET\n")
+          expect(git!("diff", "--cached", "--name-status")).to start_with("T")
+          _out, err, status = commit("chore: link to file")
+          expect(status).not_to be_success
+          expect(err).to include("gitleaks found a secret")
+        end
+
         it "passes a commit that only deletes files, or is empty, without running a tool" do
           stage("app/gone.rb", "OFFENCE\n")
           git!("-c", "core.hooksPath=/dev/null", "commit", "-q", "-m", "tracked")

@@ -306,6 +306,23 @@ RSpec.describe "bin/attribution_check" do
       expect(out.lines.map(&:chomp)).to eq([ "commit #{merge[0, 12]}:3: #{trailer}" ])
     end
 
+    it "checks a commit reached only through a merge's second parent" do
+      shas = build_pr("two")
+      git("checkout", "-q", "-b", "side", shas[:base])
+      File.write(File.join(@repo, "side.txt"), "side\n")
+      git("add", "side.txt")
+      git("-c", "user.name=Spec", "-c", "user.email=spec@example.com", "-c", "core.hooksPath=/dev/null",
+          "-c", "maintenance.auto=false", "commit", "-q", "-m", "side work\n\n#{trailer}")
+      side = git("rev-parse", "HEAD")
+      git("checkout", "-q", "feature")
+      git("-c", "user.name=Spec", "-c", "user.email=spec@example.com", "-c", "core.hooksPath=/dev/null",
+          "-c", "maintenance.auto=false", "merge", "-q", "--no-ff", "side", "-m", "Merge side")
+      merge = git("rev-parse", "HEAD")
+      out, _err, status = run_in_repo("--commits", "#{shas[:base]}..#{merge}")
+      expect(status.exitstatus).to eq(1)
+      expect(out.lines.map(&:chomp)).to eq([ "commit #{side[0, 12]}:3: #{trailer}" ])
+    end
+
     it "names matches in commit order, oldest first" do
       git("init", "-q", "-b", "main")
       base = commit("base")

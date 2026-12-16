@@ -30,11 +30,11 @@ ruff_pin() {
   sed -n 's/^[[:space:]]*run: pipx install ruff==\([0-9][0-9.]*\)[[:space:]]*$/\1/p' .github/workflows/ci.yml | head -n 1
 }
 
-# Staged paths that still exist (added, copied, modified, renamed), one per
-# line, unquoted: the repo has a fixture whose name holds spaces and an em dash,
+# Staged paths that still exist (added, copied, modified, renamed, or changed
+# type, such as a symlink replaced by a file), one per line, unquoted: the repo has a fixture whose name holds spaces and an em dash,
 # which git would otherwise print quoted and escaped.
 staged_files() {
-  git -c core.quotePath=false diff --cached --name-only --diff-filter=ACMR
+  git -c core.quotePath=false diff --cached --name-only --diff-filter=ACMRT
 }
 
 # Hooks split path lists on newlines only, never on spaces.
