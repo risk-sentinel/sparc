@@ -469,6 +469,40 @@ RSpec.describe ".githooks" do
           expect([ status.success?, err ]).to eq([ true, "" ])
         end
 
+        it "checks a file that was renamed and edited (git status R)" do
+          body = (1..20).map { |i| "line_#{i} = #{i}\n" }.join
+          stage("app/old.rb", body)
+          git!("-c", "core.hooksPath=/dev/null", "commit", "-q", "-m", "tracked")
+          File.delete(log) if File.exist?(log)
+          git!("mv", "app/old.rb", "app/new.rb")
+          stage("app/new.rb", body.sub("line_20 = 20", "OFFENCE"))
+          expect(git!("diff", "--cached", "--name-status")).to start_with("R")
+          _out, err, status = commit("refactor: rename")
+          expect(status).not_to be_success
+          expect(err).to include("rubocop offences")
+          expect(tool_log.lines.grep(/^rubocop /)).to eq([ "rubocop --force-exclusion app/new.rb\n" ])
+        end
+
+        it "passes a commit that only deletes files, or is empty, without running a tool" do
+          stage("app/gone.rb", "OFFENCE\n")
+          git!("-c", "core.hooksPath=/dev/null", "commit", "-q", "-m", "tracked")
+          File.delete(log) if File.exist?(log)
+          git!("rm", "-q", "app/gone.rb")
+          _out, err, deleted = commit("chore: remove gone.rb")
+          _out, err_empty, empty = sh("git", "commit", "-q", "--allow-empty", "-m", "chore: empty")
+          expect([ deleted.success?, err, empty.success?, err_empty ]).to eq([ true, "", true, "" ])
+          expect(tool_log).to eq("")
+        end
+
+        it "checks the staged copy of a partly staged suite .py file under its own name" do
+          stage("tests/api/test_p.py", "RUFF_BAD\n")
+          write(File.join(repo, "tests/api/test_p.py"), "fixed in the working tree only\n")
+          _out, err, status = commit("test: p")
+          expect(status).not_to be_success
+          expect(err).to include("ruff findings in the staged copy of tests/api/test_p.py")
+          expect(tool_log.lines.grep(/^uvx /)).to eq([ "uvx ruff@#{ruff_pin} check --force-exclude --stdin-filename tests/api/test_p.py -\n" ])
+        end
+
         it "handles a staged path with spaces and an em dash" do
           stage("app/ACME HR — x.rb", "OFFENCE\n")
           _out, _err, status = commit("feat: spaced")

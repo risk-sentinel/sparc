@@ -170,7 +170,17 @@ RSpec.describe "bin/attribution_check" do
       "prose naming the Co-authored-by: Claude trailer mid-line" =>
         "docs: the hook refuses a Co-authored-by: Claude trailer\n",
       "prose naming the Claude-Session: trailer mid-line" =>
-        "docs: the hook refuses a Claude-Session: trailer\n"
+        "docs: the hook refuses a Claude-Session: trailer\n",
+      # The link patterns are exact: a session_ id, an artifact/ path, a
+      # Claude-Session: trailer and a "generated with" footer, nothing wider.
+      "a link to the claude.ai/code artifacts gallery" =>
+        "docs: list them at https://claude.ai/code/artifacts\n",
+      "a claude.ai/code sessions path without a session id" =>
+        "docs: https://claude.ai/code/sessions lists your sessions\n",
+      "a line starting with a claude-session- name" =>
+        "claude-session-cleanup is the script name\n",
+      "'Generated' and 'Claude Code' without 'with' between them" =>
+        "Generated Claude Code docs index\n"
     }.each do |label, text|
       it "accepts #{label}" do
         out, err, status = check(text)
@@ -277,6 +287,23 @@ RSpec.describe "bin/attribution_check" do
       main_tip = commit("main moved on\n\n#{trailer}")
       out, err, status = run_in_repo("--github-event", event(body: pr_1462_body, base: main_tip, head: shas[:head]))
       expect([ status.exitstatus, out, err ]).to eq([ 0, "", "" ])
+    end
+
+    it "checks a merge commit's message in the PR range" do
+      shas = build_pr("two")
+      git("checkout", "-q", "-b", "side", shas[:base])
+      # Another file than commit's f.txt, so the merge is clean.
+      File.write(File.join(@repo, "side.txt"), "side\n")
+      git("add", "side.txt")
+      git("-c", "user.name=Spec", "-c", "user.email=spec@example.com", "-c", "core.hooksPath=/dev/null",
+          "-c", "maintenance.auto=false", "commit", "-q", "-m", "side work")
+      git("checkout", "-q", "feature")
+      git("-c", "user.name=Spec", "-c", "user.email=spec@example.com", "-c", "core.hooksPath=/dev/null",
+          "-c", "maintenance.auto=false", "merge", "-q", "--no-ff", "side", "-m", "Merge side\n\n#{trailer}")
+      merge = git("rev-parse", "HEAD")
+      out, _err, status = run_in_repo("--commits", "#{shas[:base]}..#{merge}")
+      expect(status.exitstatus).to eq(1)
+      expect(out.lines.map(&:chomp)).to eq([ "commit #{merge[0, 12]}:3: #{trailer}" ])
     end
 
     it "names matches in commit order, oldest first" do
