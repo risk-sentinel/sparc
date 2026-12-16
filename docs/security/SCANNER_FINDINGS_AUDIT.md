@@ -1,8 +1,23 @@
 # Scanner Findings Audit
 
-**Last reviewed:** 2026-12-15 (register review and base image update; see below)
+**Last reviewed:** 2026-12-16 (Go 1.26.12 for `hdf`; see below)
 **Cadence:** every major SPARC release (enforced by `docs/dev/issue_rules.md`),
 or whenever a new suppression is added.
+
+> **Go 1.26.11 → 1.26.12 for `hdf` (2026-12-16).** The security gate failed
+> on PR #1467 with eight HIGH findings in the Go standard library of
+> `/usr/local/bin/hdf`, built with go1.26.11: grype GO-2026-7037, -7051 and
+> -7052, and Trivy CVE-2026-97044, -97047, -97048, -97049 and -97053. On the
+> 2026-12-15 scan the same advisories were present but unrated ("Unknown").
+> Both scanners give go1.26.12 or go1.27.5 as the fix. The `hdf-builder`
+> stage moves to `golang:1.26.12-bookworm` by digest (sha256:3b99e9aa, on
+> which the registry and Docker Hub's API agreed on 2026-12-16), and
+> `security.yml`'s `HDF_GO_VERSION` to 1.26.12. hdf-libs stays at 3.8.0.
+> Measured on `sparc:v2.0.2` `b5539855f11d` (arm64, built from 3d701997):
+> `hdf` reports go1.26.12, and image scans (not SBOMs) with grype 0.115.0
+> (DB built 2026-12-16 06:19 UTC) and Trivy 0.74.0 report none of the eight.
+> grype: 1 High (libpq CVE-2026-116328, registered), 42 Medium, 38 Low;
+> Trivy: 1 Low. No other finding is new.
 
 > **Register review and base image update (2026-12-15).** The security gate
 > failed on PR #1467 with `hdf amend verify`: `2 expired`, the libpq
