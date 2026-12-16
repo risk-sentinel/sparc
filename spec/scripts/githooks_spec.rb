@@ -483,6 +483,18 @@ RSpec.describe ".githooks" do
           expect(tool_log.lines.grep(/^rubocop /)).to eq([ "rubocop --force-exclusion app/new.rb\n" ])
         end
 
+        it "checks a staged path with glob characters as itself, not as the files it would match" do
+          stage("app/a.rb", "clean\n")
+          stage("app/b.rb", "clean\n")
+          git!("-c", "core.hooksPath=/dev/null", "commit", "-q", "-m", "tracked")
+          File.delete(log) if File.exist?(log)
+          stage("app/[ab].rb", "OFFENCE\n")
+          _out, err, status = commit("feat: bracketed name")
+          expect(status).not_to be_success
+          expect(err).to include("rubocop offences")
+          expect(tool_log.lines.grep(/^rubocop /)).to eq([ "rubocop --force-exclusion app/[ab].rb\n" ])
+        end
+
         it "checks a symlink replaced by a file (git status T) for secrets" do
           FileUtils.mkdir_p(File.join(repo, "app"))
           File.symlink("elsewhere", File.join(repo, "app/link.rb"))

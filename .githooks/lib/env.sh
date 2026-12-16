@@ -37,10 +37,13 @@ staged_files() {
   git -c core.quotePath=false diff --cached --name-only --diff-filter=ACMRT
 }
 
-# Hooks split path lists on newlines only, never on spaces.
+# Hooks split path lists on newlines only, never on spaces, and never expand
+# them as globs: a staged `app/[ab].rb` must be checked as itself, not as
+# app/a.rb and app/b.rb.
 NL='
 '
 IFS=$NL
+set -f
 
 # True when the file has unstaged edits on top of what is staged, so the
 # working-tree copy is not what will be committed.
