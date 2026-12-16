@@ -8,7 +8,11 @@
 # A file with unstaged edits is checked as staged (its index copy), not as it
 # sits in the working tree. Path lists split on newlines only (lib/env.sh).
 # The full test suite is NOT run here; it stays the gate before a PR
-# (docs/dev/issue_rules.md). Every check runs; any failure refuses the commit. --no-verify is not a workaround for RuboCop or Ruff, which CI runs on every PR; CI's gitleaks step does not fail a build, so this hook is the check that refuses a staged secret.
+# (docs/dev/issue_rules.md). Every check runs; any failure refuses the commit. A tool that errors is reported as a finding; its own output above says which.
+# --no-verify is not a workaround, and CI does not cover for it: CI runs RuboCop and Ruff only
+# when a PR changes the paths ci.yml filters on (RuboCop's filter misses Rakefile and
+# config.ru), and CI's gitleaks step does not fail a build. This hook is the only check that
+# refuses a staged secret.
 . "$(dirname "$0")/lib/env.sh"
 
 failed=0

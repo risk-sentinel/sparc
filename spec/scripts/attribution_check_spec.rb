@@ -48,7 +48,9 @@ RSpec.describe "bin/attribution_check" do
       "an upper-case session URL" =>
         "Body.\n\nHTTPS://CLAUDE.AI/CODE/SESSION_011CUZXYZ\n",
       "an upper-case artifact URL" =>
-        "Body.\n\nHTTPS://CLAUDE.AI/CODE/ARTIFACT/C3F0AF3E\n"
+        "Body.\n\nHTTPS://CLAUDE.AI/CODE/ARTIFACT/C3F0AF3E\n",
+      "the footer with doubled spaces and a tab" =>
+        "Body.\n\nGenerated  with\t[Claude   Code](https://claude.com/claude-code)\n"
     }.each do |label, text|
       it "rejects #{label}" do
         out, _err, status = check(text)
@@ -114,6 +116,24 @@ RSpec.describe "bin/attribution_check" do
   end
 
   describe "exit 1 means a finding and nothing else" do
+    { "--commits" => "--commits needs BASE..HEAD", "--github-event" => "--github-event needs the event file" }.each do |flag, message|
+      [ [], %w[a b] ].each do |rest|
+        it "exits 2 on #{flag} with #{rest.size} arguments instead of 1" do
+          out, err, status = check("Co-Authored-By: Claude <noreply@anthropic.com>\n", flag, *rest)
+          expect([ status.exitstatus, out, err ]).to eq([ 2, "", "attribution_check: #{message}\n" ])
+        end
+      end
+    end
+
+    it "exits 2 when the standard library will not load" do
+      Dir.mktmpdir("attribution-lib-") do |dir|
+        File.write(File.join(dir, "json.rb"), "raise LoadError, 'cannot load such file -- json (spec)'\n")
+        out, err, status = Open3.capture3("ruby", "-I", dir, script, stdin_data: "Co-Authored-By: Claude <noreply@anthropic.com>\n")
+        expect([ status.exitstatus, out ]).to eq([ 2, "" ])
+        expect(err).to eq("attribution_check: could not load the standard library: LoadError: cannot load such file -- json (spec)\n")
+      end
+    end
+
     it "exits 2 on an unexpected error (Ruby's own crash status would be 1)" do
       Dir.mktmpdir do |dir|
         event = File.join(dir, "event.json")

@@ -111,15 +111,23 @@ them (Gitleaks from `.github/workflows/security.yml`, Ruff from
   asdf shims.
 
 A hook that cannot run a check refuses the commit and names the check; it
-never skips one silently. One case gives the wrong reason: if Ruby exits 1
-before `bin/attribution_check` can report (for example, the file does not parse or cannot
-be read, or `RUBYOPT` is bad), `commit-msg` reports attribution. The commit is
-still refused. The full test suite is not run from a hook; it stays the gate
-before a PR. `--no-verify` is not a workaround: CI runs RuboCop and Ruff on
-every PR, and the **No AI attribution** check reads the PR body and every
-commit on the PR. CI's gitleaks step does not fail a build (it runs with
-`continue-on-error`), so the `pre-commit` hook is the check that refuses a
-staged secret.
+never skips one silently. The reason it gives can be wrong, because a tool
+that fails is reported as a finding. Examples: gitleaks with a bad config,
+RuboCop or Ruff exiting 2, `uvx` unable to fetch Ruff offline, or Ruby exiting
+1 before `bin/attribution_check` can report (the file does not parse, or
+`RUBYOPT` is bad). Read the tool's output above the message. The commit is
+still refused either way. The full test suite is not run from a hook; it stays
+the gate before a PR.
+
+`--no-verify` is not a workaround. The **No AI attribution** check reads the PR
+body and every commit on every PR. The hook is still the only check for some
+commits:
+- CI's RuboCop and Ruff jobs run only when a PR changes the paths their
+  filters in `ci.yml` name, and RuboCop's filter misses `Rakefile` and
+  `config.ru`.
+- CI's gitleaks step does not fail a build (it runs with
+  `continue-on-error`), so `pre-commit` is the only check that refuses a
+  staged secret.
 
 ## Tests, lint, security
 
