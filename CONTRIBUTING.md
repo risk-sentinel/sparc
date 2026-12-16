@@ -87,7 +87,7 @@ of the branch it has checked out).
 | Hook | What it checks |
 | --- | --- |
 | `commit-msg` | No AI-assistant attribution in the commit message, checked with `bin/attribution_check` (see [`docs/dev/issue_rules.md`](docs/dev/issue_rules.md)): everything above git's scissors line, comment lines included (`git commit -m` records them). Text below a scissors line is not checked: with `git commit -v` git drops it (the diff), and where git keeps it (a scissors line typed without `-v`, or a `core.commentChar` other than `#`) CI's check of every commit on the PR covers it. The hook first runs the checker on a known trailer and refuses if the checker misses it. |
-| `pre-commit` | **Staged content only**, in about a second: Gitleaks on the staged diff with `.gitleaks.toml`; RuboCop (`bin/rubocop`, the repo config) on staged files it targets; Ruff on staged `.py` under `tests/api` and `tests/ui-smoke`. A partly staged file is checked as staged, not as it sits in the working tree. |
+| `pre-commit` | **Staged content only**, in 1 to 3 seconds as measured: Gitleaks on the staged diff with `.gitleaks.toml`; RuboCop (`bin/rubocop`, the repo config) on staged files it targets; Ruff on staged `.py` under `tests/api` and `tests/ui-smoke`. A partly staged file is checked as staged, not as it sits in the working tree. |
 
 The hooks run the versions CI pins, read from the workflow lines that install
 them (Gitleaks from `.github/workflows/security.yml`, Ruff from
@@ -110,11 +110,16 @@ them (Gitleaks from `.github/workflows/security.yml`, Ruff from
   without a login shell also look in `~/.rvm/wrappers/default`, rbenv, mise and
   asdf shims.
 
-A hook that cannot run a check refuses the commit and says which check and
-why; it never skips one silently. The full test suite is not run from a hook;
-it stays the gate before a PR. `--no-verify` is not a workaround: CI runs the
-same checks on every PR, and the **No AI attribution** check reads the PR body
-and every commit on the PR.
+A hook that cannot run a check refuses the commit and names the check; it
+never skips one silently. One case gives the wrong reason: if Ruby exits 1
+before `bin/attribution_check` can report (for example, the file does not parse or cannot
+be read, or `RUBYOPT` is bad), `commit-msg` reports attribution. The commit is
+still refused. The full test suite is not run from a hook; it stays the gate
+before a PR. `--no-verify` is not a workaround: CI runs RuboCop and Ruff on
+every PR, and the **No AI attribution** check reads the PR body and every
+commit on the PR. CI's gitleaks step does not fail a build (it runs with
+`continue-on-error`), so the `pre-commit` hook is the check that refuses a
+staged secret.
 
 ## Tests, lint, security
 

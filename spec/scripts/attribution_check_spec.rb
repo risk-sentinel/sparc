@@ -39,7 +39,16 @@ RSpec.describe "bin/attribution_check" do
       "a claude.ai/code artifact URL" =>
         "Body.\n\nSee https://claude.ai/code/artifact/c3f0af3e-c6b0-4cd0-94ed-aa6bf6680c7b\n",
       "a Claude-Session trailer" =>
-        "fix: a thing\n\nClaude-Session: 3f0c2a\n"
+        "fix: a thing\n\nClaude-Session: 3f0c2a\n",
+      # A trailer quoted in a PR body or a list is indented; it still counts.
+      "an indented co-author trailer" =>
+        "Notes:\n\n    Co-authored-by: Claude <noreply@anthropic.com>\n",
+      "an indented Claude-Session trailer" =>
+        "Notes:\n\n  Claude-Session: 3f0c2a\n",
+      "an upper-case session URL" =>
+        "Body.\n\nHTTPS://CLAUDE.AI/CODE/SESSION_011CUZXYZ\n",
+      "an upper-case artifact URL" =>
+        "Body.\n\nHTTPS://CLAUDE.AI/CODE/ARTIFACT/C3F0AF3E\n"
     }.each do |label, text|
       it "rejects #{label}" do
         out, _err, status = check(text)
@@ -72,6 +81,38 @@ RSpec.describe "bin/attribution_check" do
     end
   end
 
+  describe "file arguments" do
+    around do |example|
+      Dir.mktmpdir("attribution-files-") do |dir|
+        @dir = dir
+        example.run
+      end
+    end
+
+    def file(name, text) = File.join(@dir, name).tap { |path| File.write(path, text) }
+
+    let(:trailer) { "Co-Authored-By: Claude <noreply@anthropic.com>" }
+
+    it "checks every file it is given, naming each match by file and line, and ignores stdin" do
+      clean = file("clean.md", "docs: CLAUDE.md\n")
+      dirty = file("dirty.md", "fix\n\n#{trailer}\n")
+      out, err, status = check("#{trailer}\n", clean, dirty)
+      expect([ status.exitstatus, err ]).to eq([ 1, "" ])
+      expect(out).to eq("#{dirty}:3: #{trailer}\n")
+    end
+
+    it "passes clean files without reading stdin" do
+      out, err, status = check("#{trailer}\n", file("a.md", "docs: CLAUDE.md\n"))
+      expect([ status.exitstatus, out, err ]).to eq([ 0, "", "" ])
+    end
+
+    it "exits 2 on a file it cannot read" do
+      _out, err, status = check("", File.join(@dir, "missing.md"))
+      expect(status.exitstatus).to eq(2)
+      expect(err).to start_with("attribution_check: No such file or directory")
+    end
+  end
+
   describe "exit 1 means a finding and nothing else" do
     it "exits 2 on an unexpected error (Ruby's own crash status would be 1)" do
       Dir.mktmpdir do |dir|
@@ -99,7 +140,17 @@ RSpec.describe "bin/attribution_check" do
       "the dependabot co-author trailer" =>
         "bump rack\n\nCo-authored-by: dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>\n",
       "a human co-author trailer" =>
-        "fix: a thing\n\nCo-authored-by: Pat Example <pat@example.com>\n"
+        "fix: a thing\n\nCo-authored-by: Pat Example <pat@example.com>\n",
+      # \bclaude\b: a name that only starts with "claude" is a person's.
+      "a co-author named Claudette" =>
+        "fix: a thing\n\nCo-authored-by: Claudette Smith <claudette@example.com>\n",
+      "a co-author whose address only contains anthropic" =>
+        "fix: a thing\n\nCo-authored-by: Pat Example <pat@anthropic-studies.example.org>\n",
+      # Trailers are matched at the start of a line: prose that names one is not a trailer.
+      "prose naming the Co-authored-by: Claude trailer mid-line" =>
+        "docs: the hook refuses a Co-authored-by: Claude trailer\n",
+      "prose naming the Claude-Session: trailer mid-line" =>
+        "docs: the hook refuses a Claude-Session: trailer\n"
     }.each do |label, text|
       it "accepts #{label}" do
         out, err, status = check(text)
@@ -206,6 +257,37 @@ RSpec.describe "bin/attribution_check" do
       main_tip = commit("main moved on\n\n#{trailer}")
       out, err, status = run_in_repo("--github-event", event(body: pr_1462_body, base: main_tip, head: shas[:head]))
       expect([ status.exitstatus, out, err ]).to eq([ 0, "", "" ])
+    end
+
+    it "names matches in commit order, oldest first" do
+      git("init", "-q", "-b", "main")
+      base = commit("base")
+      first = commit("one\n\n#{trailer}")
+      commit("two")
+      third = commit("three\n\n#{trailer}")
+      out, _err, status = run_in_repo("--commits", "#{base}..#{third}")
+      expect(status.exitstatus).to eq(1)
+      expect(out.lines.map(&:chomp)).to eq([ "commit #{first[0, 12]}:3: #{trailer}", "commit #{third[0, 12]}:3: #{trailer}" ])
+    end
+
+    # GitHub sends "body": null for a PR opened with no description.
+    { "null" => { "body" => nil }, "absent" => {} }.each do |label, body_field|
+      it "checks the commits of a PR whose body is #{label}" do
+        shas = build_pr("two\n\n#{trailer}")
+        payload = { "pull_request" => body_field.merge("base" => { "sha" => shas[:base] }, "head" => { "sha" => shas[:head] }) }
+        path = File.join(@repo, "event.json").tap { |p| File.write(p, JSON.generate(payload)) }
+        out, err, status = run_in_repo("--github-event", path)
+        expect([ status.exitstatus, err ]).to eq([ 1, "" ])
+        expect(out.lines.map(&:chomp)).to eq([ "::error title=No AI attribution::commit #{shas[:second][0, 12]}:3: #{trailer}" ])
+      end
+
+      it "passes a PR whose body is #{label} and whose commits are clean" do
+        shas = build_pr("two")
+        payload = { "pull_request" => body_field.merge("base" => { "sha" => shas[:base] }, "head" => { "sha" => shas[:head] }) }
+        path = File.join(@repo, "event.json").tap { |p| File.write(p, JSON.generate(payload)) }
+        out, err, status = run_in_repo("--github-event", path)
+        expect([ status.exitstatus, out, err ]).to eq([ 0, "", "" ])
+      end
     end
 
     it "passes #1462's real body with clean commits" do
