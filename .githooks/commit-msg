@@ -2,12 +2,19 @@
 # sparc-o19 — refuse a commit message that carries AI-assistant attribution
 # (docs/dev/issue_rules.md). The patterns live in bin/attribution_check only.
 #
-# The text checked is what git will record: comment lines and everything below
-# the `git commit -v` scissors line are removed first, so a diff shown in the
-# editor is never mistaken for the message.
+# Everything above git's scissors line is checked, comment lines included:
+# `git commit -m` and `-F` record # lines, and the hook cannot tell whether git
+# will strip them. Text below the line `# ------------------------ >8 ------------------------`
+# is not checked. With `commit -v` (or commit.verbose) and the default
+# core.commentChar, git cuts there too: that is the diff, and -m/-F text after
+# such a line is dropped as well. Otherwise git records what follows a typed
+# scissors line (no -v, or a core.commentChar other than #); CI's No AI
+# attribution job checks every commit on the PR, which covers that. With a
+# core.commentChar other than #, git's own -v scissors line is not this one, so
+# the hook checks the diff too: it may refuse a clean commit, never pass a bad one.
 . "$(dirname "$0")/lib/env.sh"
 
-message=$(sed '/^# -\{24\} >8 -\{24\}$/,$d' "$1" | git stripspace --strip-comments)
+message=$(sed '/^# -\{24\} >8 -\{24\}$/,$d' "$1")
 # ruby exits 1 for a missing script, the code that means a finding, so a
 # missing checker is caught before ruby runs.
 if [ ! -f bin/attribution_check ]; then
@@ -35,7 +42,7 @@ status=$?
 case $status in
   0) exit 0 ;;
   1)
-    echo "commit-msg: the commit message carries assistant attribution (line above, counted after comment lines are removed)." >&2
+    echo "commit-msg: the commit message carries assistant attribution (line above, counted from the top of the message)." >&2
     echo "Remove it and commit again. See docs/dev/issue_rules.md; --no-verify is not a workaround: CI checks every commit on the PR." >&2
     ;;
   *)

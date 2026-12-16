@@ -175,8 +175,9 @@ RSpec.describe ".githooks" do
           stage("a.txt", "a\n")
           _out, err, status = commit("fix: a thing\n\n#{trailer}")
           expect(status).not_to be_success
-          expect(err).to include("stdin:3: #{trailer}", "the commit message carries assistant attribution",
-                                 "Remove it and commit again. See docs/dev/issue_rules.md; --no-verify is not a workaround")
+          expect(err).to include("stdin:3: #{trailer}",
+                                 "the commit message carries assistant attribution (line above, counted from the top of the message).",
+                                 "Remove it and commit again. See docs/dev/issue_rules.md; --no-verify is not a workaround: CI checks every commit on the PR.")
           expect(commits).to eq(1)
         end
 
@@ -187,11 +188,78 @@ RSpec.describe ".githooks" do
           expect(commits).to eq(2)
         end
 
-        it "ignores comment lines, as git strips them from the recorded message" do
+        it "checks comment lines, which `git commit -m` records" do
+          # A session link is attribution anywhere on a line, so a # in front
+          # does not hide it from the record.
+          link = "# see https://claude.ai/code/session_01Abc"
+          stage("a.txt", "a\n")
+          _out, err, status = commit("fix: a thing\n\n#{link}")
+          expect(status).not_to be_success
+          expect(err).to include("stdin:3: #{link}", "the commit message carries assistant attribution")
+          expect(commits).to eq(1)
+        end
+
+        it "passes git's own editor comments" do
           message = File.join(@tmp, "MSG")
-          write(message, "fix: a thing\n\n# see https://claude.ai/code/session_01Abc in the template\n")
+          write(message, "fix: a thing\n\n# Please enter the commit message for your changes. Lines starting\n" \
+                         "# with '#' will be ignored, and an empty message aborts the commit.\n#\n" \
+                         "# On branch main\n# Changes to be committed:\n#\tnew file:   CLAUDE.md\n#\n")
           _out, err, status = sh(File.join(repo, ".githooks/commit-msg"), message)
           expect([ status.success?, err ]).to eq([ true, "" ])
+        end
+
+        it "checks a message with backslashes in it whole" do
+          # Single quotes keep the backslashes; `echo` would stop at \c.
+          subject = 'fix: path C:\code\new'
+          expect(subject).to include("\\c")
+          stage("a.txt", "a\n")
+          _out, err, status = commit("#{subject}\n\n#{trailer}")
+          expect(status).not_to be_success
+          expect(err).to include("the commit message carries assistant attribution")
+        end
+
+        # git's scissors line is exactly this; near misses are ordinary lines
+        # that git records, so they must not cut the check short.
+        scissors = "# #{'-' * 24} >8 #{'-' * 24}"
+        {
+          "a short dash run" => "# --- >8 ---",
+          "25 dashes" => "# #{'-' * 25} >8 #{'-' * 25}",
+          "trailing text" => "#{scissors} x",
+          "a leading space" => " #{scissors}",
+          "another comment character" => scissors.sub("#", ";")
+        }.each do |kind, near_miss|
+          it "does not treat a scissors near miss (#{kind}) as the scissors" do
+            message = File.join(@tmp, "MSG")
+            write(message, "fix: a thing\n\n#{near_miss}\n#{trailer}\n")
+            _out, err, status = sh(File.join(repo, ".githooks/commit-msg"), message)
+            expect(status).not_to be_success
+            expect(err).to include("the commit message carries assistant attribution")
+          end
+        end
+
+        it "does not treat any one-character edit of the scissors line as the scissors" do
+          # Every deletion, repetition and replacement of a single character,
+          # so a loosened pattern (fewer or more dashes, optional spaces, any
+          # character for 8, a tab for the space) cannot pass unnoticed.
+          variants = scissors.each_char.with_index.flat_map do |char, i|
+            [ scissors[0, i] + scissors[i + 1..],
+              scissors[0, i] + char + scissors[i..],
+              scissors[0, i] + (char == "-" ? "=" : (char == " " ? "\t" : "x")) + scissors[i + 1..] ]
+          end.uniq - [ scissors ]
+          message = File.join(@tmp, "MSG")
+          passed = variants.select do |variant|
+            write(message, "fix: a thing\n\n#{variant}\n#{trailer}\n")
+            sh(File.join(repo, ".githooks/commit-msg"), message)[2].success?
+          end
+          expect(variants.size).to eq(70) # 55 characters; edits inside a dash run coincide
+          expect(passed).to eq([])
+        end
+
+        it "checks lines after git's editor instructions, which `git commit -m` records" do
+          stage("a.txt", "a\n")
+          _out, err, status = commit("fix: a thing\n\n# Please enter the commit message for your changes.\n#{trailer}")
+          expect(status).not_to be_success
+          expect(err).to include("the commit message carries assistant attribution")
         end
 
         it "ignores a `commit -v` diff below the scissors line, as git does" do
@@ -200,6 +268,20 @@ RSpec.describe ".githooks" do
           message = File.join(@tmp, "MSG")
           write(message, "fix: a thing\n\n# ------------------------ >8 ------------------------\n" \
                          "# Do not modify or remove the line above.\ndiff --git a/x b/x\n #{trailer}\n")
+          _out, err, status = sh(File.join(repo, ".githooks/commit-msg"), message)
+          expect([ status.success?, err ]).to eq([ true, "" ])
+        end
+
+        it "ignores the whole diff, however far below the scissors line" do
+          message = File.join(@tmp, "MSG")
+          write(message, "fix: a thing\n\n#{scissors}\n" + Array.new(20) { |i| " line #{i}\n" }.join + " #{trailer}\n")
+          _out, err, status = sh(File.join(repo, ".githooks/commit-msg"), message)
+          expect([ status.success?, err ]).to eq([ true, "" ])
+        end
+
+        it "cuts at a scissors line on the first line too" do
+          message = File.join(@tmp, "MSG")
+          write(message, "#{scissors}\n #{trailer}\n")
           _out, err, status = sh(File.join(repo, ".githooks/commit-msg"), message)
           expect([ status.success?, err ]).to eq([ true, "" ])
         end
@@ -222,16 +304,38 @@ RSpec.describe ".githooks" do
           expect(err).not_to include("carries assistant attribution")
         end
 
-        it "refuses when the self-test cannot run even if the message run would pass" do
-          # Exits 127 (what a missing ruby gives) on the self-test trailer and 0
-          # on anything else, so only the self-test's own refusal stops the commit.
-          write(File.join(repo, "bin/attribution_check"),
-                "exit 127 if $stdin.read.include?('noreply@anthropic.com')\nexit 0\n")
-          stage("a.txt", "a\n")
-          _out, err, status = commit("fix: clean message")
+        # 127 is what a missing ruby gives; 3 is any other code.
+        [ 127, 3 ].each do |code|
+          it "refuses when the self-test exits #{code} even if the message run would pass" do
+            # Only the self-test's own refusal can stop this commit.
+            write(File.join(repo, "bin/attribution_check"),
+                  "exit #{code} if $stdin.read.include?('noreply@anthropic.com')\nexit 0\n")
+            stage("a.txt", "a\n")
+            _out, err, status = commit("fix: clean message")
+            expect(status).not_to be_success
+            expect(err).to include("bin/attribution_check could not run its self-test (exit #{code}, above), so the message was not checked")
+            expect(commits).to eq(1)
+          end
+        end
+
+        it "self-tests the checker even for an empty message" do
+          write(File.join(repo, "bin/attribution_check"), "warn 'attribution_check: boom'\nexit 2\n")
+          message = File.join(@tmp, "MSG")
+          write(message, "")
+          _out, err, status = sh(File.join(repo, ".githooks/commit-msg"), message)
           expect(status).not_to be_success
-          expect(err).to include("bin/attribution_check could not run its self-test (exit 127, above), so the message was not checked")
-          expect(commits).to eq(1)
+          expect(err).to include("could not run its self-test (exit 2, above)")
+        end
+
+        it "reports a directory in the checker's place as missing" do
+          File.delete(File.join(repo, "bin/attribution_check"))
+          FileUtils.mkdir_p(File.join(repo, "bin/attribution_check"))
+          message = File.join(@tmp, "MSG")
+          write(message, "fix: clean message\n")
+          _out, err, status = sh(File.join(repo, ".githooks/commit-msg"), message)
+          expect(status).not_to be_success
+          expect(err).to include("commit-msg: bin/attribution_check is missing, so the message was not checked")
+          expect(err).not_to include("carries assistant attribution")
         end
 
         # 2 is the real checker's could-not-check code; 3 proves the hook prints the

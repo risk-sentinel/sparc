@@ -47,7 +47,8 @@
 # callers do not self-test. For CI, a PR that changes this file must pass the
 # required test job (its path filter covers bin/**), and
 # spec/scripts/attribution_check_spec.rb fails there if the checker stops
-# detecting. The local Claude Code guard runs whatever checker is on disk.
+# detecting. The local Claude Code guard runs the checker in the command's
+# worktree, or else origin/main's committed copy, or else another worktree's.
 #
 # Standard library only, and no syntax or methods newer than the Ruby a git
 # client may fall back to (macOS ships 2.6): it runs from git hooks and on a
