@@ -124,6 +124,10 @@ These rules are **mandatory** — no exceptions without explicit owner approval.
   body of a merged PR. (Removing the references that already exist in tracked
   files and history is a separate, larger piece of work — do not attempt it
   inside an unrelated PR.)
+  **Enforced:** `bin/attribution_check` is the single definition of what counts.
+  The `commit-msg` hook runs it on every commit (enable with
+  `bin/install-git-hooks`; see CONTRIBUTING.md, "Git hooks"), and the required
+  **No AI attribution** check runs it on the PR body and every commit on the PR.
 
 - **If the current branch is not `main`, ASK before switching branches or cutting
   a new one.** Run `git rev-parse --abbrev-ref HEAD` before any `git checkout` /

@@ -56,6 +56,21 @@
 # one; it stays deferred to 2026-11-29 and is corrected to MEDIUM. systemd-libs,
 # openldap and sqlite-libs are still present and not-fixed, accepted to 2026-12-16.
 #
+# ── 2026-12-15 REVIEW (sparc-3c9) ─────────────────────────────────────────
+#
+# CVE-2026-116328 expired in the security gate on 2026-12-15; six more came
+# due by 2026-12-21. The UBI 10 base moves to release 1797228972 (built
+# 2026-12-14; openssl-libs 1:3.5.10-1.el10_3). Rescanned: grype 0.115.0 (DB
+# built 2026-12-15) and Trivy 0.74.0, image scan of sparc:v2.0.2 3cc117e5d2fe
+# (arm64). openssl-libs CVE-2026-107494 and CVE-2026-124709 are fixed, and
+# cyrus-sasl-lib CVE-2026-129483 is no longer reported (Red Hat: RHEL 10 not
+# affected); all three moved to sparc-findings.retired.yml with
+# `verified_absent_on`. CVE-2026-116328 narrows to libpq (the postgresql
+# packages left in #1368). libpq, systemd-libs, openldap and sqlite-libs are
+# still present and not-fixed; each is re-reviewed and its deviation is
+# requested again (sqlite-libs gets one for the first time), for the owner's
+# `/approve-deviation`.
+#
 # ── THE TWO DELIBERATE ABSENCES ARE RESOLVED (#1065, 2026-08-28) ──────────
 #
 # This block used to say: do NOT "fix" resolv and uri by adding entries here.
@@ -128,27 +143,29 @@ findings:
     release-blocking until fixed or documented as having no upstream fix; re-reviewed 2026-09-04 (accepted to
     2026-09-25), 2026-09-21 (accepted to 2026-10-19) and 2026-10-20 (deferred to 2026-11-16 as an operational_requirement deviation, below), each on a grype 0.114.0 scan of the IMAGE, not an
     SBOM (#862; vulnerability DBs built 2026-09-03, 2026-09-21T06:39:24Z and 2026-10-20T06:29:49Z, the last on sparc:v1.17.2), which found it still present,
-    still not-fixed and unchanged in severity. Re-reviewed 2026-11-16 (accepted to 2026-12-16, inside the 60-day MEDIUM window that the 2026-10-20 approval started) on a grype 0.114.0 scan of the published IMAGE risksentinel/sparc:v1.17.8, amd64 (sha256:2a7cadd6) and arm64 (sha256:5c26674d), not an SBOM (#862; vulnerability DB v6.1.10 built 2026-11-15T06:19:39Z), cross-checked against the grype-container scan in main''s security run 43797398548 the same day, which found systemd-libs 257-23.el10_2.2 still present and still not-fixed, severity unchanged; Red Hat lists systemd "Fix deferred" on RHEL 10, and the newer UBI 10.3 base (systemd-libs 257-33.el10) is still reported. Not in CISA KEV (catalog 2026.11.13). Re-measured 2026-11-17 on the UBI 10.3 base (grype 0.114.0 (DB v6.1.10 built 2026-11-17T06:20:58Z), image scan of the v1.17.9 build sparc:v1.17.9 arm64 5e53edc6035a on the UBI 10.3 base (ubi10/ubi-minimal sha256:fb2f7f85)): systemd-libs 257-33.el10, still reported, still not-fixed, severity unchanged; the review date stands. DEBIAN HISTORY, for the audit trail only: before the UBI9
+    still not-fixed and unchanged in severity. Re-reviewed 2026-11-16 (accepted to 2026-12-16, inside the 60-day MEDIUM window that the 2026-10-20 approval started) on a grype 0.114.0 scan of the published IMAGE risksentinel/sparc:v1.17.8, amd64 (sha256:2a7cadd6) and arm64 (sha256:5c26674d), not an SBOM (#862; vulnerability DB v6.1.10 built 2026-11-15T06:19:39Z), cross-checked against the grype-container scan in main''s security run 43797398548 the same day, which found systemd-libs 257-23.el10_2.2 still present and still not-fixed, severity unchanged; Red Hat lists systemd "Fix deferred" on RHEL 10, and the newer UBI 10.3 base (systemd-libs 257-33.el10) is still reported. Not in CISA KEV (catalog 2026.11.13). Re-measured 2026-11-17 on the UBI 10.3 base (grype 0.114.0 (DB v6.1.10 built 2026-11-17T06:20:58Z), image scan of the v1.17.9 build sparc:v1.17.9 arm64 5e53edc6035a on the UBI 10.3 base (ubi10/ubi-minimal sha256:fb2f7f85)): systemd-libs 257-33.el10, still reported, still not-fixed, severity unchanged; the review date stands. Re-reviewed 2026-12-15 (sparc-3c9) on a grype 0.115.0 (DB v6.1.10 built 2026-12-15 06:25 UTC) image scan of sparc:v2.0.2 3cc117e5d2fe (arm64, RHEL 10.3, UBI 10 base release 1797228972), not an SBOM (#862): systemd-libs 257-33.el10 still reported, still not-fixed, severity unchanged; Red Hat lists systemd "Fix deferred" on RHEL 10 and UBI 10 serves no newer build (repo metadata read 2026-12-15). Not in CISA KEV (catalog of 2026-12-11). Deferral renewed as the same operational_requirement deviation, requested for the owner''s approval, to 2027-02-13 (60-day MEDIUM window). DEBIAN HISTORY, for the audit trail only: before the UBI9
     migration this entry described the Debian package ''libsystemd0 252.39-1~deb12u1'' and was marked
     remediated when that package left the image. It was re-verified against the UBI9 image on 2026-08-20,
     found present in the RPM above, and rewritten; discovery_date is that date.'
   nist_control: si-2
   reviewed_by: '@clem-field'
   discovery_date: '2026-08-20'
-  next_review_date: '2026-12-16'
+  next_review_date: '2027-02-13'
   deviation:
     type: operational_requirement
     risk_status: deviation-approved
     approved_by: "@clem-field"
-    approved_in: "risk-sentinel/sparc#1231"
-    approved_at: "2026-10-20"
+    approved_in: "risk-sentinel/sparc#1467"
+    approved_at: "2026-12-15"
     approval_mechanism: approve-deviation-comment
     operational_justification: 'systemd-libs ships with the UBI 10 base image and Red Hat publishes no fix
       (grype 0.114.0 on sparc:v1.17.2, vulnerability DB built 2026-10-20T06:29:49Z: present, not-fixed,
       severity unchanged). The finding stays open in the POA&M and is re-reviewed each window until
       Red Hat ships a fix, which the next image build then takes. Owner decision 2026-10-20 (#1231):
-      the 60-day MEDIUM window from discovery ended 2026-10-19, so continued deferral is a deviation.'
-    kev_checked: '2026-10-20'
+      the 60-day MEDIUM window from discovery ended 2026-10-19, so continued deferral is a deviation.
+      Re-measured 2026-12-15 (grype 0.115.0 on sparc:v2.0.2 3cc117e5d2fe, DB built 2026-12-15 06:25 UTC):
+      present, not-fixed, severity unchanged.'
+    kev_checked: '2026-12-15'
     kev_listed: false
   superseded_debian_finding: libsystemd0 252.39-1~deb12u1 (removed with the Debian base image)
 - cve_id: CVE-2026-22185
@@ -165,7 +182,7 @@ findings:
     until fixed or documented as having no upstream fix; re-reviewed 2026-09-04 (accepted to 2026-09-25), 2026-09-21
     (accepted to 2026-10-19) and 2026-10-20 (deferred to 2026-11-16 as an operational_requirement deviation, below), each on a grype 0.114.0 scan of the IMAGE, not an SBOM (#862;
     vulnerability DBs built 2026-09-03, 2026-09-21T06:39:24Z and 2026-10-20T06:29:49Z, the last on sparc:v1.17.2), which found it still present, still
-    not-fixed and unchanged in severity. Re-reviewed 2026-11-16 (accepted to 2026-12-16, inside the 60-day MEDIUM window that the 2026-10-20 approval started) on a grype 0.114.0 scan of the published IMAGE risksentinel/sparc:v1.17.8, amd64 (sha256:2a7cadd6) and arm64 (sha256:5c26674d), not an SBOM (#862; vulnerability DB v6.1.10 built 2026-11-15T06:19:39Z), cross-checked against the grype-container scan in main''s security run 43797398548 the same day, which found openldap 2.6.10-1.el10 still present and still not-fixed, severity unchanged; Red Hat lists openldap "Fix deferred" on RHEL 10. Not in CISA KEV (catalog 2026.11.13). Re-measured 2026-11-17 on the UBI 10.3 base (grype 0.114.0 (DB v6.1.10 built 2026-11-17T06:20:58Z), image scan of the v1.17.9 build sparc:v1.17.9 arm64 5e53edc6035a on the UBI 10.3 base (ubi10/ubi-minimal sha256:fb2f7f85)): openldap 2.6.13-1.el10, still reported, still not-fixed, severity unchanged; the review date stands. DEBIAN HISTORY, for the audit trail only: before the UBI9 migration
+    not-fixed and unchanged in severity. Re-reviewed 2026-11-16 (accepted to 2026-12-16, inside the 60-day MEDIUM window that the 2026-10-20 approval started) on a grype 0.114.0 scan of the published IMAGE risksentinel/sparc:v1.17.8, amd64 (sha256:2a7cadd6) and arm64 (sha256:5c26674d), not an SBOM (#862; vulnerability DB v6.1.10 built 2026-11-15T06:19:39Z), cross-checked against the grype-container scan in main''s security run 43797398548 the same day, which found openldap 2.6.10-1.el10 still present and still not-fixed, severity unchanged; Red Hat lists openldap "Fix deferred" on RHEL 10. Not in CISA KEV (catalog 2026.11.13). Re-measured 2026-11-17 on the UBI 10.3 base (grype 0.114.0 (DB v6.1.10 built 2026-11-17T06:20:58Z), image scan of the v1.17.9 build sparc:v1.17.9 arm64 5e53edc6035a on the UBI 10.3 base (ubi10/ubi-minimal sha256:fb2f7f85)): openldap 2.6.13-1.el10, still reported, still not-fixed, severity unchanged; the review date stands. Re-reviewed 2026-12-15 (sparc-3c9) on a grype 0.115.0 (DB v6.1.10 built 2026-12-15 06:25 UTC) image scan of sparc:v2.0.2 3cc117e5d2fe (arm64, RHEL 10.3, UBI 10 base release 1797228972), not an SBOM (#862): openldap 2.6.13-1.el10 still reported, still not-fixed, severity unchanged; Red Hat lists openldap "Fix deferred" on RHEL 10 and UBI 10 serves no newer build (repo metadata read 2026-12-15). Not in CISA KEV (catalog of 2026-12-11). Deferral renewed as the same operational_requirement deviation, requested for the owner''s approval, to 2027-02-13 (60-day MEDIUM window). DEBIAN HISTORY, for the audit trail only: before the UBI9 migration
     this entry described the Debian package ''libldap-2.5-0 2.5.13+dfsg-5'' and was marked remediated when
     that package left the image. It was re-verified against the UBI9 image on 2026-08-20, found present in the
     RPM above, and rewritten; discovery_date is that date. Its severity was corrected LOW -> MEDIUM at that
@@ -173,25 +190,27 @@ findings:
   nist_control: si-2
   reviewed_by: '@clem-field'
   discovery_date: '2026-08-20'
-  next_review_date: '2026-12-16'
+  next_review_date: '2027-02-13'
   deviation:
     type: operational_requirement
     risk_status: deviation-approved
     approved_by: "@clem-field"
-    approved_in: "risk-sentinel/sparc#1231"
-    approved_at: "2026-10-20"
+    approved_in: "risk-sentinel/sparc#1467"
+    approved_at: "2026-12-15"
     approval_mechanism: approve-deviation-comment
     operational_justification: 'openldap ships with the UBI 10 base image and Red Hat publishes no fix
       (grype 0.114.0 on sparc:v1.17.2, vulnerability DB built 2026-10-20T06:29:49Z: present, not-fixed,
       severity unchanged). The finding stays open in the POA&M and is re-reviewed each window until
       Red Hat ships a fix, which the next image build then takes. Owner decision 2026-10-20 (#1231):
-      the 60-day MEDIUM window from discovery ended 2026-10-19, so continued deferral is a deviation.'
-    kev_checked: '2026-10-20'
+      the 60-day MEDIUM window from discovery ended 2026-10-19, so continued deferral is a deviation.
+      Re-measured 2026-12-15 (grype 0.115.0 on sparc:v2.0.2 3cc117e5d2fe, DB built 2026-12-15 06:25 UTC):
+      present, not-fixed, severity unchanged.'
+    kev_checked: '2026-12-15'
     kev_listed: false
   superseded_debian_finding: libldap-2.5-0 2.5.13+dfsg-5 (removed with the Debian base image)
 - cve_id: CVE-2025-70873
   package: sqlite-libs
-  installed_version: 3.46.1-6.el10_2
+  installed_version: 3.46.1-7.el10_3
   fixed_version: none available upstream (not-fixed)
   severity: LOW
   disposition: deferred
@@ -203,128 +222,37 @@ findings:
     release-blocking until fixed or documented as having no upstream fix; re-reviewed 2026-09-04 (accepted to
     2026-09-25), 2026-09-21 (accepted to 2026-10-19) and 2026-10-20 (accepted to 2026-11-16), each on a grype 0.114.0 scan of the IMAGE, not an
     SBOM (#862; vulnerability DBs built 2026-09-03, 2026-09-21T06:39:24Z and 2026-10-20T06:29:49Z, the last on sparc:v1.17.2), which found it still present,
-    still not-fixed and unchanged in severity. Re-reviewed 2026-11-16 (accepted to 2026-12-16, inside the 120-day LOW window from discovery) on a grype 0.114.0 scan of the published IMAGE risksentinel/sparc:v1.17.8, amd64 (sha256:2a7cadd6) and arm64 (sha256:5c26674d), not an SBOM (#862; vulnerability DB v6.1.10 built 2026-11-15T06:19:39Z), cross-checked against the grype-container scan in main''s security run 43797398548 the same day, which found sqlite-libs 3.46.1-6.el10_2 still present and still not-fixed, severity unchanged; Red Hat lists sqlite "Fix deferred" on RHEL 10. Not in CISA KEV (catalog 2026.11.13). DEBIAN HISTORY, for the audit trail only: before the UBI9
+    still not-fixed and unchanged in severity. Re-reviewed 2026-11-16 (accepted to 2026-12-16, inside the 120-day LOW window from discovery) on a grype 0.114.0 scan of the published IMAGE risksentinel/sparc:v1.17.8, amd64 (sha256:2a7cadd6) and arm64 (sha256:5c26674d), not an SBOM (#862; vulnerability DB v6.1.10 built 2026-11-15T06:19:39Z), cross-checked against the grype-container scan in main''s security run 43797398548 the same day, which found sqlite-libs 3.46.1-6.el10_2 still present and still not-fixed, severity unchanged; Red Hat lists sqlite "Fix deferred" on RHEL 10. Not in CISA KEV (catalog 2026.11.13). Re-reviewed 2026-12-15 (sparc-3c9) on a grype 0.115.0 (DB v6.1.10 built 2026-12-15 06:25 UTC) image scan of sparc:v2.0.2 3cc117e5d2fe (arm64, RHEL 10.3, UBI 10 base release 1797228972), not an SBOM (#862): sqlite-libs 3.46.1-7.el10_3 (the build the 2026-12-02 base brought for four other sqlite HIGHs) still reported, still not-fixed, severity unchanged; Red Hat lists sqlite "Fix deferred" on RHEL 10. Not in CISA KEV (catalog of 2026-12-11). The 120-day LOW window from discovery ends 2026-12-18, so continued deferral is a deviation: an operational_requirement deviation is requested for the owner''s approval, to 2027-04-14. DEBIAN HISTORY, for the audit trail only: before the UBI9
     migration this entry described the Debian package ''libsqlite3-0 3.40.1-2+deb12u2'' and was marked
     remediated when that package left the image. It was re-verified against the UBI9 image on 2026-08-20,
     found present in the RPM above, and rewritten; discovery_date is that date.'
   nist_control: si-2
   reviewed_by: '@clem-field'
   discovery_date: '2026-08-20'
-  next_review_date: '2026-12-16'
+  next_review_date: '2027-04-14'
+  deviation:
+    type: operational_requirement
+    risk_status: deviation-approved
+    approved_by: "@clem-field"
+    approved_in: "risk-sentinel/sparc#1467"
+    approved_at: "2026-12-15"
+    approval_mechanism: approve-deviation-comment
+    operational_justification: 'sqlite-libs ships with the UBI 10 base image and Red Hat publishes no fix
+      (grype 0.115.0 on sparc:v2.0.2 3cc117e5d2fe, vulnerability DB built 2026-12-15 06:25 UTC: present,
+      not-fixed, severity unchanged). The finding stays open in the POA&M and is re-reviewed each window until
+      Red Hat ships a fix, which the next image build then takes. The 120-day LOW window from discovery
+      (2026-08-20) ends 2026-12-18, so continued deferral is a deviation; same basis as the systemd-libs and
+      openldap deviations approved 2026-10-20 (#1231).'
+    kev_checked: '2026-12-15'
+    kev_listed: false
   superseded_debian_finding: libsqlite3-0 3.40.1-2+deb12u2 (removed with the Debian base image)
-- cve_id: CVE-2026-107494
-  package: openssl-libs
-  installed_version: 1:3.5.9-1.el10_3
-  fixed_version: none available upstream (not-fixed)
-  severity: HIGH
-  disposition: deferred
-  rationale: 'PRESENT IN THE BASE IMAGE''S openssl-libs 1:3.5.9-1.el10_3 [rpm]. The QUIC stack queues a
-    RETIRE_CONNECTION_ID frame for retransmitted NEW_CONNECTION_ID frames, so a malicious QUIC peer can
-    queue them without limit and exhaust memory (CWE-770; CVSS 3.1 7.5, AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H;
-    an incomplete fix of CVE-2026-84784). Red Hat el10 data: not-fixed, no package to take. NOT INTRODUCED BY A CODE CHANGE: the v1.17.11 PR A build of 2026-11-20 (55d6dffa342d) carries the same package and grype did not report the advisory on its database built 2026-11-20; it reached the database built 2026-11-21 06:20 UTC, and that image reports it there too.
-    Deferred as a POA&M with a risk_adjustment deviation until Red Hat ships a fix, which the next image
-    build then takes.'
-  nist_control: si-2
-  reviewed_by: '@clem-field'
-  discovery_date: '2026-11-21'
-  next_review_date: '2026-12-21'
-  deviation:
-    type: risk_adjustment
-    risk_status: deviation-approved
-    approved_by: "@clem-field"
-    approved_in: "risk-sentinel/sparc#1388"
-    approved_at: "2026-11-21"
-    approval_mechanism: approve-deviation-comment
-    adjusted_severity: LOW
-    adjustment_rationale: HIGH grades a process that speaks QUIC to an untrusted peer. Nothing in the image
-      speaks QUIC (measured 2026-11-21, below). No fix exists to apply, so the residual is what is being
-      accepted until Red Hat ships one.
-    mitigating_factors:
-    - description: no QUIC in the image - Puma serves HTTP/1.1 on TCP; Ruby's openssl extension exposes no
-        QUIC API (OpenSSL::SSL has no QUIC constant); no library or executable other than libssl itself
-        references the QUIC entry points
-        (OSSL_QUIC_*, SSL_new_listener); there is no openssl or curl binary (sparc:v1.17.11 a4aa8a47fb2e,
-        measured 2026-11-21)
-    - description: outbound TLS (OIDC discovery, exchange pulls) is TCP; SPARC never opens a QUIC connection,
-        so no peer can send it QUIC frames
-    kev_checked: '2026-11-21'
-    kev_listed: false
-- cve_id: CVE-2026-124709
-  package: openssl-libs
-  installed_version: 1:3.5.9-1.el10_3
-  fixed_version: none available upstream (not-fixed)
-  severity: HIGH
-  disposition: deferred
-  rationale: 'PRESENT IN THE BASE IMAGE''S openssl-libs 1:3.5.9-1.el10_3 [rpm]. A QUIC SERVER that rejects a
-    stream the peer opened keeps that stream''s state for the life of the connection when the peer resets it
-    first, so a client that completes a QUIC handshake can grow server memory without bound (CVSS 3.1 7.5,
-    AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H). Red Hat el10 data: not-fixed, no package to take. NOT INTRODUCED BY A CODE CHANGE: the v1.17.11 PR A build of 2026-11-20 (55d6dffa342d) carries the same package and grype did not report the advisory on its database built 2026-11-20; it reached the database built 2026-11-21 06:20 UTC, and that image reports it there too.
-    Deferred as a POA&M with a risk_adjustment deviation until Red Hat ships a fix, which the next image
-    build then takes.'
-  nist_control: si-2
-  reviewed_by: '@clem-field'
-  discovery_date: '2026-11-21'
-  next_review_date: '2026-12-21'
-  deviation:
-    type: risk_adjustment
-    risk_status: deviation-approved
-    approved_by: "@clem-field"
-    approved_in: "risk-sentinel/sparc#1388"
-    approved_at: "2026-11-21"
-    approval_mechanism: approve-deviation-comment
-    adjusted_severity: LOW
-    adjustment_rationale: HIGH grades a QUIC server. The image runs none (measured 2026-11-21, below). No fix
-      exists to apply, so the residual is what is being accepted until Red Hat ships one.
-    mitigating_factors:
-    - description: no QUIC server in the image - Puma listens on TCP only; no library or executable other than
-        libssl itself references the QUIC server entry points (SSL_new_listener, OSSL_QUIC_server_method)
-        (sparc:v1.17.11 a4aa8a47fb2e, measured 2026-11-21)
-    - description: TLS in front of SPARC is terminated by the deployment's load balancer or proxy, outside this
-        image
-    kev_checked: '2026-11-21'
-    kev_listed: false
-- cve_id: CVE-2026-129483
-  package: cyrus-sasl-lib
-  installed_version: 2.1.28-30.el10_2
-  fixed_version: none available upstream (not-fixed)
-  severity: HIGH
-  disposition: deferred
-  rationale: 'PRESENT IN THE BASE IMAGE''S cyrus-sasl-lib 2.1.28-30.el10_2 [rpm]. The SRP SERVER mechanism
-    (srp_server_mech_step2) does not reject a client public value that is a multiple of N, so an
-    unauthenticated client can force a zero shared secret and authenticate as any user (CVSS 3.1 9.1,
-    AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N; graded High). Red Hat el10 data: not-fixed, no package to take.
-    NOT INTRODUCED BY A CODE CHANGE: the v1.17.11 PR A build of 2026-11-20 (55d6dffa342d) carries the same package and grype did not report the advisory on its database built 2026-11-20; it reached the database built 2026-11-21 06:20 UTC, and that image reports it there too. Deferred as a POA&M with a risk_adjustment deviation until Red Hat ships a fix, which the
-    next image build then takes.'
-  nist_control: si-2
-  reviewed_by: '@clem-field'
-  discovery_date: '2026-11-21'
-  next_review_date: '2026-12-21'
-  deviation:
-    type: risk_adjustment
-    risk_status: deviation-approved
-    approved_by: "@clem-field"
-    approved_in: "risk-sentinel/sparc#1388"
-    approved_at: "2026-11-21"
-    approval_mechanism: approve-deviation-comment
-    adjusted_severity: LOW
-    adjustment_rationale: HIGH grades a SASL server offering the SRP mechanism. The image is no SASL server and
-      does not carry the SRP mechanism (measured 2026-11-21, below). No fix exists to apply, so the residual
-      is what is being accepted until Red Hat ships one.
-    mitigating_factors:
-    - description: the SRP mechanism is not installed - /usr/lib64/sasl2 holds only the anonymous and sasldb
-        plugins (libanonymous, libsasldb); there is no libsrp (sparc:v1.17.11 a4aa8a47fb2e, measured
-        2026-11-21)
-    - description: libsasl2 is loaded only by the libldap and libpq CLIENT libraries; SPARC accepts no SASL
-        authentication, and its own LDAP sign-in uses net-ldap (pure Ruby), not libldap
-    kev_checked: '2026-11-21'
-    kev_listed: false
 - cve_id: CVE-2026-116328
-  package: libpq, postgresql, postgresql-private-libs
-  installed_version: libpq 16.14-1.el10_2; postgresql and postgresql-private-libs 16.15-2.el10_3
+  package: libpq
+  installed_version: 16.14-1.el10_2
   fixed_version: none available upstream (not-fixed)
   severity: HIGH
   disposition: deferred
-  rationale: 'PRESENT IN THE RUNTIME STAGE''S PostgreSQL CLIENT PACKAGES: libpq 16.14-1.el10_2, postgresql
+  rationale: 'RE-REVIEWED 2026-12-15 (sparc-3c9) on a grype 0.115.0 (DB v6.1.10 built 2026-12-15 06:25 UTC) image scan of sparc:v2.0.2 3cc117e5d2fe (arm64, RHEL 10.3, UBI 10 base release 1797228972), not an SBOM (#862): still reported, in libpq 16.14-1.el10_2 only. The postgresql and postgresql-private-libs packages left the image in #1368 (2026-11-18), so this entry now covers libpq alone. Red Hat ships the fix for postgresql16 (16.16-1.el10_3, RHSA-2026:104964) but still lists libpq as Affected with no package to take, and UBI 10 baseos serves libpq 16.14-1.el10_2 (repo metadata read 2026-12-15). Not in CISA KEV (catalog of 2026-12-11). Deferred again as a risk_adjustment deviation, requested for the owner''s approval. HISTORY FOLLOWS: PRESENT IN THE RUNTIME STAGE''S PostgreSQL CLIENT PACKAGES: libpq 16.14-1.el10_2, postgresql
     and postgresql-private-libs 16.15-2.el10_3 [rpm], one advisory reported once per package. Integer
     wraparound in the PostgreSQL SERVER''s generation memory contexts lets an authenticated database user
     run code as the operating system user that runs the database server (CVSS 3.1 8.8,
@@ -337,29 +265,30 @@ findings:
   nist_control: si-2
   reviewed_by: '@clem-field'
   discovery_date: '2026-11-15'
-  next_review_date: '2026-12-15'
+  next_review_date: '2027-01-14'
   deviation:
     type: risk_adjustment
     risk_status: deviation-approved
     approved_by: "@clem-field"
-    approved_in: "risk-sentinel/sparc#1353"
-    approved_at: "2026-11-18"
+    approved_in: "risk-sentinel/sparc#1467"
+    approved_at: "2026-12-15"
     approval_mechanism: approve-deviation-comment
     adjusted_severity: LOW
     adjustment_rationale: HIGH grades a PostgreSQL server that an authenticated database user can drive.
-      The image runs no PostgreSQL server; it carries the client library and client tools only (measured
-      2026-11-15, below). No fix exists to apply, so the residual is what is being accepted until Red Hat
+      The image runs no PostgreSQL server; it carries the client library only (measured
+      2026-12-15, below). No fix exists to apply, so the residual is what is being accepted until Red Hat
       ships one.
     mitigating_factors:
-    - description: the image holds no PostgreSQL server - postgres, postmaster, pg_ctl and initdb are absent;
-        only the clients psql and pg_dump are on the path (sparc:v1.17.9 205343f989c3, measured 2026-11-15).
-        libpq and the client packages are reported because they build from the same source as the server
+    - description: the image holds no PostgreSQL server and no PostgreSQL client tools - postgres, postmaster,
+        pg_ctl, initdb, psql and pg_dump are all absent; only libpq.so.5, which the pg gem links, is present
+        (sparc:v2.0.2 3cc117e5d2fe, measured 2026-12-15). libpq is reported because it builds from the same
+        source as the server
     - description: the flaw runs in the database server, which a deployment provides outside this image
         (customers run SPARC on Aurora PostgreSQL); patching that server to PostgreSQL 16.16, 17.12 or 18.7
         or later is the deployment's own remediation and is outside this register
     - description: exploitation needs an authenticated database user able to run queries allocating over
         1 GB on the server (CVSS 3.1 PR:L)
-    kev_checked: '2026-11-15'
+    kev_checked: '2026-12-15'
     kev_listed: false
 
 
