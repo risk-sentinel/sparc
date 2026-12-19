@@ -91,7 +91,14 @@ ARG HDF_LIBS_COMMIT=b556f22f1339219e9db5fd4a755e1b0217fe7845
 # fix for CVE-2026-124851 (RHSA-2026:109203), retiring that deferral; glib2
 # moves -22.el10_3.23 -> .24; nothing else changed (arm64 rpm lists compared,
 # 98 packages each).
-ARG UBI_IMAGE=registry.access.redhat.com/ubi10/ubi-minimal@sha256:029db6a61c7389158b92b24fd06664a8e3915bdf347bfcaf5603da12aad503e0
+#
+# Bumped 2026-12-15 (v2.0.2, owner): release 1797228972, built 2026-12-14.
+# openssl-libs 1:3.5.9-1.el10_3 -> 1:3.5.10-1.el10_3 is Red Hat's fix
+# (RHSA-2026:111468) for CVE-2026-107494 and CVE-2026-124709, retiring those
+# deferrals before their 2026-12-21 review dates. rpm and rpm-libs move -29 ->
+# -31.el10_3 (both stripped below); nothing else changed (arm64 rpm lists
+# compared, 98 packages each).
+ARG UBI_IMAGE=registry.access.redhat.com/ubi10/ubi-minimal@sha256:5d4c239582d5bb9e080ccc7f766330852edd66c3dc43dcb0f7c1d4ab39055b51
 
 # ── hdf-builder: hdf-cli compiled from source, toolchain pinned (#1001) ──────
 # This used to be a release-tarball download (script/dev/install-hdf.sh, then
@@ -122,7 +129,7 @@ ARG UBI_IMAGE=registry.access.redhat.com/ubi10/ubi-minimal@sha256:029db6a61c7389
 # the same way this stage does, so no surface that gates or ships a
 # release depends on the published binary any more.
 #
-# Pin the patch (golang:1.26.11), not the minor (golang:1.26) — a floating minor
+# Pin the patch (golang:1.26.12), not the minor (golang:1.26) — a floating minor
 # does not deterministically clear a stdlib CVE, which is the entire point.
 # 1.26.6 -> 1.26.9 (2026-10-16, v1.17.1): go1.26.6 carries 3 CRITICAL and 21
 # HIGH stdlib advisories by grype (e.g. CVE-2026-78663, GO-2026-6604,
@@ -130,9 +137,12 @@ ARG UBI_IMAGE=registry.access.redhat.com/ubi10/ubi-minimal@sha256:029db6a61c7389
 # 1.26.9 -> 1.26.10 (2026-10-21, v1.17.2): CVE-2026-111943 (HIGH, stdlib).
 # 1.26.10 -> 1.26.11 (2026-11-13, v1.17.9): GO-2026-6859 (stdlib net/http,
 # MaxBytesReader header race), fixed in go1.26.11.
+# 1.26.11 -> 1.26.12 (2026-12-16, v2.0.2): GO-2026-7037, GO-2026-7051,
+# GO-2026-7052 and CVE-2026-97044/-97047/-97048/-97049/-97053 (HIGH, stdlib),
+# fixed in go1.26.12.
 # By digest (#1380): the tag can be re-pointed; the registry and Docker Hub's API
-# agreed on this digest for golang:1.26.11-bookworm on 2026-11-19.
-FROM --platform=$BUILDPLATFORM golang:1.26.11-bookworm@sha256:dc40a13b61304647ed7e5d581d246b86413dfc29d63c6d018310feb93cd98fc0 AS hdf-builder
+# agreed on this digest for golang:1.26.12-bookworm on 2026-12-16.
+FROM --platform=$BUILDPLATFORM golang:1.26.12-bookworm@sha256:3b99e9aac875be108f84977411858dff8155b1ee26f154a4c025139f7b3353ff AS hdf-builder
 ARG HDF_LIBS_VERSION
 ARG HDF_LIBS_COMMIT
 ARG TARGETOS
@@ -195,7 +205,7 @@ RUN ACTUAL="$(go version -m /out/hdf | awk '$2 == "golang.org/x/text" { print $3
 # A real version comparison, not a pattern match: `sort -V -C` succeeds only
 # when the floor sorts at or before what the binary reports, so a newer Go
 # (1.27.0, 1.30.x) passes while anything below the fix line fails.
-ARG GO_FIX_LINE=1.26.11
+ARG GO_FIX_LINE=1.26.12
 RUN actual="$(go version -m /out/hdf | head -1 | awk '{ print $2 }' | sed 's/^go//')" \
     && printf '%s\n%s\n' "${GO_FIX_LINE}" "${actual}" | sort -V -C \
       || { echo "FAIL: /out/hdf built with go${actual}, older than the GO-2026-5026 fix line go${GO_FIX_LINE}" >&2; \

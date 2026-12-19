@@ -1,0 +1,90 @@
+#!/bin/sh
+# sparc-o19 — fast checks on what is being committed: STAGED content only.
+#
+#   gitleaks  the staged diff, at the version security.yml pins, with .gitleaks.toml
+#   rubocop   staged files rubocop targets under the repo config (bin/rubocop, as ci.yml)
+#   ruff      staged .py under tests/api and tests/ui-smoke, at the version ci.yml pins
+#
+# A file with unstaged edits is checked as staged (its index copy), not as it
+# sits in the working tree. Path lists split on newlines only (lib/env.sh).
+# The full test suite is NOT run here; it stays the gate before a PR
+# (docs/dev/issue_rules.md). Every check runs; any failure refuses the commit. A tool that errors is reported as a finding; its own output above says which.
+# --no-verify is not a workaround, and CI does not cover for it: CI runs RuboCop and Ruff only
+# when a PR changes the paths ci.yml filters on (RuboCop's filter misses Rakefile and
+# config.ru), and CI's gitleaks step does not fail a build. This hook is the only check that
+# refuses a staged secret.
+. "$(dirname "$0")/lib/env.sh"
+
+failed=0
+fail() {
+  local message="$1"
+  echo "pre-commit: $message" >&2
+  failed=1
+}
+
+staged=$(staged_files)
+[ -n "$staged" ] || exit 0
+
+# ── gitleaks ────────────────────────────────────────────────────────────────
+want=$(gitleaks_pin)
+have=$(gitleaks version 2>/dev/null)
+if [ -z "$want" ]; then
+  fail "could not read the gitleaks pin (GITLEAKS_VERSION=) from .github/workflows/security.yml"
+elif [ "$have" != "$want" ]; then
+  fail "gitleaks $want is required (CI's pin); found ${have:-none} on PATH. Install the release into ~/.local/bin: see CONTRIBUTING.md, \"Git hooks\""
+elif ! gitleaks git --pre-commit --staged --redact --no-banner --config .gitleaks.toml . >&2; then
+  fail "gitleaks found a secret in the staged changes (above)"
+fi
+
+# ── rubocop ─────────────────────────────────────────────────────────────────
+# Ask rubocop which files it targets, so the repo config decides (no second
+# list of Ruby extensions here). If rubocop cannot run, nothing is known about
+# the staged files, so the commit is refused rather than the check skipped.
+if ! targets=$(bin/rubocop -L 2>/dev/null); then
+  fail "bin/rubocop could not list its target files (is the project's Ruby, .ruby-version, on PATH?)"
+  targets=""
+fi
+ruby_whole=""
+ruby_partial=""
+for f in $staged; do
+  # A here-document, not a pipe: grep -q stops at the first match, and a pipe
+  # writer would then die of SIGPIPE ("printf: write error: Broken pipe").
+  grep -Fqx -- "$f" <<EOF || continue
+$targets
+EOF
+  if partly_staged "$f"; then ruby_partial="$ruby_partial$f$NL"; else ruby_whole="$ruby_whole$f$NL"; fi
+done
+if [ -n "$ruby_whole" ]; then
+  bin/rubocop --force-exclusion $ruby_whole >&2 || fail "rubocop offences in staged files (above)"
+fi
+for f in $ruby_partial; do
+  git show ":$f" | bin/rubocop --force-exclusion --stdin "$f" >&2 || fail "rubocop offences in the staged copy of $f (above)"
+done
+
+# ── ruff ────────────────────────────────────────────────────────────────────
+py_whole=""
+py_partial=""
+for f in $staged; do
+  case "$f" in
+    tests/api/*.py | tests/ui-smoke/*.py) ;;
+    *) continue ;;
+  esac
+  if partly_staged "$f"; then py_partial="$py_partial$f$NL"; else py_whole="$py_whole$f$NL"; fi
+done
+if [ -n "$py_whole$py_partial" ]; then
+  ruff=$(ruff_pin)
+  if [ -z "$ruff" ]; then
+    fail "could not read the ruff pin (pipx install ruff==) from .github/workflows/ci.yml"
+  elif ! command -v uvx >/dev/null 2>&1; then
+    fail "uv (uvx) is required to run ruff $ruff, CI's pin, on staged Python; see CONTRIBUTING.md, \"Git hooks\""
+  else
+    if [ -n "$py_whole" ]; then
+      uvx "ruff@$ruff" check --force-exclude $py_whole >&2 || fail "ruff findings in staged files (above)"
+    fi
+    for f in $py_partial; do
+      git show ":$f" | uvx "ruff@$ruff" check --force-exclude --stdin-filename "$f" - >&2 || fail "ruff findings in the staged copy of $f (above)"
+    done
+  fi
+fi
+
+exit "$failed"

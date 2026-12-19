@@ -1,0 +1,16 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# sparc-o19 — enable the repo git hooks (.githooks/: commit-msg, pre-commit)
+# for this clone and every `git worktree` of it. bin/setup runs this; it is safe
+# to run again at any time (it sets one config value, it never appends).
+#
+# A relative hooksPath resolves inside whichever working tree runs the hook,
+# so each worktree uses the hooks of the branch it has checked out.
+
+APP_ROOT = File.expand_path("..", __dir__)
+
+Dir.chdir(APP_ROOT) do
+  system("git", "config", "core.hooksPath", ".githooks", exception: true)
+end
+puts "Git hooks enabled: core.hooksPath = .githooks (see CONTRIBUTING.md, \"Git hooks\")"
