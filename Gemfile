@@ -75,7 +75,8 @@ gem "json", ">= 2.19.9"            # CVE-2026-54696        — 3.4.13 ships 2.9.
 gem "net-imap", ">= 0.6.4"         # CVE-2026-42257/42258 (CRITICAL) + 42245/42246 (overrides bundled 0.5.8)
 gem "oauth2", ">= 2.0.22"          # GHSA-pp92-crg2-gfv9 (bumps transitive 2.0.18)
 gem "websocket-driver", ">= 0.8.2"  # CVE-2026-54463/54464/54465 + GHSA-2x63-gw47-w4mm DoS (bumps transitive 0.8.0)
-gem "crass", ">= 1.0.8"            # GHSA-6jxj/6wmf/8vfg/wwpr ReDoS/stack-overflow; GHSA-pq4g-8rxf-4g29 CSS sanitizer bypass (1.0.8)
+gem "crass", ">= 1.0.10"           # GHSA-6jxj/6wmf/8vfg/wwpr ReDoS/stack-overflow; GHSA-pq4g-8rxf-4g29 (1.0.8), GHSA-cpc4-vxpc-8mf7 (1.0.9), GHSA-r354-rvfx-wqvc (1.0.10) CSS sanitizer bypass
+gem "action_text-trix", ">= 2.1.20" # GHSA-9r93-g3mq-3hqw stored XSS, GHSA-gvfx-pgvh-w672 sanitizer bypass (bumps transitive 2.1.18)
 gem "dotenv-rails", require: false, groups: [ :development, :test ]
 
 # Use Active Model has_secure_password [https://guides.rubyonrails.org/active_model_basics.html#securepassword]
@@ -85,7 +86,7 @@ gem "bcrypt", "~> 3.1.22"
 gem "rack-attack", "~> 6.7"                    # Rate limiting + throttling (#513)
 
 # ── Authentication ──────────────────────────────────────────────────────────
-gem "omniauth", "~> 2.4"                       # OAuth/OIDC foundation
+gem "omniauth", "~> 2.4", ">= 2.4.3"           # OAuth/OIDC foundation; GHSA-hrv3-7rwv-g99h AuthHash DoS (2.4.3)
 gem "omniauth-rails_csrf_protection", "~> 2.0" # CSRF protection for OmniAuth POST
 gem "omniauth-github", "~> 2.0"                # GitHub OAuth
 gem "omniauth-gitlab", "~> 4.2"                # GitLab OAuth
