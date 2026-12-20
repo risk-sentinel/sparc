@@ -376,9 +376,10 @@ findings:
       the image uses SQLite (measured 2026-12-19, below). No fix exists to apply, so the residual is what
       is being accepted until Red Hat ships one.
     mitigating_factors:
-    - description: no file in the image links libsqlite3 - a search of every shared object and executable
-        finds the name only in libsqlite3.so itself and the linker cache; there is no sqlite3 CLI, and
-        SPARC's database is PostgreSQL through the pg gem (sparc:v2.0.2 2d6f05e0d6e3, measured 2026-12-19)
+    - description: no file in the image links libsqlite3 - ldd over all 340 ELF files finds none (control -
+        it shows the pg extension linking libpq), and the name appears only in libsqlite3.so itself, the
+        linker cache, the rpm database and the text of one spec; there is no sqlite3 CLI, and SPARC's
+        database is PostgreSQL through the pg gem (sparc:v2.0.2 2d6f05e0d6e3, measured 2026-12-19)
     - description: exploitation needs the ability to run SQL against an SQLite database (CVSS 3.1 PR:L,
         AV:L); SPARC opens no SQLite database
     kev_checked: '2026-12-19'
@@ -402,9 +403,10 @@ findings:
       attacker SQL. Nothing in the image uses SQLite (measured 2026-12-19, below). No fix exists to apply,
       so the residual is what is being accepted until Red Hat ships one.
     mitigating_factors:
-    - description: no file in the image links libsqlite3 - a search of every shared object and executable
-        finds the name only in libsqlite3.so itself and the linker cache; there is no sqlite3 CLI, and
-        SPARC's database is PostgreSQL through the pg gem (sparc:v2.0.2 2d6f05e0d6e3, measured 2026-12-19)
+    - description: no file in the image links libsqlite3 - ldd over all 340 ELF files finds none (control -
+        it shows the pg extension linking libpq), and the name appears only in libsqlite3.so itself, the
+        linker cache, the rpm database and the text of one spec; there is no sqlite3 CLI, and SPARC's
+        database is PostgreSQL through the pg gem (sparc:v2.0.2 2d6f05e0d6e3, measured 2026-12-19)
     - description: SPARC opens no SQLite database, so no user can supply one or build an FTS5 index in it;
         no code in app/ or lib/ and no gem in Gemfile.lock references sqlite; config/ mentions it once, in a
         comment in config/deploy.yml, the Rails-generated Kamal template (checked 2026-12-19)
