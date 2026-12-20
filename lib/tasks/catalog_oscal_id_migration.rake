@@ -6,7 +6,7 @@ namespace :catalog do
     oscal_fixtures = [
       {
         finder: -> { NistOscalContent.rev4_catalog_record },
-        fallback_name: "NIST SP 800-53 Rev 4",
+        fallback_name: NistOscalContent::REV4_SEED_NAME,
         path: Rails.root.join("spec/fixtures/files/catalogs/NIST_SP-800-53_rev4_catalog.json")
       }
     ]

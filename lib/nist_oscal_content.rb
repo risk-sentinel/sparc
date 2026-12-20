@@ -17,6 +17,9 @@
 module NistOscalContent
   PROVENANCE = "lib/data/nist_oscal_content.provenance.json"
   REV4_CATALOG = "lib/data/catalogs/NIST_SP-800-53_rev4_catalog.json"
+  # The name the seed gives a Rev 4 catalog it has to create. The import then
+  # renames it to NIST's full title, so this finds only a pre-import record.
+  REV4_SEED_NAME = "NIST SP 800-53 Rev 4"
 
   # Every document uuid NIST has given the Rev 4 catalog that SPARC has
   # bundled. NIST mints a new one per release, so an install seeded before
