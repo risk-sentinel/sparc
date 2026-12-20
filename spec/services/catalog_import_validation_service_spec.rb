@@ -101,6 +101,38 @@ RSpec.describe CatalogImportValidationService do
         warning = result["import_warnings"].find { |w| w["category"] == "missing_assessment_objective" }
         expect(warning).to be_nil
       end
+
+      # sparc-jux — the revision decides, not an OSCAL-version string. Before
+      # v1.6.0 NIST's Rev 4 file declared 1.1.1, which compared as "Rev 5 era".
+      def objective_warning
+        service.validate["import_warnings"].find { |w| w["category"] == "missing_assessment_objective" }
+      end
+
+      it "does not flag NIST's Rev 4 catalog, by its title, whatever OSCAL release it declares" do
+        catalog.update!(name: "NIST Special Publication 800-53 Revision 4: Security and Privacy Controls for " \
+                              "Federal Information Systems and Organizations", oscal_version: "1.1.1")
+
+        expect(objective_warning).to be_nil
+      end
+
+      it "does not flag the bundled Rev 4 catalog, by its document uuid, whatever it is named" do
+        catalog.update!(name: "Legacy controls", oscal_version: "1.2.3", oscal_uuid: NistOscalContent::REV4_V1_6_0_UUID)
+
+        expect(objective_warning).to be_nil
+      end
+
+      it "flags NIST's Rev 5 catalog by its full title" do
+        catalog.update!(name: "NIST Special Publication 800-53 Revision 5: Security and Privacy Controls for " \
+                              "Information Systems and Organizations", oscal_version: "1.2.3")
+
+        expect(objective_warning).to be_present
+      end
+
+      it "flags a catalog that is not NIST's Rev 4, whatever OSCAL release it declares" do
+        catalog.update!(name: "Acme Cloud Controls", oscal_version: "1.0.4")
+
+        expect(objective_warning).to be_present
+      end
     end
 
     context "empty families" do

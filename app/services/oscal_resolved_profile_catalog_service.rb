@@ -24,7 +24,7 @@ class OscalResolvedProfileCatalogService
   end
 
   def effective_oscal_version
-    @profile.oscal_version.presence || DEFAULT_OSCAL_VERSION
+    @profile.oscal_export_version
   end
 
   private
@@ -44,7 +44,7 @@ class OscalResolvedProfileCatalogService
     {
       "title"         => @profile.name,
       "version"       => @profile.profile_version || "1.0.0",
-      "oscal-version" => @profile.oscal_version || effective_oscal_version,
+      "oscal-version" => effective_oscal_version,
       "last-modified" => Time.current.iso8601,
       "published"     => @profile.published,
       "props"         => [ { "name" => "resolution-tool", "value" => "SPARC" } ],

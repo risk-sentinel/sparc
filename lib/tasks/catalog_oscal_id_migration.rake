@@ -5,7 +5,7 @@ namespace :catalog do
     # UUID is the OSCAL-standard identifier — names can vary between environments.
     oscal_fixtures = [
       {
-        uuid: "b954d3b7-d2c7-453b-8eb2-459e8d3b8462",
+        finder: -> { NistOscalContent.rev4_catalog_record },
         fallback_name: "NIST SP 800-53 Rev 4",
         path: Rails.root.join("spec/fixtures/files/catalogs/NIST_SP-800-53_rev4_catalog.json")
       }
@@ -17,12 +17,12 @@ namespace :catalog do
         next
       end
 
-      # Find catalog by UUID first (stored in metadata_extra), then fall back to name
-      catalog = ControlCatalog.find_by("metadata_extra->>'catalog_uuid' = ?", fixture[:uuid])
+      # Find the catalog by the document uuids NIST has given it, then by name
+      catalog = fixture[:finder].call
       catalog ||= ControlCatalog.find_by(name: fixture[:fallback_name])
 
       unless catalog
-        puts "  ⚠ No catalog found for UUID #{fixture[:uuid]} or name '#{fixture[:fallback_name]}' — skipping"
+        puts "  ⚠ No catalog found by document uuid or name '#{fixture[:fallback_name]}' — skipping"
         next
       end
 

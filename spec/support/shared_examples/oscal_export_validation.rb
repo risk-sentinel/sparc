@@ -41,8 +41,69 @@
 # `model_type` is the symbol the service passes to
 # `OscalSchemaValidationService.validate!` — asserting it means a service cannot
 # validate its output against the WRONG schema and still pass.
-RSpec.shared_examples "an OSCAL export with validated and unvalidated paths" do |model_type:, service:|
+#
+# `record` (sparc-jux, owner decision D5) is the record the service exports. A
+# record stored at an OSCAL release SPARC carries no schema for (NIST's Rev 4
+# catalog declares 1.0.0) exports declaring, and validated against, the
+# service's default release — what an export declares is always the release it
+# was validated against. `default_version` and `kept_version` differ only for
+# mappings, whose schemas start at 1.2.0.
+#
+# The version asserted is the one REQUESTED of the validator: that is what
+# selects the schema on an install. In test the request is vacuous (one tracked
+# schema set, no oscal_schemas rows), so `schema_version` is never asserted here.
+RSpec.shared_examples "an OSCAL export with validated and unvalidated paths" do |model_type:, service:, record:,
+                                                                                default_version: OscalSchema::DEFAULT_VERSION,
+                                                                                kept_version: "1.1.3"|
   let(:export_service) { instance_exec(&service) }
+
+  describe "the version declared is the version validated (D5)" do
+    def requested_versions
+      requested = []
+      allow(OscalSchemaValidationService).to receive(:validate).and_wrap_original do |original, type, data, **opts|
+        requested << opts[:version]
+        original.call(type, data, **opts)
+      end
+      requested
+    end
+
+    def declared_and_validated(svc)
+      requested = requested_versions
+      document = JSON.parse(svc.export)
+      [ document.values.first.dig("metadata", "oscal-version"), *requested.uniq ]
+    end
+
+    it "declares the release it validated against" do
+      declared, validated, *others = declared_and_validated(export_service)
+
+      expect(others).to be_empty
+      expect(declared).to eq(validated)
+      expect(OscalSchema::SUPPORTED_VERSIONS).to include(validated)
+    end
+
+    it "validates #validation_result at the release #export declares" do
+      requested = requested_versions
+      declared = JSON.parse(export_service.export_unvalidated).values.first.dig("metadata", "oscal-version")
+
+      export_service.validation_result
+
+      expect(requested).to eq([ declared ])
+    end
+
+    it "declares and validates #{default_version} for a record stored at a release SPARC cannot validate" do
+      instance_exec(&record).update_column(:oscal_version, "1.0.0")
+      svc = instance_exec(&service)
+
+      expect(declared_and_validated(svc)).to eq([ default_version, default_version ])
+    end
+
+    it "keeps a supported stored release" do
+      instance_exec(&record).update_column(:oscal_version, kept_version)
+      svc = instance_exec(&service)
+
+      expect(declared_and_validated(svc)).to eq([ kept_version, kept_version ])
+    end
+  end
 
   describe "#export — the validated path (#989)" do
     it "produces schema-valid OSCAL for a well-formed record" do

@@ -17,6 +17,7 @@ RSpec.describe OscalSarExportService do
   # document the rest of this file is about.
   it_behaves_like "an OSCAL export with validated and unvalidated paths",
                   model_type: :assessment_results,
+                  record: -> { document },
                   service: lambda {
                     # Validated export additionally refuses a document citing a
                     # control that exists in no loaded catalog (#911), which is a
