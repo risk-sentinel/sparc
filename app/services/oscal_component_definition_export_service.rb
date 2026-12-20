@@ -32,12 +32,12 @@ class OscalComponentDefinitionExportService
   # Build the document and return the validation result (does not raise).
   def validation_result
     data = build_component_definition
-    OscalSchemaValidationService.validate(:component_definition, data)
+    OscalSchemaValidationService.validate(:component_definition, data, version: effective_oscal_version)
   end
 
 
   def effective_oscal_version
-    @document.oscal_version.presence || DEFAULT_OSCAL_VERSION
+    @document.oscal_export_version
   end
 
   private

@@ -69,6 +69,32 @@ RSpec.describe OscalSchema, type: :model do
     end
   end
 
+  # sparc-jux, owner decision D5 — the release an export declares and is
+  # validated against.
+  describe ".export_version" do
+    it "keeps a stored release SPARC carries a schema for" do
+      expect(described_class::SUPPORTED_VERSIONS.map { described_class.export_version(_1) })
+        .to eq(described_class::SUPPORTED_VERSIONS)
+    end
+
+    it "gives the default for a release SPARC carries no schema for, or none" do
+      [ "1.0.0", "1.1.0", "9.9.9", "", nil ].each do |stored|
+        expect(described_class.export_version(stored)).to eq(described_class::DEFAULT_VERSION), stored.inspect
+      end
+    end
+
+    it "takes its releases and default from the caller (mappings start at 1.2.0)" do
+      rule = { versions: described_class::MAPPING_VERSIONS, default: "1.2.1" }
+
+      expect(described_class.export_version("1.1.3", **rule)).to eq("1.2.1")
+      expect(described_class.export_version("1.2.2", **rule)).to eq("1.2.2")
+    end
+
+    it "never returns the stored text itself for an unknown release" do
+      expect(described_class.export_version("../../x")).to eq(described_class::DEFAULT_VERSION)
+    end
+  end
+
   describe ".find_schema" do
     before { schema.save! }
 

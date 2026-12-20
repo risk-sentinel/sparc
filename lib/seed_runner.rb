@@ -23,7 +23,12 @@ module SeedRunner
     # title. There is nothing to backfill from but the source files, so this
     # is a re-import for the same reason 3.0.0 was.
     "nist_rev5_catalog"    => "3.1.0",
-    "nist_rev4_catalog"    => "3.1.0",
+    # sparc-jux — 3.2.0 re-imports the Rev 4 catalog from oscal-content v1.6.0:
+    # the same controls, with NIST's corrected oscal-version (1.0.0) and its new
+    # document uuid. The seed finds the catalog by either uuid, so the install's
+    # catalog is updated in place. It is published, so read-only: nothing an
+    # administrator made is overwritten (edits live in copies).
+    "nist_rev4_catalog"    => "3.2.0",
     # #1044 — 1.4.0: the instance_admin role carrying admin.administer.
     # #1257 — 1.5.0: Policy Manager gains cdef.write. Since #1259 a bump applies
     # shipped defaults only to values no administrator has set
