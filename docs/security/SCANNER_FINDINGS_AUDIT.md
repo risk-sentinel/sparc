@@ -1,8 +1,49 @@
 # Scanner Findings Audit
 
-**Last reviewed:** 2026-12-16 (Go 1.26.12 for `hdf`; see below)
+**Last reviewed:** 2026-12-19 (three gem advisories fixed, four OS deferrals; see below)
 **Cadence:** every major SPARC release (enforced by `docs/dev/issue_rules.md`),
 or whenever a new suppression is added.
+
+> **Gem fixes and four new OS deferrals (2026-12-19, sparc-42u).** The
+> security gate failed on main (run 50544152180, push of 9f663764):
+> bundler-audit, trivy-fs, trivy-container and grype-container breached. No
+> code change introduced a finding; each one was published after the
+> 2026-12-16 scans.
+>
+> - **Fixed (gems):** bundle-audit reported five advisories:
+>   action_text-trix 2.1.18 GHSA-9r93-g3mq-3hqw (stored XSS) and
+>   GHSA-gvfx-pgvh-w672 (sanitizer bypass);
+>   crass 1.0.8 GHSA-cpc4-vxpc-8mf7 and GHSA-r354-rvfx-wqvc (CSS sanitizer
+>   bypass);
+>   and omniauth 2.4.2 GHSA-hrv3-7rwv-g99h (AuthHash DoS). The Gemfile now requires
+>   action_text-trix >= 2.1.20, crass >= 1.0.10 and omniauth >= 2.4.3; the
+>   lock takes 2.1.21, 1.0.10 and 2.4.3 and changes nothing else.
+>   bundle-audit then reports no vulnerabilities, and Trivy fs none.
+> - **Deferred, requested for the owner's `/approve-deviation`:** four
+>   HIGH findings that Red Hat rates Important with no RHEL 10 package to
+>   take: krb5-libs 1.21.3-11.el10_3.2 CVE-2026-137717 (KDC AS-REQ stack
+>   exhaustion) and CVE-2026-144715 (kadmind set-key overflow), and
+>   sqlite-libs 3.46.1-7.el10_3 CVE-2026-154739 and CVE-2026-154740 (FTS5
+>   heap overflows). Each is a risk_adjustment deviation, adjusted to LOW,
+>   next review 2027-01-18. The image has no krb5kdc, kadmind, kadmin,
+>   kdb5_util, kinit or sqlite3, and no binary or library links libsqlite3.
+>   None is in CISA KEV (catalog 2026.12.18).
+>
+> Measured on `sparc:v2.0.2` `2d6f05e0d6e3` (arm64, UBI 10 base 1797228972,
+> built `--no-cache` from 9ff1a173; a cached build had kept a stale
+> shadow-utils layer). It carries shadow-utils 4.15.0-13.el10_3.1 and the
+> three gem versions above. Image scans, not SBOMs, with grype 0.115.0 (DB
+> built 2026-12-19 06:18 UTC) and Trivy 0.74.0:
+>
+> | Image | grype High | grype Medium | grype Low | Trivy High |
+> |---|---|---|---|---|
+> | `sparc:v2.0.2` with this change (`2d6f05e0d6e3`) | **5** | 61 | 40 | 0 |
+>
+> The five Highs are the four deferrals above and libpq CVE-2026-116328,
+> deferred under its own entry. The Medium count is not comparable with
+> 2026-12-16's 42: a scan of the same code with the old cached layer, on the
+> same database, reports the same 61. No Medium or Low is gated. Trivy
+> reports one Low (Ruby json 2.9.1 CVE-2026-54696).
 
 > **Go 1.26.11 → 1.26.12 for `hdf` (2026-12-16).** The security gate failed
 > on PR #1467 with eight HIGH findings in the Go standard library of
