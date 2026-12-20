@@ -1,8 +1,32 @@
 # Scanner Findings Audit
 
-**Last reviewed:** 2026-12-19 (three gem advisories fixed, four OS deferrals; see below)
+**Last reviewed:** 2026-12-20 (release-v1 measured; 2026-12-19: three gem advisories fixed, four OS deferrals; see below)
 **Cadence:** every major SPARC release (enforced by `docs/dev/issue_rules.md`),
 or whenever a new suppression is added.
+
+> **Release-v1 measurement (2026-12-20).** The 2026-12-15 register
+> review, the Go 1.26.12 `hdf` build and the 2026-12-19 gem fixes and
+> deferrals below were made and measured on main's `sparc:v2.0.2` images.
+> They are carried to release-v1 unchanged, and re-measured on the v1 build
+> `sparc:v1.17.13` `c57a1708b5bb` (arm64, UBI 10 base 1797228972, built
+> `--no-cache` from bdb47ffa on 2026-12-20). Image scans, not SBOMs, with
+> grype 0.115.0 (DB built 2026-12-19 06:18 UTC) and Trivy 0.74.0 (DB
+> 2026-12-19 19:08 UTC):
+>
+> | Image | grype High | grype Medium | grype Low | Trivy High |
+> |---|---|---|---|---|
+> | `sparc:v1.17.13` with these changes (`c57a1708b5bb`) | **5** | 61 | 40 | 0 |
+>
+> grype reports the same findings, by identifier, package and version, as on
+> main's `2d6f05e0d6e3`: the five Highs are libpq CVE-2026-116328 and the four
+> krb5-libs and sqlite-libs deferrals. Trivy reports one Low (Ruby json
+> 2.9.1 CVE-2026-54696). Neither scanner reports the three retired entries
+> (openssl-libs 1:3.5.10-1.el10_3, cyrus-sasl-lib 2.1.28-30.el10_2) or the
+> eight Go standard-library advisories (`hdf` is built with go1.26.12). The
+> image carries action_text-trix 2.1.21, crass 1.0.10 and omniauth 2.4.3;
+> it has no krb5kdc, kadmind, kadmin, kdb5_util, kinit or sqlite3; and ldd
+> over its 340 ELF files finds none linking libsqlite3 (the control shows the
+> pg extension linking libpq).
 
 > **Gem fixes and four new OS deferrals (2026-12-19, sparc-42u).** The
 > security gate failed on main (run 50544152180, push of 9f663764):

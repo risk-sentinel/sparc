@@ -3785,7 +3785,7 @@ findings:
     kev_checked: '2026-11-21'
     kev_listed: false
   verified_absent_on: '2026-12-15'
-  verified_by: grype 0.115.0 (DB v6.1.10 built 2026-12-15 06:25 UTC) and Trivy 0.74.0 (DB 2026-12-15 07:15 UTC), image scans of sparc:v2.0.2 3cc117e5d2fe (arm64, RHEL 10.3, base 1797228972), openssl-libs 1:3.5.10-1.el10_3
+  verified_by: grype 0.115.0 (DB v6.1.10 built 2026-12-15 06:25 UTC) and Trivy 0.74.0 (DB 2026-12-15 07:15 UTC), image scans of sparc:v2.0.2 3cc117e5d2fe (arm64, RHEL 10.3, base 1797228972), openssl-libs 1:3.5.10-1.el10_3; on release-v1, absent from grype 0.115.0 (DB v6.1.10 built 2026-12-19 06:18 UTC) and Trivy 0.74.0 (DB 2026-12-19 19:08 UTC) image scans of sparc:v1.17.13 c57a1708b5bb (arm64, base 1797228972, built 2026-12-20 from bdb47ffa), openssl-libs 1:3.5.10-1.el10_3
 - cve_id: CVE-2026-124709
   package: openssl-libs
   installed_version: 1:3.5.9-1.el10_3
@@ -3821,7 +3821,7 @@ findings:
     kev_checked: '2026-11-21'
     kev_listed: false
   verified_absent_on: '2026-12-15'
-  verified_by: grype 0.115.0 (DB v6.1.10 built 2026-12-15 06:25 UTC) and Trivy 0.74.0 (DB 2026-12-15 07:15 UTC), image scans of sparc:v2.0.2 3cc117e5d2fe (arm64, RHEL 10.3, base 1797228972), openssl-libs 1:3.5.10-1.el10_3
+  verified_by: grype 0.115.0 (DB v6.1.10 built 2026-12-15 06:25 UTC) and Trivy 0.74.0 (DB 2026-12-15 07:15 UTC), image scans of sparc:v2.0.2 3cc117e5d2fe (arm64, RHEL 10.3, base 1797228972), openssl-libs 1:3.5.10-1.el10_3; on release-v1, absent from grype 0.115.0 (DB v6.1.10 built 2026-12-19 06:18 UTC) and Trivy 0.74.0 (DB 2026-12-19 19:08 UTC) image scans of sparc:v1.17.13 c57a1708b5bb (arm64, base 1797228972, built 2026-12-20 from bdb47ffa), openssl-libs 1:3.5.10-1.el10_3
 - cve_id: CVE-2026-129483
   package: cyrus-sasl-lib
   installed_version: 2.1.28-30.el10_2
@@ -3858,4 +3858,4 @@ findings:
     kev_checked: '2026-11-21'
     kev_listed: false
   verified_absent_on: '2026-12-15'
-  verified_by: grype 0.115.0 (DB v6.1.10 built 2026-12-15 06:25 UTC) and Trivy 0.74.0 (DB 2026-12-15 07:15 UTC), image scans of sparc:v2.0.2 3cc117e5d2fe (arm64, RHEL 10.3, base 1797228972), cyrus-sasl-lib 2.1.28-30.el10_2 (unchanged; not reported)
+  verified_by: grype 0.115.0 (DB v6.1.10 built 2026-12-15 06:25 UTC) and Trivy 0.74.0 (DB 2026-12-15 07:15 UTC), image scans of sparc:v2.0.2 3cc117e5d2fe (arm64, RHEL 10.3, base 1797228972), cyrus-sasl-lib 2.1.28-30.el10_2 (unchanged; not reported); on release-v1, absent from grype 0.115.0 (DB v6.1.10 built 2026-12-19 06:18 UTC) and Trivy 0.74.0 (DB 2026-12-19 19:08 UTC) image scans of sparc:v1.17.13 c57a1708b5bb (arm64, base 1797228972, built 2026-12-20 from bdb47ffa), cyrus-sasl-lib 2.1.28-30.el10_2
