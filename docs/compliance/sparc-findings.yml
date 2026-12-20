@@ -304,6 +304,112 @@ findings:
 
 
 
+- cve_id: CVE-2026-137717
+  package: krb5-libs
+  installed_version: 1.21.3-11.el10_3.2
+  fixed_version: none available upstream (not-fixed)
+  severity: HIGH
+  disposition: deferred
+  rationale: 'NEW 2026-12-19 (sparc-42u): reported by a grype 0.115.0 (DB v6.1.10 built 2026-12-19 06:18 UTC) image scan of sparc:v2.0.2 2d6f05e0d6e3 (arm64, RHEL 10.3, UBI 10 base release 1797228972), not an SBOM (#862), in krb5-libs 1.21.3-11.el10_3.2. An unauthenticated attacker crashes the Kerberos KDC by exhausting its stack with many padata elements in an AS-REQ (CWE-770; CVSS 3.1 7.5, AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H; fixed upstream in MIT krb5 1.22.4). Red Hat, read 2026-12-19: Important, krb5 Affected on RHEL 10, no package to take. Not in CISA KEV (catalog 2026.12.18). NOT INTRODUCED BY A CODE CHANGE: Red Hat published it 2026-12-15 and it reached grype''s database after the 2026-12-16 scans. Deferred as a POA&M with a risk_adjustment deviation until Red Hat ships a fix, which the next image build then takes; requested for the owner''s approval.'
+  nist_control: si-2
+  reviewed_by: '@clem-field'
+  discovery_date: '2026-12-19'
+  next_review_date: '2027-01-18'
+  deviation:
+    type: risk_adjustment
+    risk_status: deviation-requested
+    adjusted_severity: LOW
+    adjustment_rationale: HIGH grades a Kerberos KDC that an unauthenticated network peer can reach. The
+      image runs no KDC; krb5-libs is present as the client and GSSAPI libraries only (measured
+      2026-12-19, below). No fix exists to apply, so the residual is what is being accepted until Red Hat
+      ships one.
+    mitigating_factors:
+    - description: the image holds no Kerberos server or tools - krb5kdc, kadmind, kadmin, kdb5_util and
+        kinit are all absent (sparc:v2.0.2 2d6f05e0d6e3, measured 2026-12-19); the flaw is in the KDC's AS-REQ
+        handling, which runs only in krb5kdc
+    - description: SPARC opens no Kerberos listener; Puma serves HTTP on TCP, and krb5-libs is reached only
+        through GSSAPI client calls (libgssapi_krb5, linked by libpq)
+    kev_checked: '2026-12-19'
+    kev_listed: false
+- cve_id: CVE-2026-144715
+  package: krb5-libs
+  installed_version: 1.21.3-11.el10_3.2
+  fixed_version: none available upstream (not-fixed)
+  severity: HIGH
+  disposition: deferred
+  rationale: 'NEW 2026-12-19 (sparc-42u): reported by a grype 0.115.0 (DB v6.1.10 built 2026-12-19 06:18 UTC) image scan of sparc:v2.0.2 2d6f05e0d6e3 (arm64, RHEL 10.3, UBI 10 base release 1797228972), not an SBOM (#862), in krb5-libs 1.21.3-11.el10_3.2. An authenticated attacker holding key-setting administrative privileges triggers an integer overflow and buffer overflow in the Kerberos administration daemon kadmind through kadmin set-key requests, which can run code or crash the daemon (CWE-787; CVSS 3.1 7.2, AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H). Red Hat, read 2026-12-19: Important, krb5 Affected on RHEL 10, no package to take. Not in CISA KEV (catalog 2026.12.18). NOT INTRODUCED BY A CODE CHANGE: Red Hat published it 2026-12-17, after the 2026-12-16 scans. Deferred as a POA&M with a risk_adjustment deviation until Red Hat ships a fix, which the next image build then takes; requested for the owner''s approval.'
+  nist_control: si-2
+  reviewed_by: '@clem-field'
+  discovery_date: '2026-12-19'
+  next_review_date: '2027-01-18'
+  deviation:
+    type: risk_adjustment
+    risk_status: deviation-requested
+    adjusted_severity: LOW
+    adjustment_rationale: HIGH grades kadmind, the Kerberos administration daemon, reachable by a Kerberos
+      administrator. The image runs no kadmind (measured 2026-12-19, below). No fix exists to apply, so
+      the residual is what is being accepted until Red Hat ships one.
+    mitigating_factors:
+    - description: the image holds no Kerberos server or tools - krb5kdc, kadmind, kadmin, kdb5_util and
+        kinit are all absent (sparc:v2.0.2 2d6f05e0d6e3, measured 2026-12-19); the overflow is in kadmind's
+        set-key handling
+    - description: exploitation needs Kerberos administrative key-setting privileges (CVSS 3.1 PR:H) on a
+        realm SPARC does not run
+    kev_checked: '2026-12-19'
+    kev_listed: false
+- cve_id: CVE-2026-154739
+  package: sqlite-libs
+  installed_version: 3.46.1-7.el10_3
+  fixed_version: none available upstream (not-fixed)
+  severity: HIGH
+  disposition: deferred
+  rationale: 'NEW 2026-12-19 (sparc-42u): reported by a grype 0.115.0 (DB v6.1.10 built 2026-12-19 06:18 UTC) image scan of sparc:v2.0.2 2d6f05e0d6e3 (arm64, RHEL 10.3, UBI 10 base release 1797228972), not an SBOM (#862), in sqlite-libs 3.46.1-7.el10_3. In SQLite built with FTS5, a NEAR query against an FTS5 table with pgsz=65536 rewrites a truncated position list past the end of a heap buffer in fts5ExprNearIsMatch(), which can run code in the host process (CWE-122; CVSS 3.1 7.8, AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H). Red Hat, read 2026-12-19: Important, sqlite Affected on RHEL 10, no package to take. Not in CISA KEV (catalog 2026.12.18). NOT INTRODUCED BY A CODE CHANGE: Red Hat published it 2026-12-17, after the 2026-12-16 scans. Deferred as a POA&M with a risk_adjustment deviation until Red Hat ships a fix, which the next image build then takes; requested for the owner''s approval.'
+  nist_control: si-2
+  reviewed_by: '@clem-field'
+  discovery_date: '2026-12-19'
+  next_review_date: '2027-01-18'
+  deviation:
+    type: risk_adjustment
+    risk_status: deviation-requested
+    adjusted_severity: LOW
+    adjustment_rationale: HIGH grades a process that runs attacker-supplied SQL against SQLite. Nothing in
+      the image uses SQLite (measured 2026-12-19, below). No fix exists to apply, so the residual is what
+      is being accepted until Red Hat ships one.
+    mitigating_factors:
+    - description: no file in the image links libsqlite3 - a search of every shared object and executable
+        finds the name only in libsqlite3.so itself and the linker cache; there is no sqlite3 CLI, and
+        SPARC's database is PostgreSQL through the pg gem (sparc:v2.0.2 2d6f05e0d6e3, measured 2026-12-19)
+    - description: exploitation needs the ability to run SQL against an SQLite database (CVSS 3.1 PR:L,
+        AV:L); SPARC opens no SQLite database
+    kev_checked: '2026-12-19'
+    kev_listed: false
+- cve_id: CVE-2026-154740
+  package: sqlite-libs
+  installed_version: 3.46.1-7.el10_3
+  fixed_version: none available upstream (not-fixed)
+  severity: HIGH
+  disposition: deferred
+  rationale: 'NEW 2026-12-19 (sparc-42u): reported by a grype 0.115.0 (DB v6.1.10 built 2026-12-19 06:18 UTC) image scan of sparc:v2.0.2 2d6f05e0d6e3 (arm64, RHEL 10.3, UBI 10 base release 1797228972), not an SBOM (#862), in sqlite-libs 3.46.1-7.el10_3. In SQLite built with FTS5, a crafted FTS5 index lets a prefix MATCH query write past a heap buffer in fts5MergePrefixLists(), which can run code in the host process; the attacker supplies a malicious database file or runs SQL that builds the malformed index (CWE-122; CVSS 3.1 7.8, AV:L/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H). Red Hat, read 2026-12-19: Important, sqlite Affected on RHEL 10, no package to take. Not in CISA KEV (catalog 2026.12.18). NOT INTRODUCED BY A CODE CHANGE: Red Hat published it 2026-12-17, after the 2026-12-16 scans. Deferred as a POA&M with a risk_adjustment deviation until Red Hat ships a fix, which the next image build then takes; requested for the owner''s approval.'
+  nist_control: si-2
+  reviewed_by: '@clem-field'
+  discovery_date: '2026-12-19'
+  next_review_date: '2027-01-18'
+  deviation:
+    type: risk_adjustment
+    risk_status: deviation-requested
+    adjusted_severity: LOW
+    adjustment_rationale: HIGH grades a process that opens an attacker-supplied SQLite database or runs
+      attacker SQL. Nothing in the image uses SQLite (measured 2026-12-19, below). No fix exists to apply,
+      so the residual is what is being accepted until Red Hat ships one.
+    mitigating_factors:
+    - description: no file in the image links libsqlite3 - a search of every shared object and executable
+        finds the name only in libsqlite3.so itself and the linker cache; there is no sqlite3 CLI, and
+        SPARC's database is PostgreSQL through the pg gem (sparc:v2.0.2 2d6f05e0d6e3, measured 2026-12-19)
+    - description: SPARC opens no SQLite database, so no user can supply one or build an FTS5 index in it;
+        no code in app/ or lib/ and no gem in Gemfile.lock references sqlite; config/ mentions it once, in a
+        comment in config/deploy.yml, the Rails-generated Kamal template (checked 2026-12-19)
+    kev_checked: '2026-12-19'
+    kev_listed: false
 - cve_id: rb/csrf-protection-disabled
   package: sparc (application code — CodeQL rb/csrf-protection-disabled)
   installed_version: n/a
