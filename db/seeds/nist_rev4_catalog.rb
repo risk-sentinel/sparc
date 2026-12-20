@@ -11,12 +11,12 @@ if File.exist?(oscal_rev4_path)
   # import renames the catalog to NIST's full title, so the name below only
   # finds a catalog created before any import.
   catalog_r4 = NistOscalContent.rev4_catalog_record
-  catalog_r4 ||= ControlCatalog.find_by(name: "NIST SP 800-53 Rev 4")
+  catalog_r4 ||= ControlCatalog.find_by(name: NistOscalContent::REV4_SEED_NAME)
 
   # No "already seeded, skipping" guard — see the Rev 5 section in db/seeds.rb
   # (#1003). SeedRunner's version gate is the idempotency; this body's own
   # guard only ever prevented the catch-up a version bump exists to perform.
-  catalog_r4 ||= ControlCatalog.create!(name: "NIST SP 800-53 Rev 4", version: "4.0", source: "NIST")
+  catalog_r4 ||= ControlCatalog.create!(name: NistOscalContent::REV4_SEED_NAME, version: "4.0", source: "NIST")
   result = File.open(oscal_rev4_path) do |file_io|
     CatalogImportService.call(file_io, File.basename(oscal_rev4_path), existing_catalog: catalog_r4)
   end
@@ -26,7 +26,7 @@ if File.exist?(oscal_rev4_path)
 else
   puts "  ⚠ OSCAL fixture not found at #{oscal_rev4_path}"
   # Fallback: create an empty catalog record so downstream seeds don't break
-  ControlCatalog.find_or_create_by!(name: "NIST SP 800-53 Rev 4") do |c|
+  ControlCatalog.find_or_create_by!(name: NistOscalContent::REV4_SEED_NAME) do |c|
     c.version     = "4.0"
     c.source      = "NIST"
     c.description = "Security and Privacy Controls for Federal Information Systems and Organizations. " \
