@@ -238,10 +238,14 @@ class OscalSchemaValidationService
   # The cache keeps the release each request resolved to beside the schema, so
   # a second request for a release that fell back reports the release actually
   # validated, as the first did (sparc-jux, D5: a result reports what it
-  # validated against).
+  # validated against). The 1.2.x required-flags overlay (OSCAL#2312,
+  # sparc-dh6) is applied here, to the loaded copy, for the release resolved.
   def load_schema
     cache_key = [ @model_type, @version ]
-    schema, @version = self.class.schema_cache[cache_key] ||= [ load_schema_from_db || load_schema_from_disk, @version ]
+    schema, @version = self.class.schema_cache[cache_key] ||= begin
+      loaded = load_schema_from_db || load_schema_from_disk
+      [ OscalRequiredFlagsOverlay.apply(loaded, @version), @version ]
+    end
     schema
   end
 
