@@ -17,10 +17,11 @@
 #
 # Why in-repo rather than upstream
 # --------------------------------
-# `@mitre/saf` 1.6.0 — the version this repository pins, and the latest
-# published release — has 37 converters. None of them reads bundler-audit;
-# the nearest neighbours are `dependency_track2hdf`, `snyk2hdf` and `zap2hdf`.
-# Measured against the pinned CLI, not assumed. Writing `bundleraudit2hdf`
+# `@mitre/saf` 1.8.0 — the version this repository pins (security.yml's
+# SAF_IMAGE digest) — lists 32 `*2hdf` converters, and none of them reads
+# bundler-audit; the nearest neighbours are `dependency_track2hdf`, `snyk2hdf`
+# and `zap2hdf`. Measured against the pinned image on 2026-12-06 (#1362), as
+# it was against 1.6.0 before it; not assumed. Writing `bundleraudit2hdf`
 # upstream in mitre/hdf-converters is the better long-term home and would
 # benefit every Ruby shop, but it moves at upstream cadence and the gate is
 # open now. There is direct in-repo precedent for this shape of translation:
