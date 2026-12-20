@@ -142,6 +142,18 @@ statement still carries the old text, so its author can update it.
 
 The API reports the same flag as `nist_pre_release` on each catalog.
 
+### NIST's baselines and the Rev 4 catalog
+
+The Rev 5 LOW, MODERATE, HIGH and PRIVACY baselines and the Rev 4 catalog and
+baselines that ship with SPARC are exact copies of the same NIST release,
+oscal-content **v1.6.0**. Their control selections are the ones SPARC shipped
+before.
+
+NIST's Rev 4 catalog now declares OSCAL **1.0.0**, the version NIST corrected it
+to. SPARC has no 1.0.0 schema, so exporting it gives a 1.2.3 document, checked
+against 1.2.3. An existing installation updates its Rev 4 catalog in place on
+upgrade (the same catalog, not a second one).
+
 ### How to add your organization's own controls
 
 Write them as an OSCAL catalog of their own, not as edits to a copy of NIST's.
