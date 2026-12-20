@@ -112,11 +112,16 @@ module OscalMetadata
     end
   end
 
+  # The release this record's OSCAL export declares and is validated against
+  # (OscalSchema.export_version, D5). Every export service validates at this
+  # release and #build_oscal_metadata declares it, so the two cannot differ.
+  def oscal_export_version = OscalSchema.export_version(oscal_version)
+
   def build_oscal_metadata(default_version: "1.0.0", default_roles: nil, default_parties: nil)
     base = {
       "title"         => name,
       "version"       => oscal_document_version || default_version,
-      "oscal-version" => oscal_version || DEFAULT_OSCAL_VERSION,
+      "oscal-version" => oscal_export_version,
       "last-modified" => updated_at&.iso8601 || Time.current.iso8601
     }
 

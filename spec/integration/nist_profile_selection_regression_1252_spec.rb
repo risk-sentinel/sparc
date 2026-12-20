@@ -30,13 +30,16 @@ RSpec.describe "NIST baseline selection is unchanged (#1252)" do
       ProfileJsonParserService.new(doc, path.to_s).parse
 
       expect(doc.reload.profile_controls.order(:row_order).pluck(:control_id)).to eq(listed)
-      # Every id a linked baseline names is a control in NIST's catalog. (The
-      # HIGH fixture's import href names a back-matter resource the file does
-      # not contain, so it links no catalog, as it never has.)
-      Array(doc.import_metadata["imports"]).select { |imp| imp["catalog_id"] }.each do |imp|
+      # Every import links NIST's catalog and every id it names is a control
+      # there. The HIGH fixture used to link none: a 2026-03 hand edit renamed
+      # the back-matter resource its import names (sparc-jux re-vendored it).
+      imports = Array(doc.import_metadata["imports"])
+      expect(imports).not_to be_empty
+      imports.each do |imp|
         expect(imp["catalog_id"]).to eq(@catalog.id)
         expect(imp).not_to have_key("unknown_ids")
       end
+      expect(doc.control_catalog_id).to eq(@catalog.id)
     end
   end
 end

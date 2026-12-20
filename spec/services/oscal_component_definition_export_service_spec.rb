@@ -31,6 +31,7 @@ RSpec.describe OscalComponentDefinitionExportService do
   # it on the unvalidated path without a spec saying so.
   it_behaves_like "an OSCAL export with validated and unvalidated paths",
                   model_type: :component_definition,
+                  record: -> { cdef },
                   service: -> { described_class.new(cdef) }
 
   describe "#export — schema compliance" do

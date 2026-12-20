@@ -39,12 +39,12 @@ class OscalAssessmentPlanExportService
 
   def validation_result
     data = build_assessment_plan
-    OscalSchemaValidationService.validate(:assessment_plan, data)
+    OscalSchemaValidationService.validate(:assessment_plan, data, version: effective_oscal_version)
   end
 
 
   def effective_oscal_version
-    @document.oscal_version.presence || DEFAULT_OSCAL_VERSION
+    @document.oscal_export_version
   end
 
   private

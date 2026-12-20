@@ -63,6 +63,17 @@ class OscalSchema < ApplicationRecord
   # Versions where mapping schemas exist (introduced in 1.2.0)
   MAPPING_VERSIONS = %w[1.2.0 1.2.1 1.2.2 1.2.3].freeze
 
+  # The release an export of a record stored at `stored` declares AND is
+  # validated against (owner decision D5, sparc-jux): the stored release when
+  # SPARC carries a schema for it, otherwise `default`. A record imported from
+  # a document SPARC cannot validate (NIST's Rev 4 catalog declares 1.0.0) is
+  # emitted in SPARC's own shape, so it declares the release that shape was
+  # checked against, never one nothing checked. The answer is always one of
+  # `versions` or `default`, never the stored text itself.
+  def self.export_version(stored, versions: SUPPORTED_VERSIONS, default: DEFAULT_VERSION)
+    versions.find { |v| v == stored.to_s.strip } || default
+  end
+
   # #1020 — OSCAL 1.2.0 rejects documents that 1.1.x, 1.2.1 and 1.2.2 all accept,
   # and the fault is in that release's schema rather than in the documents.
   #

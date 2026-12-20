@@ -66,8 +66,8 @@ class CatalogImportValidationService
   end
 
   def check_missing_assessment_objectives
-    # Only check for Rev 5+ catalogs — Rev 4 uses different assessment format
-    return [] unless rev5_or_later?
+    # Not for NIST's Rev 4 catalog — Rev 4 uses a different assessment format
+    return [] if nist_rev4?
 
     ids = base_controls.where(
       "guidance_data IS NULL OR guidance_data = '{}' OR " \
@@ -145,11 +145,16 @@ class CatalogImportValidationService
     }
   end
 
-  def rev5_or_later?
-    version = @catalog.oscal_version.to_s
-    name = @catalog.name.to_s.downcase
+  REV4_NAME = /\brev(?:ision)?\.?\s*4\b/i
 
-    # Check OSCAL version (1.1+ is Rev 5 era) or name contains "rev 5" / "rev5"
-    version >= "1.1" || name.match?(/rev\.?\s*5/i)
+  # Is this NIST's SP 800-53 Rev 4 catalog — the bundled one by either document
+  # uuid NIST gave it, or one named Rev 4 / Revision 4? The revision decides,
+  # never the OSCAL release the file declares (sparc-jux): NIST's Rev 4 file
+  # declared 1.1.1 before oscal-content v1.6.0 corrected it to 1.0.0, and a
+  # string comparison of that against "1.1" called it Rev 5.
+  def nist_rev4?
+    uuids = [ @catalog.oscal_uuid, @catalog.metadata_extra.to_h["catalog_uuid"] ]
+    uuids.any? { |uuid| NistOscalContent::REV4_CATALOG_UUIDS.include?(uuid) } ||
+      @catalog.name.to_s.match?(REV4_NAME)
   end
 end
