@@ -735,8 +735,9 @@ jobs:
   # errors. A clean PR legitimately fetches zero issues, so an empty result is
   # judged by the analysis behind it, never by its size.
   #
-  # Only PRs into main: SonarCloud does not analyse PRs into
-  # release-1.18.0-rf on our plan (HTTP 403), so those skip with a notice.
+  # Only PRs into main are judged; a PR into any other base skips with a
+  # notice. SonarCloud does analyse PRs into release-v1 on the current plan
+  # (measured on #1464), so that skip is a gap, tracked on sparc-y67.
   sonar_threshold:
     name: "Sonar: no new issues"
     runs-on: ubuntu-latest
@@ -767,15 +768,15 @@ jobs:
       CE_TASK_ID: ${{ needs.sonar_scan.outputs.ce_task_id }}
       HDF_FILE: sonar-pr.hdf.json
     steps:
-      - name: Only a PR into main has a Sonar analysis
+      - name: Judge only a PR into main
         id: scope
         run: |
           if [ "$BASE_REF" = "main" ]; then
             echo "judge=true" >> "$GITHUB_OUTPUT"
           else
             echo "judge=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::A PR into ${BASE_REF} has no SonarCloud analysis on our plan, so there is nothing to judge."
-            echo "Skipped: SonarCloud does not analyse PRs into \`${BASE_REF}\`." >> "$GITHUB_STEP_SUMMARY"
+            echo "::notice::This job judges only PRs into main; a PR into ${BASE_REF} is skipped (sparc-y67)."
+            echo "Skipped: this job judges only PRs into main, not \`${BASE_REF}\` (sparc-y67)." >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Checkout the threshold

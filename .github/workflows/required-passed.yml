@@ -72,9 +72,9 @@ jobs:
             // start-up. Change the two together.
             //
             // 90 -> 105 (#1362, owner-approved 2026-12-06): the longest chain
-            // in ci.yml is now test_shard (45) -> test (15) -> sonar_scan (15)
-            // -> sonar_threshold (15) = 90, so 90 left no margin. Raise this
-            // whenever a job joins or lengthens that chain.
+            // in ci.yml is now changes (10) -> test_shard (45) -> test (15) ->
+            // sonar_scan (15) -> sonar_threshold (15) = 100, so 90 was short.
+            // Raise this whenever a job joins or lengthens that chain.
             const TIMEOUT_MIN = 105;
             const MAX_ITER = Math.ceil((TIMEOUT_MIN * 60) / POLL_INTERVAL_S);
 
