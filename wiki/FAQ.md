@@ -26,6 +26,16 @@ One caveat worth knowing:
 - **1.2.0 is skipped on purpose.** That release omits the `associated-risk`
   definition, so `related-risks[].risk-uuid` is rejected by a schema defect
   rather than by anything wrong with the document. 1.2.1 restores it.
+- **An export always declares the version it was checked against.** A record
+  imported from a document of a version SPARC has no schema for — NIST's Rev 4
+  catalog declares OSCAL 1.0.0 — exports declaring, and validated against,
+  1.2.3.
+- **SPARC requires a few fields NIST's 1.2.x JSON Schemas forgot.** Those
+  schemas no longer require a parameter `id`, a party `uuid` or `type`, a
+  profile import `href`, a set-parameter `param-id` or an assessment subject
+  `type` ([usnistgov/OSCAL#2312](https://github.com/usnistgov/OSCAL/issues/2312)),
+  although the XML schemas of the same releases do. SPARC rejects a 1.2.x JSON
+  document missing any of them, naming the element.
 
 ## Authentication
 
