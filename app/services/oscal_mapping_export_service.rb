@@ -19,7 +19,7 @@ class OscalMappingExportService
   end
 
   def effective_oscal_version
-    @mapping.oscal_version.presence || DEFAULT_OSCAL_VERSION
+    @mapping.oscal_export_version
   end
 
   def export
@@ -34,7 +34,7 @@ class OscalMappingExportService
 
   def validation_result
     data = build_mapping_collection
-    OscalSchemaValidationService.validate(:mapping, data)
+    OscalSchemaValidationService.validate(:mapping, data, version: effective_oscal_version)
   end
 
   private

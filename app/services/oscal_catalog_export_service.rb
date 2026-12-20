@@ -28,12 +28,12 @@ class OscalCatalogExportService
 
   def validation_result
     data = build_catalog
-    OscalSchemaValidationService.validate(:catalog, data)
+    OscalSchemaValidationService.validate(:catalog, data, version: effective_oscal_version)
   end
 
 
   def effective_oscal_version
-    @catalog.oscal_version.presence || DEFAULT_OSCAL_VERSION
+    @catalog.oscal_export_version
   end
 
   private

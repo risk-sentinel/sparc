@@ -35,12 +35,12 @@ class OscalPoamExportService
 
   def validation_result
     data = build_poam
-    OscalSchemaValidationService.validate(:poam, data)
+    OscalSchemaValidationService.validate(:poam, data, version: effective_oscal_version)
   end
 
 
   def effective_oscal_version
-    @document.oscal_version.presence || DEFAULT_OSCAL_VERSION
+    @document.oscal_export_version
   end
 
   private

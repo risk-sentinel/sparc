@@ -502,35 +502,7 @@ puts "Done! NIST SP 800-53 Rev 5 catalog is ready."
 # REQUIRED: NIST SP 800-53 Rev 4 Catalog (from OSCAL fixture)
 # ══════════════════════════════════════════════════════════════════════
 SeedRunner.run_section("nist_rev4_catalog") do
-puts "\nSeeding NIST SP 800-53 Rev 4 catalog from OSCAL fixture..."
-
-oscal_rev4_path = Rails.root.join("lib/data/catalogs/NIST_SP-800-53_rev4_catalog.json")
-if File.exist?(oscal_rev4_path)
-  # Find existing catalog by UUID first, then by name
-  catalog_r4 = ControlCatalog.find_by("metadata_extra->>'catalog_uuid' = ?", "b954d3b7-d2c7-453b-8eb2-459e8d3b8462")
-  catalog_r4 ||= ControlCatalog.find_by(name: "NIST SP 800-53 Rev 4")
-
-  # No "already seeded, skipping" guard — see the Rev 5 section above (#1003).
-  # SeedRunner's version gate is the idempotency; this body's own guard only
-  # ever prevented the catch-up a version bump exists to perform.
-  catalog_r4 ||= ControlCatalog.create!(name: "NIST SP 800-53 Rev 4", version: "4.0", source: "NIST")
-  file_io = File.open(oscal_rev4_path)
-  result = CatalogImportService.call(file_io, File.basename(oscal_rev4_path), existing_catalog: catalog_r4)
-  file_io.close
-  # #1235 — published here; the import service no longer does it.
-  result[:catalog].update!(lifecycle_status: "published") unless result[:catalog].published_lifecycle?
-  puts "  Imported #{result[:families]} families, #{result[:catalog].catalog_controls.count} controls (with enhancements and sub-parts)"
-else
-  puts "  ⚠ OSCAL fixture not found at #{oscal_rev4_path}"
-  # Fallback: create an empty catalog record so downstream seeds don't break
-  catalog_r4 = ControlCatalog.find_or_create_by!(name: "NIST SP 800-53 Rev 4") do |c|
-    c.version     = "4.0"
-    c.source      = "NIST"
-    c.description = "Security and Privacy Controls for Federal Information Systems and Organizations. " \
-                    "Published by the National Institute of Standards and Technology (superseded by Rev 5)."
-  end
-end
-puts "Done! NIST SP 800-53 Rev 4 catalog is ready."
+load Rails.root.join("db/seeds/nist_rev4_catalog.rb")
 end # SeedRunner nist_rev4_catalog
 
 # The inline Rev 4 control data below has been replaced by the OSCAL fixture import above.

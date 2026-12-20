@@ -42,6 +42,7 @@ RSpec.describe OscalCatalogExportService do
   # document under test here is the same one the examples below describe.
   it_behaves_like "an OSCAL export with validated and unvalidated paths",
                   model_type: :catalog,
+                  record: -> { catalog },
                   service: -> { described_class.new(catalog) }
 
   describe "#export_unvalidated" do

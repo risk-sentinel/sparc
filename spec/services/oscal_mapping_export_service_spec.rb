@@ -40,6 +40,7 @@ RSpec.describe OscalMappingExportService do
   # #989 — nine shape assertions, no validity assertion.
   it_behaves_like "an OSCAL export with validated and unvalidated paths",
                   model_type: :mapping,
+                  record: -> { mapping }, default_version: "1.2.1", kept_version: "1.2.2",
                   service: -> { described_class.new(mapping) }
 
   it_behaves_like "produces stable UUIDs across exports"

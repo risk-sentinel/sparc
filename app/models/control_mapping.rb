@@ -13,6 +13,13 @@ class ControlMapping < ApplicationRecord
   include Searchable
   include Sluggable
 
+  # Mapping schemas exist from OSCAL 1.2.0, and the mapping export defaults to
+  # its own release (OscalMappingExportService::DEFAULT_OSCAL_VERSION).
+  def oscal_export_version
+    OscalSchema.export_version(oscal_version, versions: OscalSchema::MAPPING_VERSIONS,
+                                              default: OscalMappingExportService::DEFAULT_OSCAL_VERSION)
+  end
+
   belongs_to :source_catalog, class_name: "ControlCatalog"
   belongs_to :target_catalog, class_name: "ControlCatalog"
   has_many   :control_mapping_entries, dependent: :destroy
