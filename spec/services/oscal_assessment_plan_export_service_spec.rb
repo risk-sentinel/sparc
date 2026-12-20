@@ -31,6 +31,7 @@ RSpec.describe OscalAssessmentPlanExportService do
   # #989 — seven shape assertions, no validity assertion.
   it_behaves_like "an OSCAL export with validated and unvalidated paths",
                   model_type: :assessment_plan,
+                  record: -> { sap },
                   service: lambda {
                     # Validated export additionally refuses a document citing
                     # controls that exist in no loaded catalog (#911) — a

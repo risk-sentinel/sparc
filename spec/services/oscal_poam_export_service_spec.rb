@@ -20,6 +20,7 @@ RSpec.describe OscalPoamExportService do
 
     it_behaves_like "an OSCAL export with validated and unvalidated paths",
                     model_type: :poam,
+                    record: -> { poam },
                     service: -> { described_class.new(poam.reload) }
   end
 

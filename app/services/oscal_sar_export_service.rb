@@ -51,12 +51,12 @@ class OscalSarExportService
 
   def validation_result
     data = build_assessment_results
-    OscalSchemaValidationService.validate(:assessment_results, data)
+    OscalSchemaValidationService.validate(:assessment_results, data, version: effective_oscal_version)
   end
 
 
   def effective_oscal_version
-    @document.oscal_version.presence || DEFAULT_OSCAL_VERSION
+    @document.oscal_export_version
   end
 
   private

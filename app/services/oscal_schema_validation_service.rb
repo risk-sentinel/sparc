@@ -204,7 +204,10 @@ class OscalSchemaValidationService
     Result.new(
       valid?: error_messages.empty?,
       errors: error_messages,
-      schema_version: @version
+      schema_version: @version,
+      # What the document says it is, beside what it was checked against, as
+      # validate_xml reports it (sparc-jux, D5).
+      declared_version: declared_json_version(data[root_key])
     )
   rescue StandardError => e
     Result.new(valid?: false, errors: [ "Schema validation error: #{e.message}" ], schema_version: @version)
@@ -220,13 +223,26 @@ class OscalSchemaValidationService
 
   private
 
+  # The release a JSON document names in metadata.oscal-version, or nil when
+  # it names none (or its root or metadata is not an object).
+  def declared_json_version(root)
+    metadata = root["metadata"] if root.is_a?(Hash)
+    metadata["oscal-version"].presence if metadata.is_a?(Hash)
+  end
+
   # Load schema with fallback chain:
   #   1. DB schema for requested version
   #   2. DB schema for DEFAULT_OSCAL_VERSION (with warning)
   #   3. Disk file (with warning)
+  #
+  # The cache keeps the release each request resolved to beside the schema, so
+  # a second request for a release that fell back reports the release actually
+  # validated, as the first did (sparc-jux, D5: a result reports what it
+  # validated against).
   def load_schema
     cache_key = [ @model_type, @version ]
-    self.class.schema_cache[cache_key] ||= load_schema_from_db || load_schema_from_disk
+    schema, @version = self.class.schema_cache[cache_key] ||= [ load_schema_from_db || load_schema_from_disk, @version ]
+    schema
   end
 
   def load_schema_from_db
@@ -254,6 +270,8 @@ class OscalSchemaValidationService
     raise OscalValidationError, "OSCAL schema file not found: #{schema_path}" unless File.exist?(schema_path)
 
     raw = JSON.parse(File.read(schema_path))
+    # The tracked set is one release, whatever was asked for: report that one.
+    @version = raw["$id"].to_s[%r{/oscal/(\d+\.\d+\.\d+)/}, 1] || DEFAULT_OSCAL_VERSION
     OscalSchema.preprocess_schema(raw)
   end
 

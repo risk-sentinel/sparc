@@ -52,12 +52,25 @@ RSpec.describe "OSCAL XSDs per release" do
       expect(result).to be_valid, result.errors.first(3).inspect
     end
 
+    # NIST's Rev 4 baseline declares 1.0.0 since oscal-content v1.6.0 (sparc-jux),
+    # so a 1.1.1 declaration is written into it here to keep the same-line case.
     it "validates a 1.1.1 profile against 1.1.2 — the nearest carried — and flags it" do
-      result = validate(:profile, fixture.("profiles/NIST_SP-800-53_rev4_MODERATE-baseline_profile.xml"))
+      xml = fixture.("profiles/NIST_SP-800-53_rev4_MODERATE-baseline_profile.xml")
+                   .sub("<oscal-version>1.0.0</oscal-version>", "<oscal-version>1.1.1</oscal-version>")
+      result = validate(:profile, xml)
 
       expect(result.declared_version).to eq("1.1.1")
       expect(result.schema_version).to eq("1.1.2")
       expect(result).to be_substituted
+    end
+
+    it "validates NIST's 1.0.0 Rev 4 profile against the default — no 1.0 release is carried — and flags it" do
+      result = validate(:profile, fixture.("profiles/NIST_SP-800-53_rev4_MODERATE-baseline_profile.xml"))
+
+      expect(result.declared_version).to eq("1.0.0")
+      expect(result.schema_version).to eq(OscalSchema::DEFAULT_VERSION)
+      expect(result).to be_substituted
+      expect(result).to be_valid, result.errors.first(3).inspect
     end
 
     it "validates SPARC's own export against the default release" do
@@ -125,7 +138,7 @@ RSpec.describe "OSCAL XSDs per release" do
                .sub("</metadata>", "<not-an-oscal-element/></metadata>")
 
       expect { OscalSchemaValidationService.validate_xml!(:profile, broken) }
-        .to raise_error(OscalValidationError, /declared 1\.1\.1, validated against 1\.1\.2/)
+        .to raise_error(OscalValidationError, /declared 1\.0\.0, validated against #{Regexp.escape(OscalSchema::DEFAULT_VERSION)}/)
     end
   end
 

@@ -63,6 +63,7 @@ RSpec.describe OscalSspExportService do
   # validate, so the two methods cannot drift into each other.
   it_behaves_like "an OSCAL export with validated and unvalidated paths",
                   model_type: :ssp,
+                  record: -> { ssp },
                   service: -> { described_class.new(ssp) }
 
   describe "#export — schema compliance" do

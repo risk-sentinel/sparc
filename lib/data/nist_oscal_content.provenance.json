@@ -1,0 +1,155 @@
+{
+  "description": "Provenance for SPARC's vendored NIST SP 800-53 Rev 5 baselines (LOW, MODERATE, HIGH, PRIVACY; profiles and resolved catalogs) and Rev 4 artifacts (catalog, baselines, resolved MODERATE catalog). Every file below is a byte-for-byte copy of usnistgov/oscal-content release v1.6.0, so NIST's metadata stays as NIST wrote it and the record of where each file came from lives here (sparc-jux). The Rev 5 catalog has its own sidecar (NistCatalogSource).",
+  "source_repository": "https://github.com/usnistgov/oscal-content",
+  "source_release_tag": "v1.6.0",
+  "source_commit": "f0de6d8d8c059d374f15e0ae07508d82e370fc1d",
+  "source_release_published_at": "2026-10-22T22:59:02Z",
+  "retrieved": "2026-12-20",
+  "files": {
+    "db/seeds/oscal/nist_rev5_low_baseline_profile.json": {
+      "source_path": "nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_LOW-baseline_profile.json",
+      "source_url": "https://raw.githubusercontent.com/usnistgov/oscal-content/f0de6d8d8c059d374f15e0ae07508d82e370fc1d/nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_LOW-baseline_profile.json",
+      "sha256": "cfd4f5d9a192eb42dc04b745d82f95a85926a2a85a45418034a380a42bda9424",
+      "bytes": 7234
+    },
+    "db/seeds/oscal/nist_rev5_moderate_baseline_profile.json": {
+      "source_path": "nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_MODERATE-baseline_profile.json",
+      "source_url": "https://raw.githubusercontent.com/usnistgov/oscal-content/f0de6d8d8c059d374f15e0ae07508d82e370fc1d/nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_MODERATE-baseline_profile.json",
+      "sha256": "e3a0f11237cfaac24dfcf1586e07683f17423757fd84208deb33196b12e8f590",
+      "bytes": 10498
+    },
+    "lib/data/catalogs/NIST_SP-800-53_rev4_catalog.json": {
+      "source_path": "nist.gov/SP800-53/rev4/json/NIST_SP-800-53_rev4_catalog.json",
+      "source_url": "https://raw.githubusercontent.com/usnistgov/oscal-content/f0de6d8d8c059d374f15e0ae07508d82e370fc1d/nist.gov/SP800-53/rev4/json/NIST_SP-800-53_rev4_catalog.json",
+      "sha256": "9324021d5d88aeb4ba8f52dd225321bbc64ccc52af0270f9c1b26f1be18ed8ea",
+      "bytes": 5617142
+    },
+    "spec/fixtures/files/catalogs/NIST_SP-800-53_rev4_catalog.json": {
+      "source_path": "nist.gov/SP800-53/rev4/json/NIST_SP-800-53_rev4_catalog.json",
+      "source_url": "https://raw.githubusercontent.com/usnistgov/oscal-content/f0de6d8d8c059d374f15e0ae07508d82e370fc1d/nist.gov/SP800-53/rev4/json/NIST_SP-800-53_rev4_catalog.json",
+      "sha256": "9324021d5d88aeb4ba8f52dd225321bbc64ccc52af0270f9c1b26f1be18ed8ea",
+      "bytes": 5617142
+    },
+    "spec/fixtures/files/catalogs/NIST_SP-800-53_rev4_catalog.xml": {
+      "source_path": "nist.gov/SP800-53/rev4/xml/NIST_SP-800-53_rev4_catalog.xml",
+      "source_url": "https://raw.githubusercontent.com/usnistgov/oscal-content/f0de6d8d8c059d374f15e0ae07508d82e370fc1d/nist.gov/SP800-53/rev4/xml/NIST_SP-800-53_rev4_catalog.xml",
+      "sha256": "e09e36c8210bd0acd37b168d6112e11bdfa18e26eeeb71baa8c3799e118d60f3",
+      "bytes": 3563025
+    },
+    "spec/fixtures/files/catalogs/NIST_SP-800-53_rev4_catalog.yaml": {
+      "source_path": "nist.gov/SP800-53/rev4/yaml/NIST_SP-800-53_rev4_catalog.yaml",
+      "source_url": "https://raw.githubusercontent.com/usnistgov/oscal-content/f0de6d8d8c059d374f15e0ae07508d82e370fc1d/nist.gov/SP800-53/rev4/yaml/NIST_SP-800-53_rev4_catalog.yaml",
+      "sha256": "eb77611baed86b7ed4e5e1f2ef76aa104f82ff2afa9aa0bc9df8314bc24f5394",
+      "bytes": 4003643
+    },
+    "spec/fixtures/files/profiles/NIST_SP-800-53_rev4_HIGH-baseline_profile.json": {
+      "source_path": "nist.gov/SP800-53/rev4/json/NIST_SP-800-53_rev4_HIGH-baseline_profile.json",
+      "source_url": "https://raw.githubusercontent.com/usnistgov/oscal-content/f0de6d8d8c059d374f15e0ae07508d82e370fc1d/nist.gov/SP800-53/rev4/json/NIST_SP-800-53_rev4_HIGH-baseline_profile.json",
+      "sha256": "b2dce874f9d65572bb90956c89c5ed0fd82cd829c1b4000ee4bc41ca41b35d4c",
+      "bytes": 61392
+    },
+    "spec/fixtures/files/profiles/NIST_SP-800-53_rev4_LOW-baseline_profile.json": {
+      "source_path": "nist.gov/SP800-53/rev4/json/NIST_SP-800-53_rev4_LOW-baseline_profile.json",
+      "source_url": "https://raw.githubusercontent.com/usnistgov/oscal-content/f0de6d8d8c059d374f15e0ae07508d82e370fc1d/nist.gov/SP800-53/rev4/json/NIST_SP-800-53_rev4_LOW-baseline_profile.json",
+      "sha256": "621ef9eb1016ab6dab8e4b57a77bfcf09905e4d3dd6a5d0cb1a1c4f988c400b6",
+      "bytes": 39776
+    },
+    "spec/fixtures/files/profiles/NIST_SP-800-53_rev4_MODERATE-baseline-resolved-profile_catalog.json": {
+      "source_path": "nist.gov/SP800-53/rev4/json/NIST_SP-800-53_rev4_MODERATE-baseline-resolved-profile_catalog.json",
+      "source_url": "https://raw.githubusercontent.com/usnistgov/oscal-content/f0de6d8d8c059d374f15e0ae07508d82e370fc1d/nist.gov/SP800-53/rev4/json/NIST_SP-800-53_rev4_MODERATE-baseline-resolved-profile_catalog.json",
+      "sha256": "776a001751702915972260dfd9fdf47681e1aba7d6f40658386c338a4158f909",
+      "bytes": 2353188
+    },
+    "spec/fixtures/files/profiles/NIST_SP-800-53_rev4_MODERATE-baseline-resolved-profile_catalog.xml": {
+      "source_path": "nist.gov/SP800-53/rev4/xml/NIST_SP-800-53_rev4_MODERATE-baseline-resolved-profile_catalog.xml",
+      "source_url": "https://raw.githubusercontent.com/usnistgov/oscal-content/f0de6d8d8c059d374f15e0ae07508d82e370fc1d/nist.gov/SP800-53/rev4/xml/NIST_SP-800-53_rev4_MODERATE-baseline-resolved-profile_catalog.xml",
+      "sha256": "67f060dcffd00df687a7fc0ae08166ee405dfa942867795ba3bbd917c5007a69",
+      "bytes": 1432707
+    },
+    "spec/fixtures/files/profiles/NIST_SP-800-53_rev4_MODERATE-baseline-resolved-profile_catalog.yaml": {
+      "source_path": "nist.gov/SP800-53/rev4/yaml/NIST_SP-800-53_rev4_MODERATE-baseline-resolved-profile_catalog.yaml",
+      "source_url": "https://raw.githubusercontent.com/usnistgov/oscal-content/f0de6d8d8c059d374f15e0ae07508d82e370fc1d/nist.gov/SP800-53/rev4/yaml/NIST_SP-800-53_rev4_MODERATE-baseline-resolved-profile_catalog.yaml",
+      "sha256": "8eda8a350c71656699c87b770752bb3b260d6b63c42bb3b0d4c5431c7941820a",
+      "bytes": 1629621
+    },
+    "spec/fixtures/files/profiles/NIST_SP-800-53_rev4_MODERATE-baseline_profile.json": {
+      "source_path": "nist.gov/SP800-53/rev4/json/NIST_SP-800-53_rev4_MODERATE-baseline_profile.json",
+      "source_url": "https://raw.githubusercontent.com/usnistgov/oscal-content/f0de6d8d8c059d374f15e0ae07508d82e370fc1d/nist.gov/SP800-53/rev4/json/NIST_SP-800-53_rev4_MODERATE-baseline_profile.json",
+      "sha256": "c04c9a49b34ce892c9bb29490af3b30e8fb4fb74dee665b63d9473346e6d517d",
+      "bytes": 56140
+    },
+    "spec/fixtures/files/profiles/NIST_SP-800-53_rev4_MODERATE-baseline_profile.xml": {
+      "source_path": "nist.gov/SP800-53/rev4/xml/NIST_SP-800-53_rev4_MODERATE-baseline_profile.xml",
+      "source_url": "https://raw.githubusercontent.com/usnistgov/oscal-content/f0de6d8d8c059d374f15e0ae07508d82e370fc1d/nist.gov/SP800-53/rev4/xml/NIST_SP-800-53_rev4_MODERATE-baseline_profile.xml",
+      "sha256": "aa52755b34841880ee068c5149080b5cdbc92435be7deb633c8192bc692327ad",
+      "bytes": 34590
+    },
+    "spec/fixtures/files/profiles/NIST_SP-800-53_rev4_MODERATE-baseline_profile.yaml": {
+      "source_path": "nist.gov/SP800-53/rev4/yaml/NIST_SP-800-53_rev4_MODERATE-baseline_profile.yaml",
+      "source_url": "https://raw.githubusercontent.com/usnistgov/oscal-content/f0de6d8d8c059d374f15e0ae07508d82e370fc1d/nist.gov/SP800-53/rev4/yaml/NIST_SP-800-53_rev4_MODERATE-baseline_profile.yaml",
+      "sha256": "f88b1fd1ec2b5607b1db9aed5e8dd0dd180497bf4c4f2cf8fab61a1d687b91f0",
+      "bytes": 30428
+    },
+    "spec/fixtures/files/profiles/NIST_SP-800-53_rev5_HIGH-baseline-resolved-profile_catalog.json": {
+      "source_path": "nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_HIGH-baseline-resolved-profile_catalog.json",
+      "source_url": "https://raw.githubusercontent.com/usnistgov/oscal-content/f0de6d8d8c059d374f15e0ae07508d82e370fc1d/nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_HIGH-baseline-resolved-profile_catalog.json",
+      "sha256": "a408708dcc11c864ebf98e8df9f64c07e0daf778e33f8bd71b40120da3db6a96",
+      "bytes": 4637935
+    },
+    "spec/fixtures/files/profiles/NIST_SP-800-53_rev5_HIGH-baseline_profile.json": {
+      "source_path": "nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_HIGH-baseline_profile.json",
+      "source_url": "https://raw.githubusercontent.com/usnistgov/oscal-content/f0de6d8d8c059d374f15e0ae07508d82e370fc1d/nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_HIGH-baseline_profile.json",
+      "sha256": "d2ef340986b9f1ee820ad866a0f964d9a9d1088b24080c74b795ddb0148b9f83",
+      "bytes": 12492
+    },
+    "spec/fixtures/files/profiles/NIST_SP-800-53_rev5_LOW-baseline-resolved-profile_catalog.json": {
+      "source_path": "nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_LOW-baseline-resolved-profile_catalog.json",
+      "source_url": "https://raw.githubusercontent.com/usnistgov/oscal-content/f0de6d8d8c059d374f15e0ae07508d82e370fc1d/nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_LOW-baseline-resolved-profile_catalog.json",
+      "sha256": "1399db7af250941149d22c3d7070d7e5cc0d52c49a6d71ca17e2ea2f8539b3c3",
+      "bytes": 2631225
+    },
+    "spec/fixtures/files/profiles/NIST_SP-800-53_rev5_LOW-baseline_profile.json": {
+      "source_path": "nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_LOW-baseline_profile.json",
+      "source_url": "https://raw.githubusercontent.com/usnistgov/oscal-content/f0de6d8d8c059d374f15e0ae07508d82e370fc1d/nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_LOW-baseline_profile.json",
+      "sha256": "cfd4f5d9a192eb42dc04b745d82f95a85926a2a85a45418034a380a42bda9424",
+      "bytes": 7234
+    },
+    "spec/fixtures/files/profiles/NIST_SP-800-53_rev5_MODERATE-baseline-resolved-profile_catalog.json": {
+      "source_path": "nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_MODERATE-baseline-resolved-profile_catalog.json",
+      "source_url": "https://raw.githubusercontent.com/usnistgov/oscal-content/f0de6d8d8c059d374f15e0ae07508d82e370fc1d/nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_MODERATE-baseline-resolved-profile_catalog.json",
+      "sha256": "4d254976acfcb6b208538c6f859bca516e6e5bf220fbfc8d3bbfb4afb60838ec",
+      "bytes": 3929498
+    },
+    "spec/fixtures/files/profiles/NIST_SP-800-53_rev5_MODERATE-baseline_profile.json": {
+      "source_path": "nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_MODERATE-baseline_profile.json",
+      "source_url": "https://raw.githubusercontent.com/usnistgov/oscal-content/f0de6d8d8c059d374f15e0ae07508d82e370fc1d/nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_MODERATE-baseline_profile.json",
+      "sha256": "e3a0f11237cfaac24dfcf1586e07683f17423757fd84208deb33196b12e8f590",
+      "bytes": 10498
+    },
+    "spec/fixtures/files/profiles/NIST_SP-800-53_rev5_PRIVACY-baseline-resolved-profile_catalog.json": {
+      "source_path": "nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_PRIVACY-baseline-resolved-profile_catalog.json",
+      "source_url": "https://raw.githubusercontent.com/usnistgov/oscal-content/f0de6d8d8c059d374f15e0ae07508d82e370fc1d/nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_PRIVACY-baseline-resolved-profile_catalog.json",
+      "sha256": "3c161f063e372cce25429d37110dfbc0c911603e946cd17c59af65b8db423caf",
+      "bytes": 1768315
+    },
+    "spec/fixtures/files/profiles/NIST_SP-800-53_rev5_PRIVACY-baseline_profile.json": {
+      "source_path": "nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_PRIVACY-baseline_profile.json",
+      "source_url": "https://raw.githubusercontent.com/usnistgov/oscal-content/f0de6d8d8c059d374f15e0ae07508d82e370fc1d/nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_PRIVACY-baseline_profile.json",
+      "sha256": "c0e3d54d9f474bc6c33338a8e524bc52ad070f94f9274db7ec48242242fecacc",
+      "bytes": 6064
+    },
+    "spec/fixtures/files/profiles/nist_examples/NIST_SP-800-53_rev5_MODERATE-baseline_profile.json": {
+      "source_path": "nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_MODERATE-baseline_profile.json",
+      "source_url": "https://raw.githubusercontent.com/usnistgov/oscal-content/f0de6d8d8c059d374f15e0ae07508d82e370fc1d/nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_MODERATE-baseline_profile.json",
+      "sha256": "e3a0f11237cfaac24dfcf1586e07683f17423757fd84208deb33196b12e8f590",
+      "bytes": 10498
+    },
+    "spec/fixtures/files/profiles/nist_examples/NIST_SP-800-53_rev5_MODERATE-baseline_profile.xml": {
+      "source_path": "nist.gov/SP800-53/rev5/xml/NIST_SP-800-53_rev5_MODERATE-baseline_profile.xml",
+      "source_url": "https://raw.githubusercontent.com/usnistgov/oscal-content/f0de6d8d8c059d374f15e0ae07508d82e370fc1d/nist.gov/SP800-53/rev5/xml/NIST_SP-800-53_rev5_MODERATE-baseline_profile.xml",
+      "sha256": "27020733d061a17ac8cdbd706da9d5ba926838a7024146a5bdc2021c0edfcc65",
+      "bytes": 13534
+    }
+  },
+  "re_vendor": "For a new NIST release: copy each file from the release tag (git show <tag>:<source_path>), never reformatted; update source_release_tag, source_commit, source_release_published_at, retrieved and each file's source_url, sha256 and bytes; add the Rev 4 catalog's new document uuid to NistOscalContent::REV4_CATALOG_UUIDS; then run spec/lib/nist_oscal_content_spec.rb (the control selections must not change unless NIST changed a baseline) and bin/rails samples:odp_worksheets."
+}
