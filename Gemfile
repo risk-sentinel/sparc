@@ -99,14 +99,14 @@ gem "faraday", ">= 2.14.4"
 gem "net-ldap", "~> 0.21"                      # LDAP authentication
 gem "jwt", "~> 3.4"                            # JWT decoding for OIDC API token validation
 gem "webauthn", "~> 3.5"                       # FIDO2/WebAuthn passwordless + 2FA (#779)
-# Pin the openssl *gem* (the thin Ruby binding, NOT the OpenSSL C library) to the
-# 3.x line — which is exactly what the UBI9 prod image already ships (Ruby 3.4.4's
-# default) and what production's OpenSSL 3.x library expects. This is NOT a
-# downgrade: prod's crypto/TLS engine is the OpenSSL 3.x *library* regardless of
-# this pin. Without it, webauthn's loose `openssl > 2.0` lets bundler grab the new
-# 4.x gem, whose native ext drops OpenSSL 1.1.1 support and segfaults on dev boxes
-# whose Ruby links 1.1.1 — so the pin also keeps dev/prod at the same gem. `~> 3.3`
-# still admits all 3.x security patches. (#779)
+# Pin the openssl *gem* (the Ruby binding, NOT the OpenSSL C library) to the 4.x
+# line (#820; was `~> 3.3` until #1081). webauthn and its dependencies
+# (tpm-key_attestation, openssl-signature_algorithm) accept any openssl from 2.2
+# or above 2.0, so without this line a new major could arrive through them
+# unreviewed; `~> 4.1` means 4.1 or later, below 5.0. The 4.x gem supports
+# OpenSSL 1.1.1 through 4.x (its README), so it links whatever library the
+# platform provides; in the prod image that is the UBI openssl-libs 3.x, which
+# is the crypto/TLS engine regardless of this pin.
 gem "openssl", "~> 4.1"
 
 # Bundle the IANA tz database (pure Ruby) so TZInfo needs no system zoneinfo.
