@@ -1,8 +1,45 @@
 # Scanner Findings Audit
 
-**Last reviewed:** 2026-12-19 (three gem advisories fixed, four OS deferrals; see below)
+**Last reviewed:** 2026-12-23 (UBI 10 base 1797938795: glibc and sqlite fixed, one krb5 deferral; see below)
 **Cadence:** every major SPARC release (enforced by `docs/dev/issue_rules.md`),
 or whenever a new suppression is added.
+
+> **UBI 10 base 1797938795; one new krb5 deferral (2026-12-23, sparc-85b).**
+> The security gate on #1479 (the rubyzip 3.9.0 fix) failed: grype-container
+> reported two HIGHs above the threshold. Neither came from a code change;
+> grype first reported both on that run (2026-12-23 02:22 UTC), after #1476
+> passed.
+>
+> - **Fixed (base image):** the UBI 10 ubi-minimal base moves to release
+>   1797938795 (built 2026-12-22). glibc, glibc-common and
+>   glibc-minimal-langpack 2.39-147.el10_3.2 -> .el10_3.3 is Red Hat's fix
+>   (RHSA-2026:116484) for CVE-2026-146838 (wcrtomb buffer overflow).
+>   sqlite-libs 3.46.1-7.el10_3 -> -8.el10_3 is Red Hat's fix
+>   (RHSA-2026:120622) for CVE-2026-154739 and CVE-2026-154740, so both
+>   sparc-42u deferrals move to sparc-findings.retired.yml as remediated,
+>   with `verified_absent_on` 2026-12-23. libxml2 moves 2.12.5-15.el10_3.2
+>   -> .3; nothing else in the base changed (amd64 and arm64 rpm lists
+>   compared).
+> - **Deferred, requested for the owner's `/approve-deviation`:** krb5-libs
+>   1.21.3-11.el10_3.2 CVE-2026-144713 (a foreign realm's principals match
+>   auth_to_local rules meant for other realms; CWE-289, CVSS 8.2). Red Hat
+>   rates it Important, with no RHEL 10 package to take. It is a
+>   risk_adjustment deviation, adjusted to LOW, next review 2027-01-22. The
+>   image configures no realm and no auth_to_local rule, has no kinit, KDC,
+>   kadmin or sshd, and SPARC uses no Kerberos or GSSAPI. Not in CISA KEV
+>   (catalog 2026.12.22).
+>
+> Image scans, not SBOMs, with grype 0.115.0 (DB built 2026-12-23 06:20 UTC)
+> and Trivy 0.74.0, arm64:
+>
+> | Image | grype High | grype Medium | grype Low | Trivy High |
+> |---|---|---|---|---|
+> | `sparc:v2.0.2` before this change (`735e433f6cd4`, base 1797228972) | 9 | 67 | 41 | 0 |
+> | `sparc:v2.0.2` with this change (`cde57a5e3d05`, base 1797938795) | **4** | 60 | 41 | 0 |
+>
+> The four Highs left are CVE-2026-144713 above, krb5-libs CVE-2026-137717
+> and CVE-2026-144715, and libpq CVE-2026-116328; each is deferred under its
+> own entry. Every finding on the new image was already on the old one.
 
 > **Gem fixes and four new OS deferrals (2026-12-19, sparc-42u).** The
 > security gate failed on main (run 50544152180, push of 9f663764):
