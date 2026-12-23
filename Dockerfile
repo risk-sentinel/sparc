@@ -98,7 +98,17 @@ ARG HDF_LIBS_COMMIT=b556f22f1339219e9db5fd4a755e1b0217fe7845
 # deferrals before their 2026-12-21 review dates. rpm and rpm-libs move -29 ->
 # -31.el10_3 (both stripped below); nothing else changed (arm64 rpm lists
 # compared, 98 packages each).
-ARG UBI_IMAGE=registry.access.redhat.com/ubi10/ubi-minimal@sha256:5d4c239582d5bb9e080ccc7f766330852edd66c3dc43dcb0f7c1d4ab39055b51
+#
+# Bumped 2026-12-23 (v2.0.2, owner, sparc-85b): release 1797938795, built
+# 2026-12-22 for amd64, arm64, ppc64le and s390x. glibc, glibc-common and
+# glibc-minimal-langpack 2.39-147.el10_3.2 -> 2.39-147.el10_3.3 is Red Hat's
+# fix (RHSA-2026:116484) for CVE-2026-146838 (HIGH: a wcrtomb buffer overflow
+# past MB_CUR_MAX), which the security gate's container scan began reporting
+# when the fix was published. sqlite-libs 3.46.1-7.el10_3 -> -8.el10_3 is Red
+# Hat's fix (RHSA-2026:120622) for CVE-2026-154739 and CVE-2026-154740,
+# retiring those deferrals. libxml2 moves 2.12.5-15.el10_3.2 -> .3; nothing
+# else changed (rpm lists compared on amd64 and arm64, 98 packages each).
+ARG UBI_IMAGE=registry.access.redhat.com/ubi10/ubi-minimal@sha256:370f1ad9dd0476c032fd13e8d62804ae1d076721300eaa28146ca4c9a9fe0686
 
 # ── hdf-builder: hdf-cli compiled from source, toolchain pinned (#1001) ──────
 # This used to be a release-tarball download (script/dev/install-hdf.sh, then
