@@ -12,6 +12,11 @@
 # It matches attribution FORMS, never the bare word "Claude": the repository
 # legitimately names CLAUDE.md, .claude/ paths and the claude-code-guide agent.
 #
+# The two trailer forms (co-author, session) are matched at the start of a
+# line, after any run of spaces and "#" (sparc-jg4): `git commit -m` and `-F`
+# record # lines, so a commented trailer reaches history like any other, and a
+# second # does not hide it. Prose that names a trailer mid-line is not one.
+#
 # Usage:
 #   bin/attribution_check [FILE...]              text from the files, or stdin
 #   bin/attribution_check --commits BASE..HEAD   every commit message in the range
@@ -57,14 +62,14 @@
 module AttributionCheck
   PATTERNS = [
     # A co-author trailer naming an AI assistant or an Anthropic address.
-    /^\s*co-authored-by:.*(?:\bclaude\b|@anthropic\.com)/i,
+    /^[\s#]*co-authored-by:.*(?:\bclaude\b|@anthropic\.com)/i,
     # The assistant's "Generated with Claude Code" footer, with or without the
     # emoji, the link markup, or a particular casing.
     /generated\s+with\s+\[?claude\s+code/i,
     # A Claude Code session or artifact link.
     %r{claude\.ai/code/(?:session_|artifact/)}i,
     # A session trailer.
-    /^\s*claude-session:/i
+    /^[\s#]*claude-session:/i
   ].freeze
 
   module_function

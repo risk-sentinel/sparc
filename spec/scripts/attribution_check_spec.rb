@@ -50,7 +50,22 @@ RSpec.describe "bin/attribution_check" do
       "an upper-case artifact URL" =>
         "Body.\n\nHTTPS://CLAUDE.AI/CODE/ARTIFACT/C3F0AF3E\n",
       "the footer with doubled spaces and a tab" =>
-        "Body.\n\nGenerated  with\t[Claude   Code](https://claude.com/claude-code)\n"
+        "Body.\n\nGenerated  with\t[Claude   Code](https://claude.com/claude-code)\n",
+      # sparc-jg4: `git commit -m` and `-F` record # lines, so a trailer behind
+      # a # reaches history. Any run of # and spaces counts (owner decision
+      # 2026-12-23: a second # does not hide it either).
+      "a co-author trailer behind a # (git commit -m records # lines)" =>
+        "fix: a thing\n\n# Co-authored-by: Claude <noreply@anthropic.com>\n",
+      "a co-author trailer with only an anthropic.com address, right behind a #" =>
+        "fix: a thing\n\n#Co-authored-by: Assistant <bot@anthropic.com>\n",
+      "an indented Claude-Session trailer behind a #" =>
+        "fix: a thing\n\n  # Claude-Session: x\n",
+      "a co-author trailer behind two #" =>
+        "fix: a thing\n\n## Co-authored-by: Claude <noreply@anthropic.com>\n",
+      "a Claude-Session trailer behind three #" =>
+        "fix: a thing\n\n### Claude-Session: 3f0c2a\n",
+      "a co-author trailer behind # #" =>
+        "fix: a thing\n\n# # Co-authored-by: Claude <noreply@anthropic.com>\n"
     }.each do |label, text|
       it "rejects #{label}" do
         out, _err, status = check(text)
@@ -180,7 +195,17 @@ RSpec.describe "bin/attribution_check" do
       "a line starting with a claude-session- name" =>
         "claude-session-cleanup is the script name\n",
       "'Generated' and 'Claude Code' without 'with' between them" =>
-        "Generated Claude Code docs index\n"
+        "Generated Claude Code docs index\n",
+      # sparc-jg4: the # allowance is for the trailer forms at the start of a
+      # line, nothing wider.
+      "the dependabot co-author trailer behind a #" =>
+        "bump rack\n\n# Co-authored-by: dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>\n",
+      "prose naming a ## Co-authored-by: Claude trailer mid-line" =>
+        "docs: the hook refuses a ## Co-authored-by: Claude trailer\n",
+      "a Markdown heading naming CLAUDE.md" =>
+        "## CLAUDE.md\n",
+      "a # line starting with a claude-session- name" =>
+        "# claude-session-cleanup is the script name\n"
     }.each do |label, text|
       it "accepts #{label}" do
         out, err, status = check(text)
@@ -268,6 +293,24 @@ RSpec.describe "bin/attribution_check" do
       out, _err, status = run_in_repo("--github-event", event(body: pr_1462_body, **shas.slice(:base, :head)))
       expect(status.exitstatus).to eq(1)
       expect(out.lines.map(&:chomp)).to eq([ "::error title=No AI attribution::commit #{shas[:second][0, 12]}:3: #{trailer}" ])
+    end
+
+    # sparc-jg4: a # trailer reaches a commit through `git commit -m`, and a PR
+    # body through a pasted message.
+    it "rejects a # trailer in a commit, naming the commit and line" do
+      shas = build_pr("two\n\n# #{trailer}")
+      out, _err, status = run_in_repo("--commits", "#{shas[:base]}..#{shas[:head]}")
+      expect(status.exitstatus).to eq(1)
+      expect(out.lines.map(&:chomp)).to eq([ "commit #{shas[:second][0, 12]}:3: # #{trailer}" ])
+    end
+
+    it "rejects a # trailer in the PR body when the commits are clean, as an annotation" do
+      shas = build_pr("two")
+      body = "#{pr_1462_body}\n# #{trailer}\n"
+      out, _err, status = run_in_repo("--github-event", event(body: body, **shas.slice(:base, :head)))
+      expect(status.exitstatus).to eq(1)
+      line = pr_1462_body.lines.size + 2
+      expect(out.lines.map(&:chomp)).to eq([ "::error title=No AI attribution::PR body:#{line}: # #{trailer}" ])
     end
 
     it "escapes the annotation text as GitHub workflow commands require (% CR LF)" do
