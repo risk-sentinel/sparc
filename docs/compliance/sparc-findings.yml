@@ -390,13 +390,14 @@ findings:
     - description: the image configures no Kerberos realm and no auth_to_local rule - /etc/krb5.conf has no
         default_realm and only commented examples under [realms] and [domain_realm], its one include
         (/etc/krb5.conf.d/crypto-policies) sets permitted_enctypes only, and no file under /etc names
-        auth_to_local (sparc:v2.0.2 cde57a5e3d05, measured 2026-12-23)
+        auth_to_local (sparc:v2.0.2 cde57a5e3d05, measured 2026-12-23, and the release-v1 build sparc:v1.17.13 56a56ddcd8ce, measured 2026-12-24, with the same result)
     - description: nothing in the image accepts Kerberos logins - kinit, klist, kadmin, kadmind, krb5kdc,
-        kdb5_util, ksu, k5srvutil and sshd are all absent (sparc:v2.0.2 cde57a5e3d05, measured 2026-12-23);
+        kdb5_util, ksu, k5srvutil and sshd are all absent (sparc:v2.0.2 cde57a5e3d05, measured 2026-12-23, and the release-v1 build sparc:v1.17.13 56a56ddcd8ce, measured 2026-12-24, with the same result);
         auth_to_local mapping runs in a service that authenticates incoming principals, and SPARC is not one
     - description: SPARC uses no Kerberos or GSSAPI - no code in app/, lib/, bin/ or config/ and no gem in
         Gemfile.lock references it, so no sign-in mode accepts a Kerberos ticket; Puma serves HTTP, and
-        krb5-libs is present only because libpq links libgssapi_krb5 (checked 2026-12-23)
+        krb5-libs is present only because libpq links libgssapi_krb5 (checked 2026-12-23, and on the
+        release-v1 tree and image 2026-12-24 with the same result)
     kev_checked: '2026-12-23'
     kev_listed: false
 - cve_id: rb/csrf-protection-disabled

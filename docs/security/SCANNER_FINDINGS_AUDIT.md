@@ -41,6 +41,28 @@ or whenever a new suppression is added.
 > and CVE-2026-144715, and libpq CVE-2026-116328; each is deferred under its
 > own entry. Every finding on the new image was already on the old one.
 
+> **Release-v1 measurement (2026-12-24, sparc-876).** The 2026-12-23
+> base image move and krb5 deferral above, with the 2026-12-23 gem fixes
+> (rubyzip 3.9.0; bootsnap 1.27.1, kamal 2.13.0, rdoc 8.2.0), are carried
+> to release-v1 and re-measured on the v1 build `sparc:v1.17.13`
+> `56a56ddcd8ce` (arm64, RHEL 10.3, UBI 10 base 1797938795). Image scans,
+> not SBOMs, with grype 0.115.0 (DB built 2026-12-24 06:22 UTC) and
+> Trivy 0.74.0 (DB 2026-12-24 13:16 UTC):
+>
+> | Image | grype High | grype Medium | grype Low | Trivy High |
+> |---|---|---|---|---|
+> | `sparc:v1.17.13` with these changes (`56a56ddcd8ce`) | **4** | 60 | 41 | 0 |
+>
+> grype reports the same four Highs as on main's `cde57a5e3d05`: krb5-libs
+> CVE-2026-144713 (deferred, requested for the owner's `/approve-deviation`
+> on the release-v1 PR), CVE-2026-137717 and CVE-2026-144715, and libpq
+> CVE-2026-116328. sqlite-libs is 3.46.1-8.el10_3 and neither scanner reports
+> CVE-2026-154739 or CVE-2026-154740. The krb5 measurements hold on the v1
+> image: `/etc/krb5.conf` has no `default_realm` and empty `[realms]` and
+> `[domain_realm]`, no file under `/etc` names `auth_to_local`, and kinit,
+> klist, kadmin, kadmind, krb5kdc, kdb5_util, ksu, k5srvutil and sshd are
+> absent. No ELF file of 340 links libsqlite3.
+
 > **Release-v1 measurement (2026-12-20).** The 2026-12-15 register
 > review, the Go 1.26.12 `hdf` build and the 2026-12-19 gem fixes and
 > deferrals below were made and measured on main's `sparc:v2.0.2` images.
