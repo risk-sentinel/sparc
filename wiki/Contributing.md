@@ -27,7 +27,12 @@ in the main repo — this page summarizes them.
    `docs/compliance/nist-sp800-53-rev5-mapping.md`, the OSCAL CDEFs under
    `docs/compliance/oscal/cdefs/`, and inline NIST control comments.
 8. Run the **full** test suite (`bundle exec rspec`) and `bundle exec rubocop`
-   before pushing.
+   before pushing. The repository's git hooks (`bin/setup`, or
+   `bin/install-git-hooks` once per clone) check every commit as you make it:
+   the message for assistant attribution, and the staged content with Gitleaks,
+   RuboCop and Ruff at CI's pinned versions. See
+   [CONTRIBUTING.md, "Git hooks"](https://github.com/risk-sentinel/sparc/blob/main/CONTRIBUTING.md#git-hooks)
+   for what they need installed.
 9. Open a PR referencing the issue; the owner merges.
 
 ## Migration safety

@@ -44,6 +44,12 @@
       "comment": "pr-checklist.yml has no path filter \u2014 must run + pass on every PR. If this is ever skipped, treat as a CI bug."
     },
     {
+      "checkName": "No AI attribution",
+      "workflow": ".github/workflows/pr-checklist.yml",
+      "alwaysRequired": true,
+      "comment": "sparc-o19: bin/attribution_check on the PR body and every commit on the PR. Same workflow, no path filter \u2014 must run + pass on every PR."
+    },
+    {
       "checkName": "lint",
       "workflow": ".github/workflows/ci.yml",
       "workflowFilterName": "app_code",

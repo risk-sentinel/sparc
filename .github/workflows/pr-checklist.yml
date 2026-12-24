@@ -48,3 +48,26 @@ jobs:
           fi
 
           echo "All $TOTAL checklist items are checked."
+
+  # sparc-o19 — no AI-assistant attribution in the PR body or in any commit on
+  # the PR (docs/dev/issue_rules.md). The patterns live in bin/attribution_check
+  # only; this job calls it, as the commit-msg hook does, so local and CI
+  # cannot disagree. It is the backstop for a commit made where the hooks are
+  # not enabled, or with --no-verify.
+  attribution:
+    name: No AI attribution
+    runs-on: ubuntu-latest
+    steps:
+      # Full history so base..head (the PR's own commits) is present. No
+      # credentials are kept: the job only reads.
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # The event file carries the body as written, and the base and head
+      # commits; the script reports each match as "PR body:<line>" or
+      # "commit <sha>:<line>". Standard-library Ruby: the runner's own.
+      - name: Check the PR body and every commit on the PR
+        run: ruby bin/attribution_check --github-event "$GITHUB_EVENT_PATH"
