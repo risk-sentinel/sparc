@@ -198,6 +198,24 @@ RSpec.describe FileUploadable do
         expect { harness.validate_syntactic_structure!(fake, "yaml") }
           .to raise_error(/not valid YAML/)
       end
+
+      # GHSA-cc8r-2g8f-7gh9 (sparc-d54): psych < 5.5.2 builds a single-element
+      # !!omap entry twice, so each nesting level (11 bytes) doubles the work.
+      # This 331-byte document would run far past the 5 s structural timeout
+      # on psych 5.2.2 (depth 22 alone took 5.75 s), holding the Puma thread.
+      # The fixed psych refuses Psych::Omap under safe_load straight away.
+      it "refuses a nested single-element !!omap document at once (GHSA-cc8r)" do
+        depth = 30
+        bytes = ("!!omap [[" * depth) + "x" + ("]]" * depth)
+        fake = fake_upload(filename: "omap.yaml", bytes: bytes)
+
+        started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        expect { harness.validate_syntactic_structure!(fake, "yaml") }
+          .to raise_error(Psych::DisallowedClass, /Psych::Omap/)
+        elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
+
+        expect(elapsed).to be < 1.0
+      end
     end
 
     context "xml / xccdf" do
