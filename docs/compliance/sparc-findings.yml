@@ -367,70 +367,42 @@ findings:
         realm SPARC does not run
     kev_checked: '2026-12-19'
     kev_listed: false
-- cve_id: CVE-2026-154739
-  package: sqlite-libs
-  installed_version: 3.46.1-7.el10_3
+- cve_id: CVE-2026-144713
+  package: krb5-libs
+  installed_version: 1.21.3-11.el10_3.2
   fixed_version: none available upstream (not-fixed)
   severity: HIGH
   disposition: deferred
-  rationale: 'NEW 2026-12-19 (sparc-42u): reported by a grype 0.115.0 (DB v6.1.10 built 2026-12-19 06:18 UTC) image scan of sparc:v2.0.2 2d6f05e0d6e3 (arm64, RHEL 10.3, UBI 10 base release 1797228972), not an SBOM (#862), in sqlite-libs 3.46.1-7.el10_3. In SQLite built with FTS5, a NEAR query against an FTS5 table with pgsz=65536 rewrites a truncated position list past the end of a heap buffer in fts5ExprNearIsMatch(), which can run code in the host process (CWE-122; CVSS 3.1 7.8, AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H). Red Hat, read 2026-12-19: Important, sqlite Affected on RHEL 10, no package to take. Not in CISA KEV (catalog 2026.12.18). NOT INTRODUCED BY A CODE CHANGE: Red Hat published it 2026-12-17, after the 2026-12-16 scans. Deferred as a POA&M with a risk_adjustment deviation until Red Hat ships a fix, which the next image build then takes; requested for the owner''s approval.'
+  rationale: 'NEW 2026-12-23 (sparc-85b): reported by a grype 0.115.0 (DB v6.1.11 built 2026-12-23 06:20 UTC) image scan of sparc:v2.0.2 cde57a5e3d05 (arm64, RHEL 10.3, UBI 10 base release 1797938795), not an SBOM (#862), in krb5-libs 1.21.3-11.el10_3.2; it is the same package in the previous base. An attacker who controls a Kerberos realm with a trust path to the local realm issues tickets whose client principals match rule-based auth_to_local directives written for principals of other realms, so a service that maps Kerberos principals to local accounts can map a foreign principal to the wrong account (CWE-289; CVSS 3.1 8.2, AV:N/AC:H/PR:L/UI:N/S:C/C:H/I:H/A:N; fixed upstream in MIT krb5 1.22.4). Red Hat, read 2026-12-23: Important, krb5 Affected on RHEL 10, no package to take (the only fix, RHSA-2026:119181, is for Red Hat Hardened Images). Not in CISA KEV (catalog 2026.12.22). NOT INTRODUCED BY A CODE CHANGE: Red Hat published it 2026-12-15 and grype first reported it on the #1479 security run of 2026-12-23 02:22 UTC, after #1476 passed. Deferred as a POA&M with a risk_adjustment deviation until Red Hat ships a fix, which the next image build then takes; requested for the owner''s approval.'
   nist_control: si-2
   reviewed_by: '@clem-field'
-  discovery_date: '2026-12-19'
-  next_review_date: '2027-01-18'
+  discovery_date: '2026-12-23'
+  next_review_date: '2027-01-22'
   deviation:
     type: risk_adjustment
     risk_status: deviation-approved
     approved_by: "@clem-field"
-    approved_in: "risk-sentinel/sparc#1470"
-    approved_at: "2026-12-20"
+    approved_in: "risk-sentinel/sparc#1483"
+    approved_at: "2026-12-25"
     approval_mechanism: approve-deviation-comment
     adjusted_severity: LOW
-    adjustment_rationale: HIGH grades a process that runs attacker-supplied SQL against SQLite. Nothing in
-      the image uses SQLite (measured 2026-12-19, below). No fix exists to apply, so the residual is what
-      is being accepted until Red Hat ships one.
+    adjustment_rationale: HIGH grades a service that accepts Kerberos authentication from a trusted foreign
+      realm and maps principals to local accounts with auth_to_local rules. The image runs no such service
+      and configures no realm or rule (measured 2026-12-23, below). No fix exists to apply, so the residual
+      is what is being accepted until Red Hat ships one.
     mitigating_factors:
-    - description: no file in the image links libsqlite3 - ldd over all 340 ELF files finds none (control -
-        it shows the pg extension linking libpq), and the name appears only in libsqlite3.so itself, the
-        linker cache, the rpm database and the text of one spec; there is no sqlite3 CLI, and SPARC's
-        database is PostgreSQL through the pg gem (sparc:v2.0.2 2d6f05e0d6e3, measured 2026-12-19, and the
-        release-v1 build sparc:v1.17.13 c57a1708b5bb, measured 2026-12-20, with the same result)
-    - description: exploitation needs the ability to run SQL against an SQLite database (CVSS 3.1 PR:L,
-        AV:L); SPARC opens no SQLite database
-    kev_checked: '2026-12-19'
-    kev_listed: false
-- cve_id: CVE-2026-154740
-  package: sqlite-libs
-  installed_version: 3.46.1-7.el10_3
-  fixed_version: none available upstream (not-fixed)
-  severity: HIGH
-  disposition: deferred
-  rationale: 'NEW 2026-12-19 (sparc-42u): reported by a grype 0.115.0 (DB v6.1.10 built 2026-12-19 06:18 UTC) image scan of sparc:v2.0.2 2d6f05e0d6e3 (arm64, RHEL 10.3, UBI 10 base release 1797228972), not an SBOM (#862), in sqlite-libs 3.46.1-7.el10_3. In SQLite built with FTS5, a crafted FTS5 index lets a prefix MATCH query write past a heap buffer in fts5MergePrefixLists(), which can run code in the host process; the attacker supplies a malicious database file or runs SQL that builds the malformed index (CWE-122; CVSS 3.1 7.8, AV:L/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H). Red Hat, read 2026-12-19: Important, sqlite Affected on RHEL 10, no package to take. Not in CISA KEV (catalog 2026.12.18). NOT INTRODUCED BY A CODE CHANGE: Red Hat published it 2026-12-17, after the 2026-12-16 scans. Deferred as a POA&M with a risk_adjustment deviation until Red Hat ships a fix, which the next image build then takes; requested for the owner''s approval.'
-  nist_control: si-2
-  reviewed_by: '@clem-field'
-  discovery_date: '2026-12-19'
-  next_review_date: '2027-01-18'
-  deviation:
-    type: risk_adjustment
-    risk_status: deviation-approved
-    approved_by: "@clem-field"
-    approved_in: "risk-sentinel/sparc#1470"
-    approved_at: "2026-12-20"
-    approval_mechanism: approve-deviation-comment
-    adjusted_severity: LOW
-    adjustment_rationale: HIGH grades a process that opens an attacker-supplied SQLite database or runs
-      attacker SQL. Nothing in the image uses SQLite (measured 2026-12-19, below). No fix exists to apply,
-      so the residual is what is being accepted until Red Hat ships one.
-    mitigating_factors:
-    - description: no file in the image links libsqlite3 - ldd over all 340 ELF files finds none (control -
-        it shows the pg extension linking libpq), and the name appears only in libsqlite3.so itself, the
-        linker cache, the rpm database and the text of one spec; there is no sqlite3 CLI, and SPARC's
-        database is PostgreSQL through the pg gem (sparc:v2.0.2 2d6f05e0d6e3, measured 2026-12-19, and the
-        release-v1 build sparc:v1.17.13 c57a1708b5bb, measured 2026-12-20, with the same result)
-    - description: SPARC opens no SQLite database, so no user can supply one or build an FTS5 index in it;
-        no code in app/ or lib/ and no gem in Gemfile.lock references sqlite; config/ mentions it once, in a
-        comment in config/deploy.yml, the Rails-generated Kamal template (checked 2026-12-19)
-    kev_checked: '2026-12-19'
+    - description: the image configures no Kerberos realm and no auth_to_local rule - /etc/krb5.conf has no
+        default_realm and only commented examples under [realms] and [domain_realm], its one include
+        (/etc/krb5.conf.d/crypto-policies) sets permitted_enctypes only, and no file under /etc names
+        auth_to_local (sparc:v2.0.2 cde57a5e3d05, measured 2026-12-23, and the release-v1 build sparc:v1.17.13 56a56ddcd8ce, measured 2026-12-24, with the same result)
+    - description: nothing in the image accepts Kerberos logins - kinit, klist, kadmin, kadmind, krb5kdc,
+        kdb5_util, ksu, k5srvutil and sshd are all absent (sparc:v2.0.2 cde57a5e3d05, measured 2026-12-23, and the release-v1 build sparc:v1.17.13 56a56ddcd8ce, measured 2026-12-24, with the same result);
+        auth_to_local mapping runs in a service that authenticates incoming principals, and SPARC is not one
+    - description: SPARC uses no Kerberos or GSSAPI - no code in app/, lib/, bin/ or config/ and no gem in
+        Gemfile.lock references it, so no sign-in mode accepts a Kerberos ticket; Puma serves HTTP, and
+        krb5-libs is present only because libpq links libgssapi_krb5 (checked 2026-12-23, and on the
+        release-v1 tree and image 2026-12-24 with the same result)
+    kev_checked: '2026-12-23'
     kev_listed: false
 - cve_id: rb/csrf-protection-disabled
   package: sparc (application code — CodeQL rb/csrf-protection-disabled)

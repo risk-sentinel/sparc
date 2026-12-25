@@ -3859,3 +3859,72 @@ findings:
     kev_listed: false
   verified_absent_on: '2026-12-15'
   verified_by: grype 0.115.0 (DB v6.1.10 built 2026-12-15 06:25 UTC) and Trivy 0.74.0 (DB 2026-12-15 07:15 UTC), image scans of sparc:v2.0.2 3cc117e5d2fe (arm64, RHEL 10.3, base 1797228972), cyrus-sasl-lib 2.1.28-30.el10_2 (unchanged; not reported); on release-v1, absent from grype 0.115.0 (DB v6.1.10 built 2026-12-19 06:18 UTC) and Trivy 0.74.0 (DB 2026-12-19 19:08 UTC) image scans of sparc:v1.17.13 c57a1708b5bb (arm64, base 1797228972, built 2026-12-20 from bdb47ffa), cyrus-sasl-lib 2.1.28-30.el10_2
+- cve_id: CVE-2026-154739
+  package: sqlite-libs
+  installed_version: 3.46.1-7.el10_3
+  fixed_version: 3.46.1-8.el10_3 (RHSA-2026:120622)
+  severity: HIGH
+  disposition: remediated
+  rationale: 'REMEDIATED (2026-12-23, sparc-85b: UBI 10 base release 1797938795 carries sqlite-libs 3.46.1-8.el10_3, Red Hat''s fix, RHSA-2026:120622 of 2026-12-21). NEW 2026-12-19 (sparc-42u): reported by a grype 0.115.0 (DB v6.1.10 built 2026-12-19 06:18 UTC) image scan of sparc:v2.0.2 2d6f05e0d6e3 (arm64, RHEL 10.3, UBI 10 base release 1797228972), not an SBOM (#862), in sqlite-libs 3.46.1-7.el10_3. In SQLite built with FTS5, a NEAR query against an FTS5 table with pgsz=65536 rewrites a truncated position list past the end of a heap buffer in fts5ExprNearIsMatch(), which can run code in the host process (CWE-122; CVSS 3.1 7.8, AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H). Red Hat, read 2026-12-19: Important, sqlite Affected on RHEL 10, no package to take. Not in CISA KEV (catalog 2026.12.18). NOT INTRODUCED BY A CODE CHANGE: Red Hat published it 2026-12-17, after the 2026-12-16 scans. Deferred as a POA&M with a risk_adjustment deviation until Red Hat ships a fix, which the next image build then takes; requested for the owner''s approval.'
+  nist_control: si-2
+  reviewed_by: '@clem-field'
+  discovery_date: '2026-12-19'
+  next_review_date: '2027-01-18'
+  deviation:
+    type: risk_adjustment
+    risk_status: deviation-approved
+    approved_by: "@clem-field"
+    approved_in: "risk-sentinel/sparc#1469"
+    approved_at: "2026-12-20"
+    approval_mechanism: approve-deviation-comment
+    adjusted_severity: LOW
+    adjustment_rationale: HIGH grades a process that runs attacker-supplied SQL against SQLite. Nothing in
+      the image uses SQLite (measured 2026-12-19, below). No fix exists to apply, so the residual is what
+      is being accepted until Red Hat ships one.
+    mitigating_factors:
+    - description: no file in the image links libsqlite3 - ldd over all 340 ELF files finds none (control -
+        it shows the pg extension linking libpq), and the name appears only in libsqlite3.so itself, the
+        linker cache, the rpm database and the text of one spec; there is no sqlite3 CLI, and SPARC's
+        database is PostgreSQL through the pg gem (sparc:v2.0.2 2d6f05e0d6e3, measured 2026-12-19, and the
+        release-v1 build sparc:v1.17.13 c57a1708b5bb, measured 2026-12-20, with the same result)
+    - description: exploitation needs the ability to run SQL against an SQLite database (CVSS 3.1 PR:L,
+        AV:L); SPARC opens no SQLite database
+    kev_checked: '2026-12-19'
+    kev_listed: false
+  verified_absent_on: '2026-12-23'
+  verified_by: grype 0.115.0 (DB v6.1.11 built 2026-12-23 06:20 UTC) and Trivy 0.74.0, image scan of sparc:v2.0.2 cde57a5e3d05 (arm64, RHEL 10.3, UBI 10 base release 1797938795), sqlite-libs 3.46.1-8.el10_3; on release-v1, absent from grype 0.115.0 (DB v6.1.11 built 2026-12-24 06:22 UTC) and Trivy 0.74.0 (DB 2026-12-24 13:16 UTC) image scans of sparc:v1.17.13 56a56ddcd8ce (arm64, RHEL 10.3, UBI 10 base release 1797938795), sqlite-libs 3.46.1-8.el10_3
+- cve_id: CVE-2026-154740
+  package: sqlite-libs
+  installed_version: 3.46.1-7.el10_3
+  fixed_version: 3.46.1-8.el10_3 (RHSA-2026:120622)
+  severity: HIGH
+  disposition: remediated
+  rationale: 'REMEDIATED (2026-12-23, sparc-85b: UBI 10 base release 1797938795 carries sqlite-libs 3.46.1-8.el10_3, Red Hat''s fix, RHSA-2026:120622 of 2026-12-21). NEW 2026-12-19 (sparc-42u): reported by a grype 0.115.0 (DB v6.1.10 built 2026-12-19 06:18 UTC) image scan of sparc:v2.0.2 2d6f05e0d6e3 (arm64, RHEL 10.3, UBI 10 base release 1797228972), not an SBOM (#862), in sqlite-libs 3.46.1-7.el10_3. In SQLite built with FTS5, a crafted FTS5 index lets a prefix MATCH query write past a heap buffer in fts5MergePrefixLists(), which can run code in the host process; the attacker supplies a malicious database file or runs SQL that builds the malformed index (CWE-122; CVSS 3.1 7.8, AV:L/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H). Red Hat, read 2026-12-19: Important, sqlite Affected on RHEL 10, no package to take. Not in CISA KEV (catalog 2026.12.18). NOT INTRODUCED BY A CODE CHANGE: Red Hat published it 2026-12-17, after the 2026-12-16 scans. Deferred as a POA&M with a risk_adjustment deviation until Red Hat ships a fix, which the next image build then takes; requested for the owner''s approval.'
+  nist_control: si-2
+  reviewed_by: '@clem-field'
+  discovery_date: '2026-12-19'
+  next_review_date: '2027-01-18'
+  deviation:
+    type: risk_adjustment
+    risk_status: deviation-approved
+    approved_by: "@clem-field"
+    approved_in: "risk-sentinel/sparc#1469"
+    approved_at: "2026-12-20"
+    approval_mechanism: approve-deviation-comment
+    adjusted_severity: LOW
+    adjustment_rationale: HIGH grades a process that opens an attacker-supplied SQLite database or runs
+      attacker SQL. Nothing in the image uses SQLite (measured 2026-12-19, below). No fix exists to apply,
+      so the residual is what is being accepted until Red Hat ships one.
+    mitigating_factors:
+    - description: no file in the image links libsqlite3 - ldd over all 340 ELF files finds none (control -
+        it shows the pg extension linking libpq), and the name appears only in libsqlite3.so itself, the
+        linker cache, the rpm database and the text of one spec; there is no sqlite3 CLI, and SPARC's
+        database is PostgreSQL through the pg gem (sparc:v2.0.2 2d6f05e0d6e3, measured 2026-12-19, and the
+        release-v1 build sparc:v1.17.13 c57a1708b5bb, measured 2026-12-20, with the same result)
+    - description: SPARC opens no SQLite database, so no user can supply one or build an FTS5 index in it;
+        no code in app/ or lib/ and no gem in Gemfile.lock references sqlite; config/ mentions it once, in a
+        comment in config/deploy.yml, the Rails-generated Kamal template (checked 2026-12-19)
+    kev_checked: '2026-12-19'
+    kev_listed: false
+  verified_absent_on: '2026-12-23'
+  verified_by: grype 0.115.0 (DB v6.1.11 built 2026-12-23 06:20 UTC) and Trivy 0.74.0, image scan of sparc:v2.0.2 cde57a5e3d05 (arm64, RHEL 10.3, UBI 10 base release 1797938795), sqlite-libs 3.46.1-8.el10_3; on release-v1, absent from grype 0.115.0 (DB v6.1.11 built 2026-12-24 06:22 UTC) and Trivy 0.74.0 (DB 2026-12-24 13:16 UTC) image scans of sparc:v1.17.13 56a56ddcd8ce (arm64, RHEL 10.3, UBI 10 base release 1797938795), sqlite-libs 3.46.1-8.el10_3
