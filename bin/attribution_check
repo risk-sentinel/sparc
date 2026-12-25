@@ -1,0 +1,150 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# sparc-o19 — the ONE definition of AI-assistant attribution for this repository
+# (docs/dev/issue_rules.md, "No AI-assistant attribution anywhere in the
+# repository or its artifacts"). Every guard calls this script; none copies the
+# patterns:
+#   - .githooks/commit-msg          the commit message being written
+#   - the PR Checklist workflow     the PR body and every commit on the PR
+#   - the maintainer's local Claude Code PreToolUse guard
+#
+# It matches attribution FORMS, never the bare word "Claude": the repository
+# legitimately names CLAUDE.md, .claude/ paths and the claude-code-guide agent.
+#
+# The two trailer forms (co-author, session) are matched at the start of a
+# line, after any run of spaces and "#" (sparc-jg4): `git commit -m` and `-F`
+# record # lines, so a commented trailer reaches history like any other, and a
+# second # does not hide it. Prose that names a trailer mid-line is not one.
+#
+# Usage:
+#   bin/attribution_check [FILE...]              text from the files, or stdin
+#   bin/attribution_check --commits BASE..HEAD   every commit message in the range
+#   bin/attribution_check --github-event PATH    a pull_request event: its body, and
+#                                                every commit on the PR (base..head)
+#
+# Exit 0 = clean; 1 = attribution found (each match printed as
+# "<source>:<line>: <text>"; with --github-event, as a GitHub error annotation
+# "::error title=No AI attribution::<source>:<line>: <text>"); 2 = it could
+# not check (usage, input, git, a StandardError raised during the check, or a
+# standard library that will not load). Ruby itself exits 1 on an uncaught
+# error, so those are caught and turned into 2, and the commit-msg hook can
+# tell "found" from "could not run".
+#
+# Exit 1 is not proof of a finding in two cases, which no rescue here turns
+# into 2:
+#   - Ruby cannot start the script, so it exits 1 before any line here runs:
+#     the file is missing, unreadable or a directory; it does not parse (a
+#     syntax error, or syntax newer than the Ruby running it); or RUBYOPT is
+#     bad (an unknown or disallowed switch, or a library that will not load).
+#   - An exception that is not a StandardError is raised during the check
+#     (SystemStackError, NoMemoryError, a ScriptError such as
+#     NotImplementedError): the check rescues StandardError only. A signal
+#     (Interrupt, TERM) exits 128+n instead, which the hook reports as
+#     could not run.
+# The commit-msg hook checks that the checker is a regular file before running
+# it, which covers missing and directory. It reports the other cases as
+# attribution. Every caller still refuses on exit 1, so none of them is silent.
+#
+# The opposite failure, exit 0 on everything (an empty file, or one cut short
+# before its entry point), would pass attribution silently. commit-msg runs the
+# checker on a known trailer first and refuses unless that exits 1. The other
+# callers do not self-test. For CI, a PR that changes this file must pass the
+# required test job (its path filter covers bin/**), and
+# spec/scripts/attribution_check_spec.rb fails there if the checker stops
+# detecting. The local Claude Code guard runs the checker in the command's
+# worktree, or else origin/main's committed copy, or else another worktree's.
+#
+# Standard library only, and no syntax or methods newer than the Ruby a git
+# client may fall back to (macOS ships 2.6): it runs from git hooks and on a
+# bare CI runner, outside Bundler.
+
+module AttributionCheck
+  PATTERNS = [
+    # A co-author trailer naming an AI assistant or an Anthropic address.
+    /^[\s#]*co-authored-by:.*(?:\bclaude\b|@anthropic\.com)/i,
+    # The assistant's "Generated with Claude Code" footer, with or without the
+    # emoji, the link markup, or a particular casing.
+    /generated\s+with\s+\[?claude\s+code/i,
+    # A Claude Code session or artifact link.
+    %r{claude\.ai/code/(?:session_|artifact/)}i,
+    # A session trailer.
+    /^[\s#]*claude-session:/i
+  ].freeze
+
+  module_function
+
+  def matches(text, source)
+    # Read as UTF-8 whatever the locale (a hook may run with no LANG at all),
+    # and replace invalid bytes rather than fail on them.
+    text = text.dup.force_encoding(Encoding::UTF_8).scrub
+    # Plain each/select/map (no filter_map): see the Ruby note above.
+    text.each_line.with_index(1)
+        .select { |line, _number| PATTERNS.any? { |pattern| pattern.match?(line.chomp) } }
+        .map { |line, number| "#{source}:#{number}: #{line.chomp}" }
+  end
+
+  def git(*args)
+    out, err, status = Open3.capture3("git", *args)
+    raise ArgumentError, "git #{args.join(' ')} failed: #{err.strip}" unless status.success?
+
+    out
+  end
+
+  def commit_matches(range)
+    git("rev-list", "--reverse", range).split.flat_map do |sha|
+      matches(git("log", "-1", "--format=%B", sha), "commit #{sha[0, 12]}")
+    end
+  end
+
+  def event_matches(path)
+    pr = JSON.parse(File.read(path)).fetch("pull_request")
+    head = pr.fetch("head").fetch("sha")
+    base = pr.fetch("base").fetch("sha")
+    # BASE..HEAD is what the head reaches and the target branch does not: the
+    # PR's own commits, never history already on the target branch.
+    matches(pr["body"].to_s, "PR body") + commit_matches("#{base}..#{head}")
+  end
+
+  # A GitHub Actions error annotation for one match, escaped as workflow
+  # commands require (% first, then CR and LF).
+  def annotation(match)
+    text = match.gsub("%", "%25").gsub("\r", "%0D").gsub("\n", "%0A")
+    "::error title=No AI attribution::#{text}"
+  end
+
+  def run(argv, stdin)
+    annotate = argv.first == "--github-event"
+    found =
+      case argv.first
+      when "--commits"
+        raise ArgumentError, "--commits needs BASE..HEAD" unless argv.size == 2
+
+        commit_matches(argv[1])
+      when "--github-event"
+        raise ArgumentError, "--github-event needs the event file" unless argv.size == 2
+
+        event_matches(argv[1])
+      when nil
+        matches(stdin.read, "stdin")
+      else
+        argv.flat_map { |file| matches(File.read(file), file) }
+      end
+    found.each { |line| puts(annotate ? annotation(line) : line) }
+    found.empty? ? 0 : 1
+  rescue StandardError => e
+    warn "attribution_check: #{e.message}"
+    2
+  end
+end
+
+if $PROGRAM_NAME == __FILE__
+  begin
+    require "json"
+    require "open3"
+  rescue ScriptError, StandardError => e
+    warn "attribution_check: could not load the standard library: #{e.class}: #{e.message.lines.first}"
+    exit 2
+  end
+  exit AttributionCheck.run(ARGV, $stdin)
+end
