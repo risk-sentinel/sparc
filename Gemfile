@@ -32,15 +32,15 @@ gem "roo", "~> 4.0.0"              # .xlsx file parsing (MIT)
 # gem is GPL-3.0-only and incompatible with SPARC's Apache-2.0 license
 # at runtime. Legacy .xls (Excel 97-2003 binary) support was dropped;
 # .xlsx parsing via `roo` is preserved.
-gem "rubyzip", "~> 3.7.0"          # ZIP file handling
+gem "rubyzip", "~> 3.9.0"          # ZIP file handling
 gem "activerecord-import"           # Bulk imports
 gem "caxlsx", "~> 4.5"             # Excel .xlsx generation
 gem "pagy", "~> 43.8"              # Pagination
 gem "sidekiq"                       # Background jobs
 gem "redis", "~> 6.1"              # For Sidekiq
 gem "aws-sdk-s3"                    # File storage
-gem "aws-sdk-secretsmanager", "~> 1.149"  # Secrets Manager (ECS deployments)
-gem "aws-sdk-rds", "~> 1.337"           # IAM DB auth token generation
+gem "aws-sdk-secretsmanager", "~> 1.151"  # Secrets Manager (ECS deployments)
+gem "aws-sdk-rds", "~> 1.342"           # IAM DB auth token generation
 gem "json_schemer", "~> 2.3"         # JSON Schema validation (OSCAL)
 # #620 / #1065 — pin patched versions of Ruby DEFAULT gems so Bundler loads them
 # instead of the copy Ruby ships. Two independent layers, and both are wanted:
@@ -97,17 +97,17 @@ gem "omniauth_openid_connect", "~> 0.8"        # Generic OIDC (Okta, Keycloak, E
 # raised on every OIDC discovery request and broke OIDC sign-in in v1.17.0.
 gem "faraday", ">= 2.14.4"
 gem "net-ldap", "~> 0.21"                      # LDAP authentication
-gem "jwt", "~> 3.3"                            # JWT decoding for OIDC API token validation
+gem "jwt", "~> 3.4"                            # JWT decoding for OIDC API token validation
 gem "webauthn", "~> 3.5"                       # FIDO2/WebAuthn passwordless + 2FA (#779)
-# Pin the openssl *gem* (the thin Ruby binding, NOT the OpenSSL C library) to the
-# 3.x line — which is exactly what the UBI9 prod image already ships (Ruby 3.4.4's
-# default) and what production's OpenSSL 3.x library expects. This is NOT a
-# downgrade: prod's crypto/TLS engine is the OpenSSL 3.x *library* regardless of
-# this pin. Without it, webauthn's loose `openssl > 2.0` lets bundler grab the new
-# 4.x gem, whose native ext drops OpenSSL 1.1.1 support and segfaults on dev boxes
-# whose Ruby links 1.1.1 — so the pin also keeps dev/prod at the same gem. `~> 3.3`
-# still admits all 3.x security patches. (#779)
-gem "openssl", "~> 4.0"
+# Pin the openssl *gem* (the Ruby binding, NOT the OpenSSL C library) to the 4.x
+# line (#820; was `~> 3.3` until #1081). webauthn and its dependencies
+# (tpm-key_attestation, openssl-signature_algorithm) accept any openssl from 2.2
+# or above 2.0, so without this line a new major could arrive through them
+# unreviewed; `~> 4.1` means 4.1 or later, below 5.0. The 4.x gem supports
+# OpenSSL 1.1.1 through 4.x (its README), so it links whatever library the
+# platform provides; in the prod image that is the UBI openssl-libs 3.x, which
+# is the crypto/TLS engine regardless of this pin.
+gem "openssl", "~> 4.1"
 
 # Bundle the IANA tz database (pure Ruby) so TZInfo needs no system zoneinfo.
 # Not just Windows/JRuby: minimal Linux base images ship no usable
