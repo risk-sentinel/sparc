@@ -199,6 +199,17 @@ RSpec.describe ".githooks" do
           expect(commits).to eq(1)
         end
 
+        # sparc-jg4: the trailer forms are matched at the start of a line, and a
+        # # in front must not hide one: `git commit -m` records the line.
+        it "refuses a -m message whose only attribution is a # trailer, and records nothing" do
+          hidden = "# #{trailer}"
+          stage("a.txt", "a\n")
+          _out, err, status = commit("fix: a thing\n\n#{hidden}")
+          expect(status).not_to be_success
+          expect(err).to include("stdin:3: #{hidden}", "the commit message carries assistant attribution")
+          expect(commits).to eq(1)
+        end
+
         it "passes git's own editor comments" do
           message = File.join(@tmp, "MSG")
           write(message, "fix: a thing\n\n# Please enter the commit message for your changes. Lines starting\n" \

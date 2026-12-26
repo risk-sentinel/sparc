@@ -110,7 +110,7 @@ and not itemized individually in the license inventory (the relevant
 
 | Field | Value |
 | --- | --- |
-| **Source repo** | [`FedRAMP/rules`](https://github.com/FedRAMP/rules) release [`2026.11.02.01`](https://github.com/FedRAMP/rules/releases/tag/2026.11.02.01) @ `64fa769510416fa75fd00a4689466094265b8083` (upstream `info.version` `2026.11.02.01`) |
+| **Source repo** | [`FedRAMP/rules`](https://github.com/FedRAMP/rules) release [`CR26.v33`](https://github.com/FedRAMP/rules/releases/tag/CR26.v33) @ `43e916b3ad2c2a82b1bc682df894ec10de25f195` (upstream `info.meta.baseline` `CR26`, `info.version` `33`) |
 | **Source files** | `fedramp-consolidated-rules.json`, `schemas/fedramp-consolidated-rules.schema.json` |
 | **Copyright** | None — a work of the United States Government (FedRAMP / GSA) |
 | **License** | Not declared upstream; public domain in the United States under 17 U.S.C. 105. Vendoring decided by the owner 2026-09-28 (#1115, #1172) |

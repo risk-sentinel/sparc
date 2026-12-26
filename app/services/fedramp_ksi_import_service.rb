@@ -100,10 +100,10 @@ class FedrampKsiImportService
     raw = data_path.binread
     data = JSON.parse(raw)
     errors = schema_errors(data)
-    return finish(Result.new(status: :refused, version: data.dig("info", "version"), changes: {}, errors: errors)) if errors.any?
+    return finish(Result.new(status: :refused, version: FedrampRules.version_of(data), changes: {}, errors: errors)) if errors.any?
 
     digest = Digest::SHA256.hexdigest(raw)
-    version = data.dig("info", "version")
+    version = FedrampRules.version_of(data)
     existing = ControlCatalog.find_by(source: SOURCE)
     if existing&.catalog_content_digest == digest && crosswalk_current?(existing) && !dry_run
       return Result.new(status: :unchanged, version: version, changes: {}, errors: [])
@@ -169,7 +169,7 @@ class FedrampKsiImportService
 
       if (new_label = row["rename_to"])
         new_id = new_label.downcase
-        raise Refused, "#{old_id} -> #{new_label}: #{new_label} is not in FedRAMP #{data.dig('info', 'version')}" unless upstream.key?(new_label)
+        raise Refused, "#{old_id} -> #{new_label}: #{new_label} is not in FedRAMP #{FedrampRules.version_of(data)}" unless upstream.key?(new_label)
         raise Refused, "#{old_id} -> #{new_label}: #{new_id} already exists in the catalog" if indicators_of(catalog).exists?(control_id: new_id)
 
         control.update!(control_id: new_id, label: new_label, sort_id: new_id)

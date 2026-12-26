@@ -26,6 +26,7 @@ class FedrampStatementsController < ApplicationController
     @kind = FedrampRules::KINDS.include?(params[:kind]) ? params[:kind] : FedrampRules::FRR
     service = FedrampStatementService.new(@boundary)
     @entries = service.entries(@kind)
+    @orphans = service.orphaned(@kind)
     @summary = @entries.group_by(&:status).transform_values(&:size)
     @sdr_gaps = FedrampSecurityDecisionRecordService.new(@boundary).gaps
     @may_edit = boundary_permission?("evidence.write")

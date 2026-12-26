@@ -30,15 +30,19 @@ class Api::V1::FedrampStatementsController < Api::V1::BaseController
   end
 
   # GET .../fedramp_statements[?kind=frr|ksi]
+  # `orphaned` (sparc-2ud): the boundary's answers to rules that no longer
+  # apply (reason "removed" or "not_applicable"), kept and reported, read-only.
   def index
     kind = params[:kind].presence || FedrampRules::FRR
     entries = service.entries(kind)
+    orphans = service.orphaned(kind)
     type, path, klass = @boundary.fedramp_profile
     render json: {
       data: entries.map { |e| serialize(kind, e.rule, e.statement) },
+      orphaned: orphans.map { |o| { kind: kind, rule_id: o.rule_id, reason: o.reason.to_s, answer: answer_json(o.statement) } },
       meta: { kind: kind, certification_type: type, certification_path: path, certification_class: klass,
               sdr_version: @boundary.fedramp_sdr_version, rules_version: FedrampRules.version,
-              total: entries.size, answered: entries.count(&:statement) }
+              total: entries.size, answered: entries.count(&:statement), orphaned: orphans.size }
     }
   end
 
@@ -74,11 +78,13 @@ class Api::V1::FedrampStatementsController < Api::V1::BaseController
   def serialize(kind, rule, statement)
     base = { kind: kind, rule_id: rule.id, name: rule.name, statement: rule.statement }
     base.merge!(kind == FedrampRules::KSI ? { theme: rule.theme, controls: rule.controls } : { family: rule.family, force: rule.force })
-    base.merge(answer: statement && {
-      status: statement.status, implementation: statement.implementation, validation: statement.validation,
+    base.merge(answer: statement && answer_json(statement))
+  end
+
+  def answer_json(statement)
+    { status: statement.status, implementation: statement.implementation, validation: statement.validation,
       assessment: statement.assessment, tests: statement.tests, evidence: statement.evidence,
-      updated_at: statement.updated_at&.iso8601, updated_by_id: statement.updated_by_id
-    })
+      updated_at: statement.updated_at&.iso8601, updated_by_id: statement.updated_by_id }
   end
 
   def authorize_read!

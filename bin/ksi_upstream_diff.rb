@@ -32,6 +32,7 @@ require "json"
 require "net/http"
 require "optparse"
 require "uri"
+require_relative "../lib/fedramp_release_name"
 
 REPO_ROOT = File.expand_path("..", __dir__)
 VENDORED  = File.join(REPO_ROOT, "lib/data/fedramp/fedramp-consolidated-rules.json")
@@ -73,8 +74,8 @@ end
 
 def compare(vendored, upstream)
   lines = []
-  v_ver = vendored.dig("info", "version")
-  u_ver = upstream.dig("info", "version")
+  v_ver = FedrampReleaseName.of(vendored)
+  u_ver = FedrampReleaseName.of(upstream)
   lines << "version: #{v_ver} -> #{u_ver}" if v_ver != u_ver
 
   v_themes = vendored["KSI"].transform_values { |t| t["name"] }
