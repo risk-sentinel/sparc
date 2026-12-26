@@ -76,6 +76,24 @@ class TestFedrampStatements:
         assert not ids & {o["rule_id"] for o in body["orphaned"]}
 
     @pytest.mark.happy
+    def test_each_ksi_carries_its_force_for_the_boundary_class(
+        self, admin_client: httpx.Client, boundary: dict[str, Any]
+    ) -> None:
+        # sparc-8rw: CR26.v33 makes six KSIs optional (MAY) for 20x Class B.
+        response = admin_client.get(_path(boundary), params={"kind": "ksi"})
+        assert response.status_code == 200, response.text
+        forces = {r["rule_id"]: r["force"] for r in response.json()["data"]}
+        assert len(forces) == 46
+        assert {k for k, f in forces.items() if f == "MAY"} == {
+            "KSI-CNA-EIS", "KSI-MLA-ALA", "KSI-MLA-EVC",
+            "KSI-SVC-PRR", "KSI-SVC-RUD", "KSI-SVC-VCM",
+        }
+        assert {f for k, f in forces.items() if f != "MAY"} == {"MUST"}
+        one = admin_client.get(_path(boundary, "/ksi/KSI-SVC-VCM"))
+        assert one.status_code == 200, one.text
+        assert one.json()["data"]["force"] == "MAY"
+
+    @pytest.mark.happy
     def test_records_and_reads_back_a_statement(
         self, admin_client: httpx.Client, boundary: dict[str, Any]
     ) -> None:

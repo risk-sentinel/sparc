@@ -175,6 +175,14 @@ module FedrampPackageOverview
 
   def fedramp_profile_complete? = fedramp_profile.all?(&:present?)
 
+  # sparc-8rw — the class whose KSI force applies to this boundary: its class
+  # for a complete 20x profile, else nil. FedRAMP profiles KSIs for 20x only
+  # (its Rev5 provider profiles carry none).
+  def fedramp_ksi_class
+    type, _path, klass = fedramp_profile
+    klass if fedramp_profile_complete? && type == "20x"
+  end
+
   # The FedRAMP rules that apply to this boundary's profile; none until it is
   # complete.
   def fedramp_applicable_rules

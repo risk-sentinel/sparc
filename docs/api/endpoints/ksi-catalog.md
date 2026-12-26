@@ -132,7 +132,8 @@ curl "https://sparc.example.com/api/v1/ksi_catalog/indicators?theme=IAM" \
       "baseline_impact": null,
       "baseline_levels": [],
       "retired_at": null,
-      "superseded_by": []
+      "superseded_by": [],
+      "force_by_class": { "A": "MAY", "B": "MUST", "C": "MUST", "D": "MUST" }
     }
   ],
   "meta": { "page": 1, "pages": 1, "count": 6, "items": 25 }
@@ -176,6 +177,7 @@ curl "https://sparc.example.com/api/v1/ksi_catalog/indicators/KSI-IAM-ELP" \
     "baseline_levels": [],
     "retired_at": null,
     "superseded_by": [],
+    "force_by_class": { "A": "MAY", "B": "MUST", "C": "MUST", "D": "MUST" },
     "description": "Identity and access management measures are used and persistently reviewed to ensure each user or device can only access the resources they need.",
     "validation_frequency": null,
     "evidence_type": null,
@@ -189,6 +191,8 @@ curl "https://sparc.example.com/api/v1/ksi_catalog/indicators/KSI-IAM-ELP" \
 ```
 
 `description` is FedRAMP's statement. Where FedRAMP states the requirement per class, it holds one line per class, e.g. `Class B: …` / `Class C: …`.
+
+`force_by_class` is the force FedRAMP's rules give the indicator for each class (`MUST`, `SHOULD`, `MAY`), a class's own force or else the indicator's common one. It is `null` for an indicator imported before SPARC stored it; the next import fills it in.
 
 `validation_frequency`, `evidence_type` and `automation_required` are operator-set guidance; FedRAMP does not publish them.
 
