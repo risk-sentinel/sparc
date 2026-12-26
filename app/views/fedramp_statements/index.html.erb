@@ -80,3 +80,42 @@
     </div>
   <% end %>
 <% end %>
+
+<%# sparc-2ud — answers to rules a newer FedRAMP release removed, or no longer
+    applies to this profile. Kept and shown read-only; the Security Decision
+    Record carries only the rules that apply. %>
+<% if @orphans.any? %>
+  <div class="card mb-3" data-testid="fedramp-orphaned">
+    <div class="card-header">
+      Answers to rules that no longer apply <span class="text-muted small">(<%= @orphans.size %>)</span>
+    </div>
+    <div class="card-body pb-0">
+      <p class="small text-muted mb-2">
+        FedRAMP Consolidated Rules <%= FedrampRules.version %> no longer apply these rules to this boundary.
+        The answers are kept as they were recorded and are not part of the Security Decision Record.
+      </p>
+    </div>
+    <div class="list-group list-group-flush">
+      <% @orphans.each do |orphan| %>
+        <% statement = orphan.statement %>
+        <div class="list-group-item" data-fedramp-orphan="<%= orphan.rule_id %>">
+          <div class="d-flex flex-wrap gap-2 align-items-center">
+            <code><%= orphan.rule_id %></code>
+            <% if statement.status %>
+              <span class="badge <%= status_badge[statement.status] %>"><%= statement.status %></span>
+            <% end %>
+            <span class="text-muted small">
+              <%= orphan.reason == :removed ? "no longer in FedRAMP's rules" : "does not apply to a #{type} #{path} Class #{klass} provider" %>
+              <% if statement.updated_at %>· recorded <%= statement.updated_at.to_date.iso8601 %><% end %>
+            </span>
+          </div>
+          <% { "Implementation" => statement.implementation, "Validation" => statement.validation,
+               "Verification (assessment)" => statement.assessment }.each do |label, text| %>
+            <% next if text.blank? %>
+            <p class="small mb-1 mt-1"><span class="fw-semibold"><%= label %>:</span> <%= text %></p>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+<% end %>

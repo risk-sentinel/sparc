@@ -68,6 +68,12 @@ class TestFedrampStatements:
         ids = {r["rule_id"] for r in body["data"]}
         assert "SDR-CSO-FRR" in ids
         assert "FRC-CSF-BSL" not in ids  # Rev5 only
+        # sparc-2ud: the release is named as FedRAMP names it, and answers to
+        # rules that no longer apply are reported apart (never in `data`).
+        assert body["meta"]["rules_version"] == "CR26.v33"
+        assert isinstance(body["orphaned"], list)
+        assert body["meta"]["orphaned"] == len(body["orphaned"])
+        assert not ids & {o["rule_id"] for o in body["orphaned"]}
 
     @pytest.mark.happy
     def test_records_and_reads_back_a_statement(

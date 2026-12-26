@@ -8,14 +8,22 @@ require "json"
 #
 # FedRAMP scopes each subset of rules by certification type (20x, Rev5), path
 # (Program, Agency), class (A–D) and who it affects; rules filed under a
-# type-only group (20x CSX, Rev5 CSF) apply to that type. A rule whose wording
-# varies by class applies only to the classes it names, with that class's
-# statement and force.
+# type-only group (20x CSX, Rev5 CSF) apply to that type.
 #
-# Class A is scoped differently: most subsets name only Classes B–D, and
+# A rule reads for a class as FedRAMP/rules' README defines it ("FRR And KSI
+# Overrides", "FRR Class Applicability"; sparc-aza): each field the class's
+# varies_by_class entry supplies replaces the common field whole, a list or an
+# object included; every other field is inherited; a missing entry inherits
+# everything. The entry's `applicable` flag adds (true) or removes (false) the
+# class, and when it is omitted the subset's classes decide. A class for which
+# no statement resolves has no rule to answer.
+#
+# Class A in the 2026.11.02.01 format: most subsets name only Classes B–D, and
 # FedRAMP lists the further rules a Class A provider addresses by id, as
 # mandatory (FRC-CLA-MFR, MUST), recommended (FRC-CLA-RFR, SHOULD) and
-# optional (FRC-CLA-OFR, MAY). Those rules are added with that force.
+# optional (FRC-CLA-OFR, MAY). Those rules are added with that force. CR26
+# retired the lists and states Class A in the rules themselves; with no list
+# in the file, none is added.
 #
 #   FedrampRules.applicable(type: "20x", path: "Program", klass: "B")  # => [Rule, ...]
 #   FedrampRules.ksis                                                   # => [Ksi, ...]
@@ -45,7 +53,12 @@ class FedrampRules
       @data ||= JSON.parse(File.read(PATH)).freeze
     end
 
-    def version = data.dig("info", "version")
+    # The rules release by FedRAMP's own name for it, e.g. "CR26.v33"
+    # (sparc-2ud; the rule is FedrampReleaseName's, shared with
+    # bin/ksi_upstream_diff.rb).
+    def version = version_of(data)
+
+    def version_of(rules) = FedrampReleaseName.of(rules)
 
     # The types, paths and classes FedRAMP's subsets name, in the file's order.
     def profile_choices
@@ -64,10 +77,29 @@ class FedrampRules
         next unless scope_applies?(scope, type)
         next unless subset_applies?(family_info, scope, group, rule, type, path, klass)
 
-        statement, force = wording(rule, klass)
-        build(family, family_info, id, rule, statement, force) if statement
+        resolved = resolve(rule, klass)
+        build(family, family_info, id, resolved, resolved["force"]) if resolved["statement"]
       end
       klass == CLASS_A ? rules + class_a_listed(rules.map(&:id), type) : rules
+    end
+
+    # A rule as it reads for a class: the common fields, each one the class's
+    # varies_by_class entry supplies replaced whole (see the class comment).
+    def resolve(rule, klass)
+      rule.except("varies_by_class").merge(class_entry(rule, klass).except("applicable"))
+    end
+
+    # A rule as it reads for a class, whatever type or path: nil when the
+    # class is not one the rule applies to (its `applicable` flag, else its
+    # subset's classes, or — in the 2026.11.02.01 format — a Class A list).
+    def rule_for_class(id, klass)
+      found = each_rule.find { |*, rule_id, _rule| rule_id == id }
+      return nil unless found
+
+      _family, info, _scope, group, _id, rule = found
+      app = subset_applicability(info, group)
+      member = class_member?(rule, app, klass) || (klass.to_s == CLASS_A && class_a_list_ids.include?(id))
+      member ? resolve(rule, klass) : nil
     end
 
     def find_rule(id, type:, path:, klass:)
@@ -88,8 +120,8 @@ class FedrampRules
     # FedRAMP's Rev5 baseline for a class (FRC-CSF-BSL): the controls an SDR
     # must include, as catalog ids ("ac-2.1"). Empty for 20x or Class A.
     def rev5_baseline(klass)
-      lists = data.dig("FRR", "FRC", "data", "rev5", "CSF", "FRC-CSF-BSL", "varies_by_class", klass.to_s.downcase,
-                       "rev5_controls_list")
+      rule = data.dig("FRR", "FRC", "data", "rev5", "CSF", "FRC-CSF-BSL")
+      lists = rule && resolve(rule, klass)["rev5_controls_list"]
       lists.to_h.values.flatten.map { |c| control_id(c) }
     end
 
@@ -124,40 +156,60 @@ class FedrampRules
     # An incident report rule's deadline for a class and Potential Agency
     # Impact N-rating (IEC-CSO-IIR / OIR / FIR pain_timeframes), with the
     # class's force: [timeframe_type, timeframe_num, force]. Nil when the
-    # rule does not name the class.
+    # rule does not apply to the class or sets no deadline for that rating.
     def incident_timeframe(id, klass, pain)
-      variant = raw_rule(id)&.dig("varies_by_class", klass.to_s.downcase)
-      return nil unless variant
-
-      frame = variant.dig("pain_timeframes", pain.to_s)&.values&.first
-      frame && [ frame.fetch("timeframe_type"), frame.fetch("timeframe_num"), variant["force"] ]
+      rule = rule_for_class(id, klass)
+      frame = rule&.dig("pain_timeframes", pain.to_s)&.values&.first
+      frame && [ frame.fetch("timeframe_type"), frame.fetch("timeframe_num"), rule["force"] ]
     end
 
     # A FedRAMP definition's term and text (FRD), e.g. definition("FRD-ADP").
     def definition(id) = data.dig("FRD", "data", "all", id)&.slice("term", "definition")
 
-    def reset! = (@data = @profile_choices = @ksis = @control_parameters = nil)
+    def reset! = (@data = @profile_choices = @ksis = @control_parameters = @class_a_lists = nil)
 
     private
 
-    def build(family, family_info, id, rule, statement, force)
-      Rule.new(id: id, family: family, family_name: family_info.dig("info", "name"), name: rule["name"],
-               statement: statement, force: force, following_information: Array(rule["following_information"]))
+    def build(family, family_info, id, resolved, force)
+      Rule.new(id: id, family: family, family_name: family_info.dig("info", "name"), name: resolved["name"],
+               statement: resolved["statement"], force: force,
+               following_information: Array(resolved["following_information"]))
     end
 
-    # The rules FRC-CLA-MFR / -RFR / -OFR name for Class A, not already
-    # applicable, with the force of the list that names them.
+    def class_entry(rule, klass) = rule.dig("varies_by_class", klass.to_s.downcase) || {}
+
+    # The class's `applicable` flag decides; omitted, the subset's classes do.
+    # A type-only group (no subset declaration) names no classes.
+    def class_member?(rule, app, klass)
+      flag = class_entry(rule, klass)["applicable"]
+      return flag unless flag.nil?
+
+      app.nil? || matches?(app["classes"], klass)
+    end
+
+    # The rules FRC-CLA-MFR / -RFR / -OFR name for Class A, with the force of
+    # the first list that names each one: { "CDS-CSO-UTC" => "MUST", ... }.
+    # Empty when the file has no such lists (CR26).
+    def class_a_lists
+      @class_a_lists ||= begin
+        lists = data.dig("FRR", "FRC", "data", "all", "CLA").to_h
+        CLASS_A_LISTS.flat_map do |list, force|
+          Array(lists.dig(list, "following_information")).join(" ").scan(RULE_ID).map { |id| [ id, force ] }
+        end.uniq(&:first).to_h.freeze
+      end
+    end
+
+    def class_a_list_ids = class_a_lists.keys
+
+    # The rules the Class A lists name, not already applicable, with the
+    # force of the list that names them.
     def class_a_listed(have, type)
-      lists = data.dig("FRR", "FRC", "data", "all", "CLA")
-      wanted = CLASS_A_LISTS.flat_map do |list, force|
-        Array(lists.dig(list, "following_information")).join(" ").scan(RULE_ID).map { |id| [ id, force ] }
-      end.uniq(&:first).reject { |id, _| have.include?(id) }.to_h
+      wanted = class_a_lists.reject { |id, _| have.include?(id) }
 
       each_rule.filter_map do |family, family_info, scope, _group, id, rule|
         next unless wanted.key?(id) && scope_applies?(scope, type)
 
-        statement, = wording(rule, CLASS_A)
-        build(family, family_info, id, rule, statement || rule["statement"], wanted[id])
+        build(family, family_info, id, resolve(rule, CLASS_A), wanted[id])
       end
     end
 
@@ -180,20 +232,14 @@ class FedrampRules
     def subset_applies?(info, scope, group, rule, type, path, klass)
       return false unless Array(rule["affects"]).include?(PROVIDERS)
 
-      app = info.dig("info", "subsets", group, "applicability")
-      return scope != "all" if app.nil? # a type-only group (CSX, CSF)
+      app = subset_applicability(info, group)
+      return scope != "all" && class_member?(rule, nil, klass) if app.nil? # a type-only group (CSX, CSF)
 
-      matches?(app["types"], type) && matches?(app["paths"], path) && matches?(app["classes"], klass)
+      matches?(app["types"], type) && matches?(app["paths"], path) && class_member?(rule, app, klass)
     end
+
+    def subset_applicability(info, group) = info.dig("info", "subsets", group, "applicability")
 
     def matches?(allowed, value) = Array(allowed).empty? || Array(allowed).include?(value)
-
-    def wording(rule, klass)
-      variants = rule["varies_by_class"]
-      return [ rule["statement"], rule["force"] ] unless variants
-
-      variant = variants[klass.to_s.downcase]
-      variant ? [ variant["statement"], variant["force"] ] : nil
-    end
   end
 end
