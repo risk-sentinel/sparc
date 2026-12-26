@@ -48,6 +48,40 @@ RSpec.describe "API v1 FedRAMP statements", type: :request do
     expect(response.parsed_body["data"].first).to include("theme", "controls")
   end
 
+  # sparc-2ud — answers to rules that no longer apply are reported, never dropped.
+  it "reports answers to rules FedRAMP removed or no longer applies, apart from the rules that apply, and keeps them" do
+    boundary.fedramp_statements.create!(kind: "frr", rule_id: "CDS-UTC-AAD", status: "Implemented", implementation: "Done.")
+    boundary.fedramp_statements.create!(kind: "frr", rule_id: "SDR-CSO-FRR", status: "Implemented")
+
+    get base, headers: headers_for(reader)
+
+    body = response.parsed_body
+    expect(body["meta"]).to include("rules_version" => "CR26.v33", "answered" => 1, "orphaned" => 1)
+    expect(body["data"].map { |r| r["rule_id"] }).not_to include("CDS-UTC-AAD")
+    expect(body["orphaned"].sole).to include("kind" => "frr", "rule_id" => "CDS-UTC-AAD", "reason" => "removed")
+    expect(body["orphaned"].sole["answer"]).to include("status" => "Implemented", "implementation" => "Done.")
+    expect(boundary.fedramp_statements.find_by(rule_id: "CDS-UTC-AAD")).to be_present
+  end
+
+  it "reports an answer to a rule that no longer applies to the boundary's class as not_applicable" do
+    boundary.update!(fedramp_package: boundary.fedramp_package.merge("certification_class" => "A"))
+    boundary.fedramp_statements.create!(kind: "frr", rule_id: "VER-TFR-EVU", status: "Implemented") # CR26.v33: Classes B-D
+
+    get base, headers: headers_for(reader)
+
+    body = response.parsed_body
+    expect(body["orphaned"].sole).to include("kind" => "frr", "rule_id" => "VER-TFR-EVU", "reason" => "not_applicable")
+    expect(body["data"].map { |r| r["rule_id"] }).not_to include("VER-TFR-EVU")
+    expect(body["meta"]).to include("orphaned" => 1, "answered" => 0)
+  end
+
+  it "lists no orphaned answers when every answer applies" do
+    boundary.fedramp_statements.create!(kind: "frr", rule_id: "SDR-CSO-FRR", status: "Implemented")
+    get base, headers: headers_for(reader)
+    expect(response.parsed_body).to include("orphaned" => [])
+    expect(response.parsed_body["meta"]).to include("orphaned" => 0)
+  end
+
   it "records a statement (201, then 200), changing only the fields sent, and audits it" do
     path = "#{base}/ksi/KSI-CED-RAT"
     expect {

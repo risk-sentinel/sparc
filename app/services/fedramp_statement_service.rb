@@ -22,6 +22,10 @@ class FedrampStatementService
     def status = statement&.status
   end
   Result = Struct.new(:statement, :created, :changes, keyword_init: true)
+  # sparc-2ud — an answer whose rule no longer applies: :removed when the
+  # vendored rules no longer have the rule (or KSI), :not_applicable when the
+  # rule is there but not for the boundary's certification profile.
+  Orphan = Struct.new(:rule_id, :reason, :statement, keyword_init: true)
 
   def initialize(boundary)
     @boundary = boundary
@@ -38,6 +42,26 @@ class FedrampStatementService
 
   # Counts by status ("Implemented", ..., nil for unanswered).
   def summary(kind) = entries(kind).group_by(&:status).transform_values(&:size)
+
+  # The boundary's answers (kind "frr" or "ksi") to rules that do not apply,
+  # by rule id: a newer rules release removed the rule, or no longer applies
+  # it to this certification profile. Reported, read-only, and never deleted
+  # (owner, 2026-12-25); the Security Decision Record carries only what
+  # applies. An answer with no status and no text records nothing and is left
+  # out. Until the profile is complete nothing applies yet, so only removed
+  # rules are reported.
+  def orphaned(kind)
+    kind = check_kind!(kind)
+    applies = entries(kind).map(&:id)
+    @boundary.fedramp_statements.where(kind: kind).where.not(rule_id: applies).order(:rule_id)
+             .reject(&:blank_statement?)
+             .filter_map do |statement|
+               reason = in_rules?(kind, statement.rule_id) ? :not_applicable : :removed
+               next if reason == :not_applicable && kind == FedrampRules::FRR && !@boundary.fedramp_profile_complete?
+
+               Orphan.new(rule_id: statement.rule_id, reason: reason, statement: statement)
+             end
+  end
 
   def record(kind:, rule_id:, attributes:, user:)
     kind = check_kind!(kind)
@@ -66,6 +90,10 @@ class FedrampStatementService
   end
 
   private
+
+  def in_rules?(kind, rule_id)
+    kind == FedrampRules::KSI ? FedrampRules.find_ksi(rule_id).present? : FedrampRules.raw_rule(rule_id).present?
+  end
 
   def check_kind!(kind)
     kind = kind.to_s

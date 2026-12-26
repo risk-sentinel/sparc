@@ -55,6 +55,14 @@ RSpec.describe FedrampSecurityDecisionRecordService do
     expect(described_class.new(boundary.reload).call["fedRampRequirements"]).to eq([])
   end
 
+  # sparc-2ud — an answer kept for a rule a newer release removed stays out.
+  it "leaves out an answer to a rule FedRAMP's rules no longer have, keeping the ones that apply" do
+    applies = boundary.fedramp_applicable_rules.first.id
+    record("frr", applies, status: "Implemented")
+    boundary.fedramp_statements.create!(kind: "frr", rule_id: "CDS-UTC-AAD", status: "Implemented", implementation: "Done.")
+    expect(described_class.new(boundary.reload).call["fedRampRequirements"].map { |r| r["frrID"] }).to eq([ applies ])
+  end
+
   it "writes the SSP's controls with their status, prose and parameters, filling FedRAMP's values for Rev5" do
     ac2 = ssp.ssp_controls.create!(control_id: "ac-2", title: "Account Management")
     statement(ac2, status: "implemented", prose: "SSO only.", params: [ { "param-id" => "ac-02_odp.10", "values" => [ "90 days" ] } ])

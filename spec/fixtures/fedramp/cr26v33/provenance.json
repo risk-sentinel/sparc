@@ -1,0 +1,51 @@
+{
+  "description": "FedRAMP/rules release CR26.v33 as used by spec/services/fedramp_rules_spec.rb. The consolidated rules themselves are the vendored lib/data/fedramp/fedramp-consolidated-rules.json (sparc-2ud); the six provider profiles here are FedRAMP's own resolution of them (20x Classes A-C, Rev5 Classes B-D) and are the expected output. sparc-aza.",
+  "source_repository": "https://github.com/FedRAMP/rules",
+  "release_tag": "CR26.v33",
+  "source_commit": "43e916b",
+  "release_asset": {
+    "url": "https://github.com/FedRAMP/rules/releases/download/CR26.v33/fedramp-consolidated-rules-CR26.v33.zip",
+    "sha256": "973682021bbe87f5dcdb77f9b62758b8a1bcb2945f010c8f67ed1f82ef87a47c",
+    "bytes": 4429837
+  },
+  "retrieved": "2026-12-25",
+  "files": {
+    "fedramp-consolidated-rules.json": {
+      "zip_path": "fcr-CR26.v33/fedramp-consolidated-rules.json",
+      "sha256": "f3f4efc9a25ce2610e6a5469c43b7ee77afb8029601272f01a688b89f83e8de4",
+      "bytes": 740136,
+      "note": "not copied here: vendored at lib/data/fedramp/fedramp-consolidated-rules.json, byte-identical to the file at the tag commit"
+    },
+    "20x/fedramp-providers-20x-class-a-rules.json": {
+      "zip_path": "fcr-CR26.v33/20x/fedramp-providers-20x-class-a-rules.json",
+      "sha256": "e13a0a389274f6616732b6b84d929394b566b5ff6b957f972ad8cdd7627b9f7a",
+      "bytes": 191982
+    },
+    "20x/fedramp-providers-20x-class-b-rules.json": {
+      "zip_path": "fcr-CR26.v33/20x/fedramp-providers-20x-class-b-rules.json",
+      "sha256": "343c0d493c6e3fcec351e21fdff03bc77b86d5f456ed234626673f1b8d566f18",
+      "bytes": 324204
+    },
+    "20x/fedramp-providers-20x-class-c-rules.json": {
+      "zip_path": "fcr-CR26.v33/20x/fedramp-providers-20x-class-c-rules.json",
+      "sha256": "b3909c3b89a828c68d3bf933f7e3ba27db11b5a15f731b5920a7ad51758ba58c",
+      "bytes": 324237
+    },
+    "rev5/fedramp-providers-rev5-class-b-rules.json": {
+      "zip_path": "fcr-CR26.v33/rev5/fedramp-providers-rev5-class-b-rules.json",
+      "sha256": "49becbde93a51b77d1968d48282674d15ec490a7d4821d0d8ca7a0289a67b1d4",
+      "bytes": 315838
+    },
+    "rev5/fedramp-providers-rev5-class-c-rules.json": {
+      "zip_path": "fcr-CR26.v33/rev5/fedramp-providers-rev5-class-c-rules.json",
+      "sha256": "9af858519667be0df0df00dd9b9c299e42cd0068ccbbb4c5d50c8c561ba0f53d",
+      "bytes": 359787
+    },
+    "rev5/fedramp-providers-rev5-class-d-rules.json": {
+      "zip_path": "fcr-CR26.v33/rev5/fedramp-providers-rev5-class-d-rules.json",
+      "sha256": "93833fab4ceb8f123d4ebac75edf141a85cac31056f97c9e599444c37cdf8886",
+      "bytes": 382204
+    }
+  },
+  "license_basis": "No license declared upstream. Published by FedRAMP (GSA), a work of the United States Government, which is not subject to copyright in the United States (17 U.S.C. 105)."
+}

@@ -35,20 +35,9 @@ RSpec.describe FedrampRules do
     expect(ids("Rev5", "Program", "C")).not_to include("FRC-APS-ATO")
   end
 
-  it "uses the class's own wording and force for a rule that varies by class" do
-    b = described_class.find_rule("FRC-APP-FIA", type: "20x", path: "Program", klass: "B")
-    expect(b.force).to eq("MUST")
-    expect(b.statement).to start_with("Providers seeking Class B Certification MUST")
-  end
-
-  it "adds the rules FedRAMP lists for Class A, with the force of the list" do
-    a = described_class.applicable(type: "20x", path: "Program", klass: "A").index_by(&:id)
-    expect(a.fetch("FRC-CLA-ASF").force).to eq("MUST")                  # the Class A subset itself
-    expect(a.fetch("CDS-CSO-UTC").force).to eq("MUST")                  # FRC-CLA-MFR
-    expect(a.fetch("IEC-CSO-IIR").force).to eq("SHOULD")                # FRC-CLA-RFR
-    expect(a.fetch("CMU-CSO-UVM").force).to eq("MAY")                   # FRC-CLA-OFR
-    expect(a.fetch("FRC-APP-FIA").statement).to start_with("Providers seeking Class A Certification MAY")
-    expect(a).not_to have_key("VER-RPT-VDT")
+  it "names the vendored release as FedRAMP does, baseline and version (CR26.v33)" do
+    expect(described_class.version).to eq("CR26.v33")
+    expect(described_class.version).not_to eq(described_class.data.dig("info", "version"))
   end
 
   it "reads every KSI" do
@@ -80,5 +69,209 @@ RSpec.describe FedrampRules do
   it "maps FedRAMP control ids to catalog ids" do
     expect(described_class.control_id("AC-02 (01)")).to eq("ac-2.1")
     expect(described_class.control_id("SC-07")).to eq("sc-7")
+  end
+
+  # sparc-aza — a class entry in varies_by_class overrides the common rule field
+  # by field, and its `applicable` flag adds or removes the class (FedRAMP/rules
+  # README, "FRR And KSI Overrides" and "FRR Class Applicability").
+  describe "class override resolution" do
+    def snapshot(type, path, klass)
+      described_class.applicable(type: type, path: path, klass: klass)
+                     .map { |r| [ r.id, r.force, Digest::SHA256.hexdigest(r.statement.to_s) ] }
+    end
+
+    def each_profile_rule(doc)
+      doc["FRR"].each_value do |family|
+        family["data"].each_value { |groups| groups.each_value { |rules| rules.each { |id, rule| yield id, rule } } }
+      end
+    end
+
+    # The release SPARC vendored before CR26.v33, kept as a spec fixture
+    # (spec/fixtures/fedramp/2026.11.02.01) so the older format stays covered.
+    context "on the 2026.11.02.01 rules" do
+      let(:baseline) { JSON.parse(file_fixture("../fedramp/vendored_2026.11.02.01_resolution.json").read) }
+
+      before do
+        stub_const("FedrampRules::PATH", Rails.root.join("spec/fixtures/fedramp/2026.11.02.01/fedramp-consolidated-rules.json"))
+        described_class.reset!
+      end
+
+      after { described_class.reset! }
+
+      it "is the file the baseline was recorded from, named by its version alone (no baseline in that format)" do
+        expect(described_class.version).to eq(baseline.fetch("rules_version"))
+        expect(described_class.version).to eq("2026.11.02.01")
+      end
+
+      it "uses the class's own wording and force for a rule that varies by class" do
+        b = described_class.find_rule("FRC-APP-FIA", type: "20x", path: "Program", klass: "B")
+        expect(b.force).to eq("MUST")
+        expect(b.statement).to start_with("Providers seeking Class B Certification MUST")
+      end
+
+      it "adds the rules FedRAMP lists for Class A, with the force of the list" do
+        a = described_class.applicable(type: "20x", path: "Program", klass: "A").index_by(&:id)
+        expect(a.fetch("FRC-CLA-ASF").force).to eq("MUST")                  # the Class A subset itself
+        expect(a.fetch("CDS-CSO-UTC").force).to eq("MUST")                  # FRC-CLA-MFR
+        expect(a.fetch("IEC-CSO-IIR").force).to eq("SHOULD")                # FRC-CLA-RFR
+        expect(a.fetch("CMU-CSO-UVM").force).to eq("MAY")                   # FRC-CLA-OFR
+        expect(a.fetch("FRC-APP-FIA").statement).to start_with("Providers seeking Class A Certification MAY")
+        expect(a).not_to have_key("VER-RPT-VDT")
+      end
+
+      # The resolver before sparc-aza dropped a class's own supporting
+      # information (it read only the statement and force from the class
+      # entry); FedRAMP's README has the class entry's field replace the common
+      # one. Ids, statements and forces are unchanged (the baseline below).
+      it "carries the class's own following information, which the class entry supplies" do
+        %w[A B C D].each do |klass|
+          expected = described_class.raw_rule("IEC-CSO-IIR").dig("varies_by_class", klass.downcase, "following_information")
+          expect(expected).to be_present
+          expect(described_class.find_rule("IEC-CSO-IIR", type: "20x", path: "Program", klass: klass).following_information)
+            .to eq(expected), "IEC-CSO-IIR Class #{klass}"
+        end
+        c = described_class.raw_rule("SDR-CSX-KMT").dig("varies_by_class", "c", "following_information")
+        expect(described_class.find_rule("SDR-CSX-KMT", type: "20x", path: "Program", klass: "C").following_information).to eq(c)
+      end
+
+      it "returns exactly the recorded rule set, forces and statements for every type, path and class" do
+        baseline.fetch("applicable").each do |key, expected|
+          type, path, klass = key.split("|")
+          expect(snapshot(type, path, klass)).to eq(expected), "#{key} differs from the recorded baseline"
+        end
+        expect(baseline.fetch("applicable").size).to eq(16)
+      end
+
+      it "returns exactly the recorded incident report deadlines and forces" do
+        baseline.fetch("incident_timeframes").each do |key, expected|
+          id, klass, pain = key.split("|")
+          expect(described_class.incident_timeframe(id, klass, Integer(pain))).to eq(expected), key
+        end
+      end
+    end
+
+    context "on CR26.v33" do
+      let(:release) { Rails.root.join("spec/fixtures/fedramp/cr26v33") }
+      let(:profiles) do
+        { [ "20x", "A" ] => "20x/fedramp-providers-20x-class-a-rules.json",
+          [ "20x", "B" ] => "20x/fedramp-providers-20x-class-b-rules.json",
+          [ "20x", "C" ] => "20x/fedramp-providers-20x-class-c-rules.json",
+          [ "Rev5", "B" ] => "rev5/fedramp-providers-rev5-class-b-rules.json",
+          [ "Rev5", "C" ] => "rev5/fedramp-providers-rev5-class-c-rules.json",
+          [ "Rev5", "D" ] => "rev5/fedramp-providers-rev5-class-d-rules.json" }
+      end
+
+      def profile(file) = JSON.parse(release.join(file).read)
+
+      before { described_class.reset! }
+
+      it "is what SPARC vendors, byte for byte the release's consolidated rules" do
+        release_file = JSON.parse(release.join("provenance.json").read).dig("files", "fedramp-consolidated-rules.json")
+        expect(Digest::SHA256.hexdigest(File.binread(described_class::PATH))).to eq(release_file.fetch("sha256"))
+      end
+
+      it "returns, for each of FedRAMP's six provider profiles, its rules with its statement, force and supporting information" do
+        profiles.each do |(type, klass), file|
+          expected = {}
+          each_profile_rule(profile(file)) do |id, rule|
+            expected[id] = [ rule["statement"], rule["force"], Array(rule["following_information"]) ]
+          end
+          actual = %w[Program Agency].flat_map { |path| described_class.applicable(type: type, path: path, klass: klass) }
+                                     .to_h { |r| [ r.id, [ r.statement, r.force, r.following_information ] ] }
+          expect(actual.keys).to match_array(expected.keys), "#{type} Class #{klass}: rule ids differ"
+          expected.each { |id, want| expect(actual[id]).to eq(want), "#{type} Class #{klass} #{id}" }
+        end
+      end
+
+      it "keeps the Security Decision Record and public information rules for every class FedRAMP profiles" do
+        profiles.each_key do |type, klass|
+          expect(ids(type, "Program", klass)).to include("SDR-CSO-FRR", "CDS-CSO-PUB"), "#{type} Class #{klass}"
+        end
+      end
+
+      it "gives the Class A final incident report the common force it inherits" do
+        rule = described_class.find_rule("IEC-CSO-FIR", type: "20x", path: "Program", klass: "A")
+        expect(rule.force).to eq("MUST")
+        expect(described_class.incident_timeframe("IEC-CSO-FIR", "A", 3)).to eq([ "bizdays", 3, "MUST" ])
+      end
+
+      it "resolves each incident report deadline and force as FedRAMP's profiles do" do
+        checked = 0
+        profiles.each do |(_type, klass), file|
+          each_profile_rule(profile(file)) do |id, rule|
+            next unless %w[IEC-CSO-IIR IEC-CSO-OIR IEC-CSO-FIR].include?(id)
+
+            (0..5).each do |pain|
+              frame = rule.dig("pain_timeframes", pain.to_s)&.values&.first
+              want = frame && [ frame.fetch("timeframe_type"), frame.fetch("timeframe_num"), rule["force"] ]
+              expect(described_class.incident_timeframe(id, klass, pain)).to eq(want), "#{id} Class #{klass} N#{pain}"
+              checked += 1
+            end
+          end
+        end
+        expect(checked).to be > 0
+      end
+
+      it "has no Class A lists and builds Class A from the rules themselves" do
+        expect(described_class.data.dig("FRR", "FRC", "data", "all", "CLA")).not_to include("FRC-CLA-MFR")
+        expect { described_class.applicable(type: "20x", path: "Program", klass: "A") }.not_to raise_error
+      end
+    end
+
+    context "with rules written to exercise each override case" do
+      let(:rules) do
+        {
+          "TST-CSO-INH" => { "name" => "Inherits", "statement" => "Common.", "force" => "MUST", "affects" => [ "Providers" ],
+                             "following_information" => [ "one", "two" ],
+                             "varies_by_class" => { "c" => { "force" => "SHOULD", "following_information" => [] } } },
+          "TST-CSO-OFF" => { "name" => "Off for C", "statement" => "Common.", "force" => "MUST", "affects" => [ "Providers" ],
+                             "varies_by_class" => { "c" => { "applicable" => false } } },
+          "TST-CSO-ADD" => { "name" => "Adds D", "statement" => "Common.", "force" => "MAY", "affects" => [ "Providers" ],
+                             "varies_by_class" => { "d" => { "applicable" => true, "statement" => "Class D." } } },
+          "TST-CSO-NON" => { "name" => "No wording", "affects" => [ "Providers" ],
+                             "varies_by_class" => { "b" => { "statement" => "Class B only.", "force" => "MUST" } } }
+        }
+      end
+      let(:data) do
+        { "info" => { "version" => "test" }, "KSI" => {}, "CTL" => {},
+          "FRR" => { "TST" => { "info" => { "name" => "Test",
+                                            "subsets" => { "CSO" => { "applicability" => { "types" => [ "20x", "Rev5" ], "paths" => [ "Program" ],
+                                                                                         "classes" => [ "B", "C" ] } } } },
+                                "data" => { "all" => { "CSO" => rules } } } } }
+      end
+
+      before do
+        allow(described_class).to receive(:data).and_return(data)
+        described_class.reset!
+      end
+
+      after { described_class.reset! }
+
+      def rule(id, klass, path: "Program") = described_class.find_rule(id, type: "20x", path: path, klass: klass)
+
+      it "inherits every common field when the class has no entry" do
+        expect(rule("TST-CSO-INH", "B")).to have_attributes(statement: "Common.", force: "MUST", following_information: %w[one two])
+      end
+
+      it "replaces only the fields the class entry gives, an empty list included" do
+        expect(rule("TST-CSO-INH", "C")).to have_attributes(statement: "Common.", force: "SHOULD", following_information: [])
+      end
+
+      it "removes the class when its entry says applicable: false, and only that class" do
+        expect(rule("TST-CSO-OFF", "C")).to be_nil
+        expect(rule("TST-CSO-OFF", "B")).to have_attributes(statement: "Common.")
+      end
+
+      it "adds a class the subset omits when its entry says applicable: true, still within the subset's paths" do
+        expect(rule("TST-CSO-ADD", "D")).to have_attributes(statement: "Class D.", force: "MAY")
+        expect(rule("TST-CSO-ADD", "D", path: "Agency")).to be_nil
+        expect(rule("TST-CSO-ADD", "B")).to have_attributes(statement: "Common.")
+      end
+
+      it "leaves out a class the subset names when no statement resolves for it" do
+        expect(rule("TST-CSO-NON", "B")).to have_attributes(statement: "Class B only.", force: "MUST")
+        expect(rule("TST-CSO-NON", "C")).to be_nil
+      end
+    end
   end
 end

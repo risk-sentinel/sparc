@@ -275,7 +275,7 @@ curl -X POST "https://sparc.example.com/api/v1/ksi_catalog/import?dry_run=true" 
 {
   "data": {
     "status": "planned",
-    "upstream_version": "2026.11.02.01",
+    "upstream_version": "CR26.v33",
     "dry_run": true,
     "changes": {
       "renamed": 10,

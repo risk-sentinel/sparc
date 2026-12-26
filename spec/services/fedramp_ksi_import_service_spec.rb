@@ -51,7 +51,7 @@ RSpec.describe FedrampKsiImportService do
       result = described_class.new.call
 
       expect(result).to be_imported
-      expect(ksi_catalog.version).to eq("2026.11.02.01")
+      expect(ksi_catalog.version).to eq("CR26.v33")
       expect(ksi_catalog.control_families.not_retired.pluck(:code)).to match_array(%w[CED CMT CNA IAM INR MLA PIY RPL SCR SVC])
       current = CatalogControl.joins(:control_family).where(control_families: { control_catalog_id: ksi_catalog.id }).not_retired
       expect(current.count).to eq(46)
@@ -66,10 +66,36 @@ RSpec.describe FedrampKsiImportService do
       expect(CatalogControl.maximum(:updated_at)).to eq(before)
     end
 
-    it "gives an indicator with a per-class statement both classes" do
+    # sparc-2ud: CR26 states each indicator once, in common, and varies only
+    # its force by class (sparc-8rw shows the force).
+    it "gives an indicator the statement FedRAMP states for it in common" do
       described_class.new.call
 
-      expect(control("ksi-cna-eis").description).to match(/\AClass B: .+\nClass C: /m)
+      statement = FedrampRules.find_ksi("KSI-CNA-EIS").statement
+      expect(statement).to be_present
+      expect(control("ksi-cna-eis").description).to eq(statement)
+    end
+  end
+
+  # CR26's schema lets an indicator state no common statement only when every
+  # class entry states one (a force-only entry is refused), so the classes are
+  # joined, in FedRAMP's order. The vendored CR26.v33 file has no such indicator.
+  describe "an indicator with no common statement" do
+    it "joins each class's statement" do
+      dir = data_dir_with do |d|
+        rules = JSON.parse(d.join("fedramp-consolidated-rules.json").read)
+        eis = rules["KSI"]["CNA"]["indicators"]["KSI-CNA-EIS"]
+        eis.delete("statement")
+        eis["varies_by_class"] = %w[a b c d].to_h { |k| [ k, { "statement" => "Class #{k.upcase} wording.", "force" => "MUST" } ] }
+        rules["info"]["version"] = "34"
+        d.join("fedramp-consolidated-rules.json").write(JSON.pretty_generate(rules))
+      end
+
+      expect(described_class.new(data_dir: dir).call).to be_imported
+      expect(control("ksi-cna-eis").description)
+        .to eq("Class A: Class A wording.\nClass B: Class B wording.\nClass C: Class C wording.\nClass D: Class D wording.")
+    ensure
+      FileUtils.rm_rf(dir) if dir
     end
   end
 
@@ -137,7 +163,7 @@ RSpec.describe FedrampKsiImportService do
       dir = data_dir_with do |d|
         rules = JSON.parse(d.join("fedramp-consolidated-rules.json").read)
         rules["KSI"]["IAM"]["indicators"].delete("KSI-IAM-JIT")
-        rules["info"]["version"] = "2026.12.01.01"
+        rules["info"]["version"] = "34"
         d.join("fedramp-consolidated-rules.json").write(JSON.pretty_generate(rules))
       end
 
@@ -148,7 +174,7 @@ RSpec.describe FedrampKsiImportService do
       expect(jit).to be_retired
       expect(jit.superseded_by).to eq([])
       expect(validation.reload.status).to eq("passed")
-      expect(ksi_catalog.reload.version).to eq("2026.12.01.01")
+      expect(ksi_catalog.reload.version).to eq("CR26.v34")
     ensure
       FileUtils.rm_rf(dir) if dir
     end
@@ -187,7 +213,7 @@ RSpec.describe FedrampKsiImportService do
         rules = JSON.parse(d.join("fedramp-consolidated-rules.json").read)
         aam = rules["KSI"]["IAM"]["indicators"]["KSI-IAM-AAM"]
         aam["controls"] = aam["controls"] - [ "ia-12" ] + [ "ac-2" ]
-        rules["info"]["version"] = "2026.12.01.01"
+        rules["info"]["version"] = "34"
         d.join("fedramp-consolidated-rules.json").write(JSON.pretty_generate(rules))
       end
 

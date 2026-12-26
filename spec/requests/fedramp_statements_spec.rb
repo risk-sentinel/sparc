@@ -30,6 +30,42 @@ RSpec.describe "Boundary FedRAMP page", type: :request do
       expect(html.at_css("[data-testid='fedramp-entry-form']")).to be_nil # read-only without evidence.write
     end
 
+    # sparc-2ud — answers to rules a newer FedRAMP release removed, or no longer
+    # applies to the boundary's class, are shown apart and read-only.
+    it "shows answers to rules that no longer apply, with why, read-only even to a writer" do
+      boundary.fedramp_statements.create!(kind: "frr", rule_id: "CDS-UTC-AAD", status: "Implemented", implementation: "Done.")
+      sign_in_as(user_with({ "evidence.read" => true, "evidence.write" => true }))
+
+      get page_path
+
+      section = html.at_css("[data-testid='fedramp-orphaned']")
+      expect(section).to be_present
+      row = section.at_css("[data-fedramp-orphan='CDS-UTC-AAD']")
+      expect(row.text).to include("CDS-UTC-AAD", "Implemented", "Done.", "no longer in FedRAMP's rules")
+      expect(section.css("form, textarea, input, select")).to be_empty
+      expect(html.css("[data-testid='fedramp-entry']").map { |e| e["data-fedramp-rule"] }).not_to include("CDS-UTC-AAD")
+      expect(html.text).to include("FedRAMP Consolidated Rules CR26.v33")
+    end
+
+    it "says why an answer to a rule the boundary's class no longer has does not apply" do
+      boundary.update!(fedramp_package: boundary.fedramp_package.merge("certification_class" => "A"))
+      boundary.fedramp_statements.create!(kind: "frr", rule_id: "VER-TFR-EVU", status: "Implemented") # CR26.v33: Classes B-D
+      sign_in_as(user_with({ "evidence.read" => true }))
+
+      get page_path
+
+      row = html.at_css("[data-testid='fedramp-orphaned'] [data-fedramp-orphan='VER-TFR-EVU']")
+      expect(row.text).to include("does not apply to a 20x Program Class A provider")
+      expect(row.text).not_to include("no longer in FedRAMP's rules")
+    end
+
+    it "shows no such section when every answer applies" do
+      boundary.fedramp_statements.create!(kind: "frr", rule_id: "SDR-CSO-FRR", status: "Implemented")
+      sign_in_as(user_with({ "evidence.read" => true }))
+      get page_path
+      expect(html.at_css("[data-testid='fedramp-orphaned']")).to be_nil
+    end
+
     it "lists the KSIs, with their controls" do
       sign_in_as(create(:user, :admin))
       get page_path, params: { kind: "ksi" }
