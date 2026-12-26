@@ -127,7 +127,8 @@ These rules are **mandatory** — no exceptions without explicit owner approval.
   **Enforced:** `bin/attribution_check` is the single definition of what counts.
   The `commit-msg` hook runs it on every commit (enable with
   `bin/install-git-hooks`; see CONTRIBUTING.md, "Git hooks"), and the required
-  **No AI attribution** check runs it on the PR body and every commit on the PR.
+  **No AI attribution** check runs it on the PR body and every commit on the PR:
+  each commit's message, and the author and committer it records.
 
 - **If the current branch is not `main`, ASK before switching branches or cutting
   a new one.** Run `git rev-parse --abbrev-ref HEAD` before any `git checkout` /
