@@ -48,7 +48,11 @@ module SeedRunner
     # crosswalk follows. The section body is the importer, whose only guard is the
     # snapshot digest, so the bump is not inert, and it is a no-op where the new
     # snapshot is already imported.
-    "fedramp_20x_ksi"      => "2.1.0",
+    # sparc-2ud — 2.2.0: the snapshot is re-vendored at FedRAMP CR26.v33, which
+    # rewrites five indicators' statements (the "Class B: Optional" wording moves
+    # into a per-class force) and names the release CR26.v33. Same reasoning as
+    # 2.1.0: the importer's only guard is the snapshot digest, which changes.
+    "fedramp_20x_ksi"      => "2.2.0",
     "nist_rev4_rev5_mapping" => "1.0.0",
     "remediation_timelines"  => "1.0.0",
     "converters"           => "1.4.0",

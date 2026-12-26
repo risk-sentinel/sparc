@@ -23,8 +23,11 @@ RSpec.describe "vendored FedRAMP consolidated rules" do
     end
   end
 
-  it "records the upstream version the data file declares" do
-    expect(data.dig("info", "version")).to eq(provenance["upstream_version"])
+  # CR26 names a release by baseline and version ("CR26.v33"), which is also
+  # its release tag; the data file holds the two apart (sparc-2ud).
+  it "records the upstream release the data file declares, by FedRAMP's name for it" do
+    expect(FedrampRules.version_of(data)).to eq(provenance["upstream_version"])
+    expect(provenance["upstream_version"]).to eq(provenance["release_tag"])
   end
 
   it "validates against the vendored schema (JSON Schema 2020-12)" do
