@@ -53,18 +53,12 @@ class FedrampRules
       @data ||= JSON.parse(File.read(PATH)).freeze
     end
 
-    # The rules release by FedRAMP's own name for it (sparc-2ud): CR26 records
-    # the baseline and a two-digit version apart (info.meta.baseline "CR26",
-    # info.version "33") and names the release "CR26.v33" in its changelog,
-    # tags and ZIPs. The 2026.11.02.01 format has no baseline: its version is
-    # the name.
+    # The rules release by FedRAMP's own name for it, e.g. "CR26.v33"
+    # (sparc-2ud; the rule is FedrampReleaseName's, shared with
+    # bin/ksi_upstream_diff.rb).
     def version = version_of(data)
 
-    def version_of(rules)
-      baseline = rules.dig("info", "meta", "baseline")
-      number = rules.dig("info", "version")
-      baseline.present? ? "#{baseline}.v#{number}" : number
-    end
+    def version_of(rules) = FedrampReleaseName.of(rules)
 
     # The types, paths and classes FedRAMP's subsets name, in the file's order.
     def profile_choices

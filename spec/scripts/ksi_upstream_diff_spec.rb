@@ -37,10 +37,22 @@ RSpec.describe "bin/ksi_upstream_diff.rb" do
     out, status = run_against(upstream)
 
     expect(status.exitstatus).to eq(1), out
-    expect(out).to include("version: 33 -> 34")
+    expect(out).to include("version: CR26.v33 -> CR26.v34")
     expect(out).to include("indicator removed: KSI-IAM-JIT")
     expect(out).to include("indicator added:   KSI-IAM-NEW A New One")
     expect(out).to match(/indicator changed: KSI-IAM-ELP — controls \+zz-99; controls -ac-6/)
+  end
+
+  # sparc-2ud — the release by FedRAMP's name for it, baseline included, so a
+  # new baseline reads as one and not as a bare number going down.
+  it "names both releases as FedRAMP does when the baseline moves on" do
+    upstream = vendored.merge("info" => vendored["info"].merge("version" => "01",
+                                                               "meta" => vendored["info"]["meta"].merge("baseline" => "CR27")))
+
+    out, status = run_against(upstream)
+
+    expect(status.exitstatus).to eq(1), out
+    expect(out).to include("version: CR26.v33 -> CR27.v01")
   end
 
   it "reports a theme upstream removed" do
