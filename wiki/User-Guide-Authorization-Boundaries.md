@@ -225,6 +225,8 @@ Decision Record carries.
   the reason, and is read-only. It is no longer part of the Security Decision
   Record, which carries only the rules that apply. The API returns the same
   list as `orphaned`.
+
+  ![The FedRAMP page's card of answers to rules that no longer apply, showing an answer to a rule FedRAMP removed](images/fedramp-orphaned-answers.png)
 - **Key Security Indicators** lists all of them, with the NIST SP 800-53
   controls each relates to. A 20x Security Decision Record requires them; a
   Rev5 system may record them too.
