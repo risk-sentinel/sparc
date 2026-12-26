@@ -237,11 +237,12 @@ RSpec.describe "bin/attribution_check" do
 
     # maintenance.auto=false: git commit otherwise starts a detached
     # `git maintenance run --auto`, which can outlive the temp dir (ENOTEMPTY).
-    def commit(message)
+    # Each identity is [ name, address ].
+    def commit(message, committer: [ "Spec", "spec@example.com" ], author: committer)
       File.write(File.join(@repo, "f.txt"), "#{message}\n", mode: "a")
       git("add", "f.txt")
-      git("-c", "user.name=Spec", "-c", "user.email=spec@example.com", "-c", "core.hooksPath=/dev/null",
-          "-c", "maintenance.auto=false", "commit", "-q", "-m", message)
+      git("-c", "user.name=#{committer[0]}", "-c", "user.email=#{committer[1]}", "-c", "core.hooksPath=/dev/null",
+          "-c", "maintenance.auto=false", "commit", "-q", "--author=#{author[0]} <#{author[1]}>", "-m", message)
       git("rev-parse", "HEAD")
     end
 
@@ -264,8 +265,8 @@ RSpec.describe "bin/attribution_check" do
       end
     end
 
-    def run_in_repo(*args)
-      Open3.capture3("ruby", script, *args, chdir: @repo)
+    def run_in_repo(*args, vars: {})
+      Open3.capture3(vars, "ruby", script, *args, chdir: @repo)
     end
 
     it "rejects an attribution trailer in the second of three commits, naming the commit and line" do
@@ -415,6 +416,115 @@ RSpec.describe "bin/attribution_check" do
       rules = JSON.parse(Rails.root.join(".github/required-checks.json").read)["rules"]
       expect(rules).to include(a_hash_including("checkName" => "No AI attribution", "alwaysRequired" => true,
                                                 "workflow" => ".github/workflows/pr-checklist.yml"))
+    end
+
+    # sparc-27a — a commit made under an assistant's identity is attribution
+    # even when its message is clean: the word in the name, or the address.
+    describe "the author and committer of each commit" do
+      let(:assistant) { [ "Claude", "noreply@anthropic.com" ] }
+      let(:person) { [ "Spec", "spec@example.com" ] }
+
+      # main has one commit, made as `base`; the PR adds one, made as `who`.
+      def one_commit_pr(message = "a clean message", base: {}, **who)
+        git("init", "-q", "-b", "main")
+        base_sha = commit("base", **base)
+        git("checkout", "-q", "-b", "feature")
+        { base: base_sha, head: commit(message, **who) }
+      end
+
+      it "rejects a commit authored and committed as an assistant, naming each, with a clean message" do
+        shas = one_commit_pr(committer: assistant)
+        out, _err, status = run_in_repo("--commits", "#{shas[:base]}..#{shas[:head]}")
+        expect(status.exitstatus).to eq(1)
+        expect(out.lines.map(&:chomp)).to eq([ "commit #{shas[:head][0, 12]}: author: Claude <noreply@anthropic.com>",
+                                               "commit #{shas[:head][0, 12]}: committer: Claude <noreply@anthropic.com>" ])
+      end
+
+      it "rejects an author whose name holds the word, whatever the address, and names only the author" do
+        shas = one_commit_pr(author: [ "claude opus 5 (1M context)", "dev@example.com" ])
+        out, _err, status = run_in_repo("--commits", "#{shas[:base]}..#{shas[:head]}")
+        expect(status.exitstatus).to eq(1)
+        expect(out.lines.map(&:chomp)).to eq([ "commit #{shas[:head][0, 12]}: author: claude opus 5 (1M context) <dev@example.com>" ])
+      end
+
+      it "rejects a committer at the assistant's address, whatever the name, and names only the committer" do
+        shas = one_commit_pr(committer: [ "Build Agent", "Agent@Anthropic.com" ], author: person)
+        out, _err, status = run_in_repo("--commits", "#{shas[:base]}..#{shas[:head]}")
+        expect(status.exitstatus).to eq(1)
+        expect(out.lines.map(&:chomp)).to eq([ "commit #{shas[:head][0, 12]}: committer: Build Agent <Agent@Anthropic.com>" ])
+      end
+
+      # Assignee's decision on sparc-27a, with its cost stated there: a person
+      # whose name holds the word is refused as an author, as a co-author
+      # trailer naming them already is.
+      it "rejects a person whose name holds the word as a word, as the co-author test already does" do
+        shas = one_commit_pr(author: [ "Jean-Claude Dupont", "jc@example.com" ])
+        out, _err, status = run_in_repo("--commits", "#{shas[:base]}..#{shas[:head]}")
+        expect(status.exitstatus).to eq(1)
+        expect(out.lines.map(&:chomp)).to eq([ "commit #{shas[:head][0, 12]}: author: Jean-Claude Dupont <jc@example.com>" ])
+        _out, _err, trailer_status = check("fix\n\nCo-authored-by: Jean-Claude Dupont <jc@example.com>\n")
+        expect(trailer_status.exitstatus).to eq(1)
+      end
+
+      it "names the identity before the message lines of the same commit" do
+        shas = one_commit_pr("two\n\n#{trailer}", author: assistant)
+        out, _err, status = run_in_repo("--commits", "#{shas[:base]}..#{shas[:head]}")
+        expect(status.exitstatus).to eq(1)
+        expect(out.lines.map(&:chomp)).to eq([ "commit #{shas[:head][0, 12]}: author: Claude <noreply@anthropic.com>",
+                                               "commit #{shas[:head][0, 12]}:3: #{trailer}" ])
+      end
+
+      it "rejects an assistant-authored commit on the PR as an annotation, with a clean body" do
+        shas = one_commit_pr(author: assistant)
+        out, _err, status = run_in_repo("--github-event", event(body: "Fixes it.", **shas))
+        expect(status.exitstatus).to eq(1)
+        expect(out.lines.map(&:chomp))
+          .to eq([ "::error title=No AI attribution::commit #{shas[:head][0, 12]}: author: Claude <noreply@anthropic.com>" ])
+      end
+
+      it "rejects an assistant-committed commit on the PR as an annotation, naming only the committer" do
+        shas = one_commit_pr(committer: assistant, author: person)
+        out, _err, status = run_in_repo("--github-event", event(body: "Fixes it.", **shas))
+        expect(status.exitstatus).to eq(1)
+        expect(out.lines.map(&:chomp))
+          .to eq([ "::error title=No AI attribution::commit #{shas[:head][0, 12]}: committer: Claude <noreply@anthropic.com>" ])
+      end
+
+      it "tests the identity the commit records, not the one a .mailmap shows in its place" do
+        shas = one_commit_pr(author: assistant)
+        File.write(File.join(@repo, ".mailmap"), "Spec <spec@example.com> Claude <noreply@anthropic.com>\n")
+        out, _err, status = run_in_repo("--commits", "#{shas[:base]}..#{shas[:head]}")
+        expect(status.exitstatus).to eq(1)
+        expect(out.lines.map(&:chomp)).to eq([ "commit #{shas[:head][0, 12]}: author: Claude <noreply@anthropic.com>" ])
+      end
+
+      it "reads a name that is not ASCII under a C locale, and still names an assistant beside it" do
+        shas = one_commit_pr(committer: assistant, author: [ "José Müller", "jm@example.com" ])
+        out, err, status = run_in_repo("--commits", "#{shas[:base]}..#{shas[:head]}", vars: { "LANG" => "C", "LC_ALL" => "C" })
+        expect([ status.exitstatus, err ]).to eq([ 1, "" ])
+        expect(out.lines.map(&:chomp)).to eq([ "commit #{shas[:head][0, 12]}: committer: Claude <noreply@anthropic.com>" ])
+      end
+
+      it "does not fail a PR for an assistant-authored commit already on the target branch" do
+        shas = one_commit_pr(base: { committer: assistant })
+        out, _err, status = run_in_repo("--github-event", event(body: "Fixes it.", **shas))
+        expect([ status.exitstatus, out ]).to eq([ 0, "" ])
+      end
+
+      {
+        "dependabot" => [ "dependabot[bot]", "49699333+dependabot[bot]@users.noreply.github.com" ],
+        "GitHub's web committer" => [ "GitHub", "noreply@github.com" ],
+        "a person whose name only starts with the word" => [ "Claudette Colvin", "cc@example.com" ],
+        "a person whose name only ends with the word" => [ "Marieclaude Roy", "mr@example.com" ],
+        "a person whose address, not name, holds the word" => [ "C. Monet", "claude@example.com" ],
+        "an address at a domain that only ends like the assistant's" => [ "Dev", "dev@notanthropic.com" ]
+      }.each do |label, who|
+        it "accepts #{label} as author and committer" do
+          shas = one_commit_pr(committer: who)
+          out, _err, status = run_in_repo("--commits", "#{shas[:base]}..#{shas[:head]}")
+          expect([ status.exitstatus, out ]).to eq([ 0, "" ])
+        end
+      end
     end
 
     it "exits 2, not 0, when the range cannot be read" do
