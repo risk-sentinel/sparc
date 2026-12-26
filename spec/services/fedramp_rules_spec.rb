@@ -119,6 +119,21 @@ RSpec.describe FedrampRules do
         expect(a).not_to have_key("VER-RPT-VDT")
       end
 
+      # The resolver before sparc-aza dropped a class's own supporting
+      # information (it read only the statement and force from the class
+      # entry); FedRAMP's README has the class entry's field replace the common
+      # one. Ids, statements and forces are unchanged (the baseline below).
+      it "carries the class's own following information, which the class entry supplies" do
+        %w[A B C D].each do |klass|
+          expected = described_class.raw_rule("IEC-CSO-IIR").dig("varies_by_class", klass.downcase, "following_information")
+          expect(expected).to be_present
+          expect(described_class.find_rule("IEC-CSO-IIR", type: "20x", path: "Program", klass: klass).following_information)
+            .to eq(expected), "IEC-CSO-IIR Class #{klass}"
+        end
+        c = described_class.raw_rule("SDR-CSX-KMT").dig("varies_by_class", "c", "following_information")
+        expect(described_class.find_rule("SDR-CSX-KMT", type: "20x", path: "Program", klass: "C").following_information).to eq(c)
+      end
+
       it "returns exactly the recorded rule set, forces and statements for every type, path and class" do
         baseline.fetch("applicable").each do |key, expected|
           type, path, klass = key.split("|")
