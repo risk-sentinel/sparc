@@ -35,20 +35,9 @@ RSpec.describe FedrampRules do
     expect(ids("Rev5", "Program", "C")).not_to include("FRC-APS-ATO")
   end
 
-  it "uses the class's own wording and force for a rule that varies by class" do
-    b = described_class.find_rule("FRC-APP-FIA", type: "20x", path: "Program", klass: "B")
-    expect(b.force).to eq("MUST")
-    expect(b.statement).to start_with("Providers seeking Class B Certification MUST")
-  end
-
-  it "adds the rules FedRAMP lists for Class A, with the force of the list" do
-    a = described_class.applicable(type: "20x", path: "Program", klass: "A").index_by(&:id)
-    expect(a.fetch("FRC-CLA-ASF").force).to eq("MUST")                  # the Class A subset itself
-    expect(a.fetch("CDS-CSO-UTC").force).to eq("MUST")                  # FRC-CLA-MFR
-    expect(a.fetch("IEC-CSO-IIR").force).to eq("SHOULD")                # FRC-CLA-RFR
-    expect(a.fetch("CMU-CSO-UVM").force).to eq("MAY")                   # FRC-CLA-OFR
-    expect(a.fetch("FRC-APP-FIA").statement).to start_with("Providers seeking Class A Certification MAY")
-    expect(a).not_to have_key("VER-RPT-VDT")
+  it "names the vendored release as FedRAMP does, baseline and version (CR26.v33)" do
+    expect(described_class.version).to eq("CR26.v33")
+    expect(described_class.version).not_to eq(described_class.data.dig("info", "version"))
   end
 
   it "reads every KSI" do
@@ -97,11 +86,37 @@ RSpec.describe FedrampRules do
       end
     end
 
-    context "on the vendored 2026.11.02.01 rules" do
+    # The release SPARC vendored before CR26.v33, kept as a spec fixture
+    # (spec/fixtures/fedramp/2026.11.02.01) so the older format stays covered.
+    context "on the 2026.11.02.01 rules" do
       let(:baseline) { JSON.parse(file_fixture("../fedramp/vendored_2026.11.02.01_resolution.json").read) }
 
-      it "is the file the baseline was recorded from" do
+      before do
+        stub_const("FedrampRules::PATH", Rails.root.join("spec/fixtures/fedramp/2026.11.02.01/fedramp-consolidated-rules.json"))
+        described_class.reset!
+      end
+
+      after { described_class.reset! }
+
+      it "is the file the baseline was recorded from, named by its version alone (no baseline in that format)" do
         expect(described_class.version).to eq(baseline.fetch("rules_version"))
+        expect(described_class.version).to eq("2026.11.02.01")
+      end
+
+      it "uses the class's own wording and force for a rule that varies by class" do
+        b = described_class.find_rule("FRC-APP-FIA", type: "20x", path: "Program", klass: "B")
+        expect(b.force).to eq("MUST")
+        expect(b.statement).to start_with("Providers seeking Class B Certification MUST")
+      end
+
+      it "adds the rules FedRAMP lists for Class A, with the force of the list" do
+        a = described_class.applicable(type: "20x", path: "Program", klass: "A").index_by(&:id)
+        expect(a.fetch("FRC-CLA-ASF").force).to eq("MUST")                  # the Class A subset itself
+        expect(a.fetch("CDS-CSO-UTC").force).to eq("MUST")                  # FRC-CLA-MFR
+        expect(a.fetch("IEC-CSO-IIR").force).to eq("SHOULD")                # FRC-CLA-RFR
+        expect(a.fetch("CMU-CSO-UVM").force).to eq("MAY")                   # FRC-CLA-OFR
+        expect(a.fetch("FRC-APP-FIA").statement).to start_with("Providers seeking Class A Certification MAY")
+        expect(a).not_to have_key("VER-RPT-VDT")
       end
 
       it "returns exactly the recorded rule set, forces and statements for every type, path and class" do
@@ -133,12 +148,12 @@ RSpec.describe FedrampRules do
 
       def profile(file) = JSON.parse(release.join(file).read)
 
-      before do
-        stub_const("FedrampRules::PATH", release.join("fedramp-consolidated-rules.json"))
-        described_class.reset!
-      end
+      before { described_class.reset! }
 
-      after { described_class.reset! }
+      it "is what SPARC vendors, byte for byte the release's consolidated rules" do
+        release_file = JSON.parse(release.join("provenance.json").read).dig("files", "fedramp-consolidated-rules.json")
+        expect(Digest::SHA256.hexdigest(File.binread(described_class::PATH))).to eq(release_file.fetch("sha256"))
+      end
 
       it "returns, for each of FedRAMP's six provider profiles, its rules with its statement, force and supporting information" do
         profiles.each do |(type, klass), file|

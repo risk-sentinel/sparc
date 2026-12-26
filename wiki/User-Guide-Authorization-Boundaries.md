@@ -215,9 +215,16 @@ Decision Record carries.
 
 - **FedRAMP rules** lists every rule that applies to the certification profile,
   grouped by rule family, each with its force (MUST, SHOULD, MAY, …). Where a
-  rule's wording differs by class, you see your class's. For Class A, the rules
-  FedRAMP lists for it as mandatory, recommended and optional are included,
-  with that force. Until the profile is complete, the tab asks you to set it.
+  rule's wording, force or deadlines differ by class, you see your class's;
+  anything FedRAMP does not vary for your class is the rule's common text. The
+  page names the rules release it reads, for example *FedRAMP Consolidated
+  Rules CR26.v33*. Until the profile is complete, the tab asks you to set it.
+- **Answers to rules that no longer apply.** When a newer FedRAMP rules
+  release removes a rule you had answered, or stops applying it to your class,
+  your answer is not lost: it is listed in its own card below the rules, with
+  the reason, and is read-only. It is no longer part of the Security Decision
+  Record, which carries only the rules that apply. The API returns the same
+  list as `orphaned`.
 - **Key Security Indicators** lists all of them, with the NIST SP 800-53
   controls each relates to. A 20x Security Decision Record requires them; a
   Rev5 system may record them too.

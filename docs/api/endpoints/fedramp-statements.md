@@ -63,12 +63,30 @@ Each change counts up the boundary's `fedramp_sdr_version`, which the Security D
       "answer": { "status": "Implemented", "implementation": "...", "validation": null, "assessment": null,
                   "tests": [], "evidence": [], "updated_at": "2026-11-21T20:00:00Z", "updated_by_id": 7 } }
   ],
+  "orphaned": [
+    { "kind": "frr", "rule_id": "CDS-UTC-AAD", "reason": "removed",
+      "answer": { "status": "Implemented", "implementation": "...", "validation": null, "assessment": null,
+                  "tests": [], "evidence": [], "updated_at": "2026-11-21T20:00:00Z", "updated_by_id": 7 } }
+  ],
   "meta": { "kind": "frr", "certification_type": "20x", "certification_path": "Program", "certification_class": "B",
-            "sdr_version": 3, "rules_version": "2026.11.02.01", "total": 157, "answered": 1 }
+            "sdr_version": 3, "rules_version": "CR26.v33", "total": 161, "answered": 1, "orphaned": 1 }
 }
 ```
 
 A KSI carries `theme` and `controls` (its NIST SP 800-53 Rev 5 controls) instead of `family` and `force`.
+
+`rules_version` names the vendored FedRAMP rules release the way FedRAMP does: baseline and version, `CR26.v33`.
+
+`orphaned` lists the boundary's answers to rules that no longer apply, after a newer FedRAMP rules release.
+They are kept, never deleted, and are not part of the Security Decision Record, which carries only the rules that apply.
+
+| `reason` | Meaning |
+|---|---|
+| `removed` | The vendored FedRAMP rules no longer contain the rule (or KSI). |
+| `not_applicable` | The rule is still there, but no longer applies to the boundary's certification type, path and class. |
+
+While the certification profile is incomplete, nothing applies yet, so only `removed` answers are listed. An answer
+with no status and no text records nothing and is left out.
 
 ## Errors
 
