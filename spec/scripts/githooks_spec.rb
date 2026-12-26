@@ -787,7 +787,11 @@ RSpec.describe ".githooks" do
       write(File.join(dir, ".git"), "gitdir: #{File.join(@tmp, 'gone')}\n")
       out, err, status = sh(RbConfig.ruby, "bin/install-git-hooks", dir: dir, vars: outside_git)
       expect(status.exitstatus).not_to eq(0)
-      expect(err).to include("not a git repository")
+      # git's wording differs from one version to the next: compare with what
+      # this git says here, not with a quoted message.
+      _out, git_says, git_status = sh("git", "rev-parse", "--show-toplevel", dir: dir, vars: outside_git)
+      expect([ git_status.success?, git_says.empty? ]).to eq([ false, false ])
+      expect(err).to eq("bin/install-git-hooks: git cannot open this clone, so the hooks were not enabled.\n#{git_says}")
       expect(out).to eq("")
     end
 
