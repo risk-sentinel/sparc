@@ -93,12 +93,14 @@ jobs:
     steps:
       - name: Compute build metadata
         id: meta
+        env:
+          DRY_RUN_INPUT: ${{ inputs.dry_run || 'false' }}
         run: |
-          VERSION="${{ env.VERSION }}"
+          # VERSION is the workflow-level env above: read here as data, never pasted into the script.
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           echo "version_stripped=${VERSION}" >> "$GITHUB_OUTPUT"
           echo "build_date=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
-          echo "git_sha=${{ github.sha }}" >> "$GITHUB_OUTPUT"
+          echo "git_sha=${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
 
           # Pre-release detection (contains hyphen after semver: v3.6.0-rc1)
           if [[ "$VERSION" == *-* ]]; then
@@ -108,12 +110,14 @@ jobs:
           fi
 
           # Dry run: explicit input OR missing registry secrets
-          DRY_RUN="${{ inputs.dry_run || 'false' }}"
+          DRY_RUN="${DRY_RUN_INPUT}"
           echo "dry_run=${DRY_RUN}" >> "$GITHUB_OUTPUT"
 
       - name: Validate version format
+        env:
+          META_VERSION: ${{ steps.meta.outputs.version }}
         run: |
-          VERSION="${{ steps.meta.outputs.version }}"
+          VERSION="${META_VERSION}"
           if [[ ! "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.]+)?$ ]]; then
             echo "::error::Invalid version format: ${VERSION}. Expected: v{major}.{minor}.{patch}[-prerelease]"
             exit 1
@@ -158,17 +162,23 @@ jobs:
           if [[ "$highest" != "$TAG" ]]; then decide false "${highest} is newer"; exit 0; fi
           decide true "highest v${major}.x release"
       - name: Build summary
+        env:
+          META_VERSION_STRIPPED: ${{ steps.meta.outputs.version_stripped }}
+          META_VERSION: ${{ steps.meta.outputs.version }}
+          META_IS_PRERELEASE: ${{ steps.meta.outputs.is_prerelease }}
+          META_DRY_RUN: ${{ steps.meta.outputs.dry_run }}
+          META_BUILD_DATE: ${{ steps.meta.outputs.build_date }}
         run: |
           echo "## Build Configuration" >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
           echo "| Field | Value |" >> "$GITHUB_STEP_SUMMARY"
           echo "|-------|-------|" >> "$GITHUB_STEP_SUMMARY"
-          echo "| Version | \`${{ steps.meta.outputs.version }}\` |" >> "$GITHUB_STEP_SUMMARY"
-          echo "| Semver | \`${{ steps.meta.outputs.version_stripped }}\` |" >> "$GITHUB_STEP_SUMMARY"
-          echo "| Pre-release | ${{ steps.meta.outputs.is_prerelease }} |" >> "$GITHUB_STEP_SUMMARY"
-          echo "| Dry run | ${{ steps.meta.outputs.dry_run }} |" >> "$GITHUB_STEP_SUMMARY"
-          echo "| SHA | \`${{ github.sha }}\` |" >> "$GITHUB_STEP_SUMMARY"
-          echo "| Build date | \`${{ steps.meta.outputs.build_date }}\` |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Version | \`${META_VERSION}\` |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Semver | \`${META_VERSION_STRIPPED}\` |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Pre-release | ${META_IS_PRERELEASE} |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Dry run | ${META_DRY_RUN} |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| SHA | \`${GITHUB_SHA}\` |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Build date | \`${META_BUILD_DATE}\` |" >> "$GITHUB_STEP_SUMMARY"
 
   # ── Build and Push: multi-platform image to Docker Hub + ECR ──
 
@@ -609,9 +619,10 @@ jobs:
       - name: Compute image tags
         id: tags
         env:
+          VERSION_STRIPPED: ${{ needs.prepare.outputs.version_stripped }}
           ECR_REGISTRY: ${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.${{ secrets.AWS_REGION }}.amazonaws.com/${{ secrets.SPARC_ECR_REGISTRY }}
         run: |
-          VERSION="${{ needs.prepare.outputs.version_stripped }}"
+          VERSION="${VERSION_STRIPPED}"
           DOCKERHUB="risksentinel/sparc"
           ECR="${ECR_REGISTRY:-ECR_NOT_CONFIGURED}"
 
@@ -649,9 +660,10 @@ jobs:
         id: ecr-tags
         if: env.HAS_ECR == 'true' && needs.prepare.outputs.dry_run != 'true'
         env:
+          RELEASE_VERSION: ${{ needs.prepare.outputs.version }}
           ECR_REGISTRY: ${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.${{ secrets.AWS_REGION }}.amazonaws.com/${{ secrets.SPARC_ECR_REGISTRY }}
         run: |
-          VERSION="${{ needs.prepare.outputs.version }}"
+          VERSION="${RELEASE_VERSION}"
           ECR="${ECR_REGISTRY}"
           # Version tag only — no latest (ECR uses immutable tags)
           echo "tags=${ECR}:${VERSION}" >> "$GITHUB_OUTPUT"
@@ -678,14 +690,17 @@ jobs:
       - name: Promote the verified image to the registries
         if: needs.prepare.outputs.dry_run != 'true'
         id: build
+        env:
+          META_TAGS: ${{ steps.meta.outputs.tags }}
+          ECR_TAGS: ${{ steps.ecr-tags.outputs.tags }}
         run: |
           set -euo pipefail
           sudo apt-get update -qq && sudo apt-get install -y -qq skopeo
 
           # One tag per line from metadata-action, plus the ECR tag if configured.
           TAGS=$(printf '%s\n%s\n' \
-            "${{ steps.meta.outputs.tags }}" \
-            "${{ steps.ecr-tags.outputs.tags }}" | sed '/^$/d')
+            "${META_TAGS}" \
+            "${ECR_TAGS}" | sed '/^$/d')
 
           # Each arch was built on its own native runner, so there is no
           # pre-made multi-arch index to copy. Push each arch under a transient
@@ -831,6 +846,8 @@ jobs:
 
       - name: Validate dry-run image
         if: needs.prepare.outputs.dry_run == 'true'
+        env:
+          META_TAGS: ${{ steps.meta.outputs.tags }}
         run: |
           echo "── Image inspection ──"
           docker inspect sparc:dry-run --format '{{json .Config.Labels}}' | python3 -m json.tool
@@ -841,7 +858,7 @@ jobs:
 
           echo ""
           echo "── Would have pushed these tags ──"
-          echo "${{ steps.meta.outputs.tags }}"
+          echo "${META_TAGS}"
 
       - name: Install Syft
         if: needs.prepare.outputs.dry_run == 'true'
@@ -849,8 +866,10 @@ jobs:
 
       - name: Generate SBOM (dry run)
         if: needs.prepare.outputs.dry_run == 'true'
+        env:
+          VERSION_STRIPPED: ${{ needs.prepare.outputs.version_stripped }}
         run: |
-          VERSION="${{ needs.prepare.outputs.version_stripped }}"
+          VERSION="${VERSION_STRIPPED}"
           syft sparc:dry-run -o cyclonedx-json=sparc-sbom-${VERSION}.cdx.json
           echo "SBOM generated: sparc-sbom-${VERSION}.cdx.json"
 
@@ -912,16 +931,18 @@ jobs:
       - name: Sign Docker Hub image
         run: |
           cosign sign --yes \
-            risksentinel/sparc@${{ needs.build-and-push.outputs.digest }}
+            "risksentinel/sparc@${IMAGE_DIGEST}"
         env:
+          IMAGE_DIGEST: ${{ needs.build-and-push.outputs.digest }}
           COSIGN_EXPERIMENTAL: "1"
 
       - name: Sign ECR image
         if: env.HAS_ECR == 'true'
         run: |
           cosign sign --yes \
-            "${ECR_REGISTRY}@${{ needs.build-and-push.outputs.digest }}"
+            "${ECR_REGISTRY}@${IMAGE_DIGEST}"
         env:
+          IMAGE_DIGEST: ${{ needs.build-and-push.outputs.digest }}
           COSIGN_EXPERIMENTAL: "1"
           ECR_REGISTRY: ${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.${{ secrets.AWS_REGION }}.amazonaws.com/${{ secrets.SPARC_ECR_REGISTRY }}
 
@@ -933,12 +954,14 @@ jobs:
       # signature is present and verifies seconds later (#679, from
       # container-build-sign#103). Retry with backoff to ride out propagation.
       - name: Verify Docker Hub signature
+        env:
+          IMAGE_DIGEST: ${{ needs.build-and-push.outputs.digest }}
         run: |
           for attempt in $(seq 1 8); do
             if cosign verify \
               --certificate-identity-regexp="https://github.com/risk-sentinel/sparc/" \
               --certificate-oidc-issuer="https://token.actions.githubusercontent.com" \
-              "risksentinel/sparc@${{ needs.build-and-push.outputs.digest }}"; then
+              "risksentinel/sparc@${IMAGE_DIGEST}"; then
               echo "✓ Docker Hub signature verified on attempt ${attempt}"
               exit 0
             fi
@@ -951,13 +974,14 @@ jobs:
       - name: Verify ECR signature
         if: env.HAS_ECR == 'true'
         env:
+          IMAGE_DIGEST: ${{ needs.build-and-push.outputs.digest }}
           ECR_REGISTRY: ${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.${{ secrets.AWS_REGION }}.amazonaws.com/${{ secrets.SPARC_ECR_REGISTRY }}
         run: |
           for attempt in $(seq 1 8); do
             if cosign verify \
               --certificate-identity-regexp="https://github.com/risk-sentinel/sparc/" \
               --certificate-oidc-issuer="https://token.actions.githubusercontent.com" \
-              "${ECR_REGISTRY}@${{ needs.build-and-push.outputs.digest }}"; then
+              "${ECR_REGISTRY}@${IMAGE_DIGEST}"; then
               echo "✓ ECR signature verified on attempt ${attempt}"
               exit 0
             fi
@@ -970,29 +994,37 @@ jobs:
       # ── SBOM generation and attestation ──
 
       - name: Generate CycloneDX SBOM
+        env:
+          VERSION_STRIPPED: ${{ needs.prepare.outputs.version_stripped }}
+          IMAGE_DIGEST: ${{ needs.build-and-push.outputs.digest }}
         run: |
-          VERSION="${{ needs.prepare.outputs.version_stripped }}"
-          syft risksentinel/sparc@${{ needs.build-and-push.outputs.digest }} \
+          VERSION="${VERSION_STRIPPED}"
+          syft "risksentinel/sparc@${IMAGE_DIGEST}" \
             -o cyclonedx-json=sparc-sbom-${VERSION}.cdx.json
 
       - name: Attest SBOM to Docker Hub
+        env:
+          VERSION_STRIPPED: ${{ needs.prepare.outputs.version_stripped }}
+          IMAGE_DIGEST: ${{ needs.build-and-push.outputs.digest }}
         run: |
-          VERSION="${{ needs.prepare.outputs.version_stripped }}"
+          VERSION="${VERSION_STRIPPED}"
           cosign attest --yes \
             --predicate sparc-sbom-${VERSION}.cdx.json \
             --type cyclonedx \
-            risksentinel/sparc@${{ needs.build-and-push.outputs.digest }}
+            "risksentinel/sparc@${IMAGE_DIGEST}"
 
       - name: Attest SBOM to ECR
         if: env.HAS_ECR == 'true'
         env:
+          VERSION_STRIPPED: ${{ needs.prepare.outputs.version_stripped }}
+          IMAGE_DIGEST: ${{ needs.build-and-push.outputs.digest }}
           ECR_REGISTRY: ${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.${{ secrets.AWS_REGION }}.amazonaws.com/${{ secrets.SPARC_ECR_REGISTRY }}
         run: |
-          VERSION="${{ needs.prepare.outputs.version_stripped }}"
+          VERSION="${VERSION_STRIPPED}"
           cosign attest --yes \
             --predicate sparc-sbom-${VERSION}.cdx.json \
             --type cyclonedx \
-            "${ECR_REGISTRY}@${{ needs.build-and-push.outputs.digest }}"
+            "${ECR_REGISTRY}@${IMAGE_DIGEST}"
 
       - name: Upload SBOM artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -1078,9 +1110,13 @@ jobs:
           fi
 
       - name: Scan the published image for the vulnerability predicate
+        env:
+          VERSION_STRIPPED: ${{ needs.prepare.outputs.version_stripped }}
+          IMAGE_DIGEST: ${{ needs.build-and-push.outputs.digest }}
+          GRYPE_CMD: ${{ steps.grype.outputs.cmd }}
         run: |
           set -euo pipefail
-          VERSION="${{ needs.prepare.outputs.version_stripped }}"
+          VERSION="${VERSION_STRIPPED}"
           # `download-grype` does NOT put grype on PATH — it "provides a path to
           # execute it" and returns that path as `outputs.cmd`. Calling a bare
           # `grype` here failed with `command not found` (exit 127) on
@@ -1088,9 +1124,9 @@ jobs:
           # SBOM-attested. Every other workflow in this repo installs grype into
           # /usr/local/bin by hand, so this job is the only caller that has to
           # honour the output, and nothing exercised it until an rc did.
-          GRYPE="${{ steps.grype.outputs.cmd }}"
+          GRYPE="${GRYPE_CMD}"
           [ -x "$GRYPE" ] || { echo "::error::grype not executable at '${GRYPE}'"; exit 1; }
-          "$GRYPE" "risksentinel/sparc@${{ needs.build-and-push.outputs.digest }}" \
+          "$GRYPE" "risksentinel/sparc@${IMAGE_DIGEST}" \
             -o json > "sparc-vulns-${VERSION}.json"
           # Scanner and database provenance. #917 is explicit that a scan is
           # only meaningful relative to what was KNOWN — a finding count with no
@@ -1098,9 +1134,12 @@ jobs:
           "$GRYPE" version -o json > "sparc-scanner-${VERSION}.json"
 
       - name: Build the VEX predicate and carry the rationale into it
+        env:
+          VERSION_STRIPPED: ${{ needs.prepare.outputs.version_stripped }}
+          IMAGE_DIGEST: ${{ needs.build-and-push.outputs.digest }}
         run: |
           set -euo pipefail
-          VERSION="${{ needs.prepare.outputs.version_stripped }}"
+          VERSION="${VERSION_STRIPPED}"
           ruby bin/sparc_findings_to_hdf_amendments.rb \
             --input docs/compliance/sparc-findings.yml \
             --output /tmp/amendments.hdf.json
@@ -1123,7 +1162,7 @@ jobs:
           ruby bin/vex_set_product_identity.rb \
             --vex "sparc-vex-${VERSION}.json" \
             --repository index.docker.io/risksentinel/sparc \
-            --digest "${{ needs.build-and-push.outputs.digest }}"
+            --digest "${IMAGE_DIGEST}"
 
       # #1144 AC — the product identity must MATCH the subject cosign is about
       # to attest, asserted rather than assumed. Both come from the same
@@ -1153,23 +1192,28 @@ jobs:
           '
 
       - name: Attest the vulnerability posture to Docker Hub
+        env:
+          VERSION_STRIPPED: ${{ needs.prepare.outputs.version_stripped }}
+          IMAGE_DIGEST: ${{ needs.build-and-push.outputs.digest }}
         run: |
-          VERSION="${{ needs.prepare.outputs.version_stripped }}"
+          VERSION="${VERSION_STRIPPED}"
           cosign attest --yes \
             --predicate "sparc-vex-${VERSION}.json" \
             --type openvex \
-            risksentinel/sparc@${{ needs.build-and-push.outputs.digest }}
+            "risksentinel/sparc@${IMAGE_DIGEST}"
 
       - name: Attest the vulnerability posture to ECR
         if: env.HAS_ECR == 'true'
         env:
+          VERSION_STRIPPED: ${{ needs.prepare.outputs.version_stripped }}
+          IMAGE_DIGEST: ${{ needs.build-and-push.outputs.digest }}
           ECR_REGISTRY: ${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.${{ secrets.AWS_REGION }}.amazonaws.com/${{ secrets.SPARC_ECR_REGISTRY }}
         run: |
-          VERSION="${{ needs.prepare.outputs.version_stripped }}"
+          VERSION="${VERSION_STRIPPED}"
           cosign attest --yes \
             --predicate "sparc-vex-${VERSION}.json" \
             --type openvex \
-            "${ECR_REGISTRY}@${{ needs.build-and-push.outputs.digest }}"
+            "${ECR_REGISTRY}@${IMAGE_DIGEST}"
 
       - name: Upload the vulnerability predicate + scan
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -1184,10 +1228,12 @@ jobs:
 
       - name: Release summary
         env:
+          RELEASE_VERSION: ${{ needs.prepare.outputs.version }}
+          IMAGE_DIGEST: ${{ needs.build-and-push.outputs.digest }}
           ECR_REGISTRY: ${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.${{ secrets.AWS_REGION }}.amazonaws.com/${{ secrets.SPARC_ECR_REGISTRY }}
         run: |
-          VERSION="${{ needs.prepare.outputs.version }}"
-          DIGEST="${{ needs.build-and-push.outputs.digest }}"
+          VERSION="${RELEASE_VERSION}"
+          DIGEST="${IMAGE_DIGEST}"
 
           cat >> "$GITHUB_STEP_SUMMARY" << EOF
           ## Release: ${VERSION}
@@ -1299,9 +1345,11 @@ jobs:
           fi
 
       - name: Notify summary
+        env:
+          RELEASE_VERSION: ${{ needs.prepare.outputs.version }}
         run: |
           {
             echo "## Consumer Notification"
             echo ""
-            echo "Filed pin-bump issue in \`risk-sentinel/sparc-iac\` for \`${{ needs.prepare.outputs.version }}\`."
+            echo "Filed pin-bump issue in \`risk-sentinel/sparc-iac\` for \`${RELEASE_VERSION}\`."
           } >> "$GITHUB_STEP_SUMMARY"

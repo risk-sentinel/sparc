@@ -71,8 +71,10 @@ jobs:
           if-no-files-found: error
 
       - name: Summarize SBOM
+        env:
+          SBOM_PATH: ${{ steps.emit.outputs.sbom_path }}
         run: |
-          SBOM='${{ steps.emit.outputs.sbom_path }}'
+          SBOM="${SBOM_PATH}"
           if [ ! -s "$SBOM" ]; then
             echo "::error::SBOM was not emitted at $SBOM"
             exit 1

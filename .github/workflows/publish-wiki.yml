@@ -139,10 +139,10 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Publish wiki from ${GITHUB_SHA:0:7}
 
-          Source: ${{ github.repository }}@${GITHUB_SHA}
-          Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          Source: ${GITHUB_REPOSITORY}@${GITHUB_SHA}
+          Run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
           git push origin HEAD:master
-          echo "Published to ${{ github.server_url }}/${{ github.repository }}/wiki" >> "$GITHUB_STEP_SUMMARY"
+          echo "Published to ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/wiki" >> "$GITHUB_STEP_SUMMARY"
 
       # The point is that readers can see it, so verify against the REMOTE
       # rather than trusting the push's exit code — the whole subject of this
