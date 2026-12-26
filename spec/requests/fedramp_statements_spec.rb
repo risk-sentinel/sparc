@@ -74,6 +74,48 @@ RSpec.describe "Boundary FedRAMP page", type: :request do
       expect(entry.at_css("textarea[name='fedramp_statement[tests_text]']")).to be_present
     end
 
+    # sparc-8rw — each KSI shows the force FedRAMP gives it for the boundary's
+    # 20x class, in FedRAMP's words, with the badge the rules tab uses.
+    describe "the KSI force for the boundary's class" do
+      def ksi_forces
+        html.css("[data-testid='fedramp-entry']").to_h do |e|
+          [ e["data-fedramp-rule"], e.at_css("[data-testid='fedramp-entry-force']")&.text ]
+        end
+      end
+
+      def show_ksis_for(package)
+        boundary.update!(fedramp_package: boundary.fedramp_package.merge(package))
+        sign_in_as(create(:user, :admin))
+        get page_path, params: { kind: "ksi" }
+      end
+
+      it "marks the six indicators Class B makes optional as MAY, and the other 40 MUST" do
+        show_ksis_for("certification_class" => "B")
+        expect(ksi_forces.values.tally).to eq("MUST" => 40, "MAY" => 6)
+        expect(ksi_forces.select { |_, f| f == "MAY" }.keys)
+          .to match_array(%w[KSI-CNA-EIS KSI-MLA-ALA KSI-MLA-EVC KSI-SVC-PRR KSI-SVC-RUD KSI-SVC-VCM])
+        expect(html.at_css("[data-fedramp-rule='KSI-CNA-EIS'] [data-testid='fedramp-entry-force']")["class"]).to eq("badge bg-secondary")
+      end
+
+      it "shows Class A's 43 MAY and 3 MUST, and Class C all MUST" do
+        show_ksis_for("certification_class" => "A")
+        expect(ksi_forces.select { |_, f| f == "MUST" }.keys).to match_array(%w[KSI-CMT-LMC KSI-CNA-RNT KSI-SVC-SIN])
+        expect(ksi_forces.values.tally).to eq("MUST" => 3, "MAY" => 43)
+
+        show_ksis_for("certification_class" => "C")
+        expect(ksi_forces.values.tally).to eq("MUST" => 46)
+      end
+
+      it "shows no KSI force for a Rev5 boundary, which FedRAMP's KSIs do not profile, or an incomplete profile" do
+        show_ksis_for("certification_type" => "Rev5", "certification_class" => "B")
+        expect(ksi_forces.size).to eq(46)
+        expect(ksi_forces.values.uniq).to eq([ nil ])
+
+        show_ksis_for("certification_type" => "20x", "certification_class" => "")
+        expect(ksi_forces.values.uniq).to eq([ nil ])
+      end
+    end
+
     it "asks for the profile when it is incomplete" do
       boundary.update!(fedramp_package: { certification_class: "" })
       sign_in_as(create(:user, :admin))

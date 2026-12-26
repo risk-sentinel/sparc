@@ -46,7 +46,16 @@ class FedrampRules
 
   Rule = Struct.new(:id, :family, :family_name, :name, :statement, :force, :following_information,
                     keyword_init: true)
-  Ksi = Struct.new(:id, :theme, :theme_name, :name, :statement, :controls, keyword_init: true)
+  # sparc-8rw — the classes FedRAMP's rules give every KSI a force for
+  # (README "Class-Specific Metadata": KSI class keys a–d, effective forces
+  # required for all four), by the letter SPARC records a class as.
+  KSI_CLASSES = %w[A B C D].freeze
+
+  # force_by_class: { "A" => "MAY", "B" => "MUST", ... }, resolved as a rule is.
+  Ksi = Struct.new(:id, :theme, :theme_name, :name, :statement, :controls, :force_by_class, keyword_init: true) do
+    # The force FedRAMP gives the KSI for a class; nil for none or no class.
+    def force(klass) = force_by_class[klass.to_s.upcase.presence]
+  end
 
   class << self
     def data
@@ -110,12 +119,22 @@ class FedrampRules
       @ksis ||= data["KSI"].flat_map do |_, theme|
         theme["indicators"].map do |id, ind|
           Ksi.new(id: id, theme: theme["id"], theme_name: theme["name"], name: ind["name"],
-                  statement: ind["statement"], controls: Array(ind["controls"]))
+                  statement: ind["statement"], controls: Array(ind["controls"]),
+                  force_by_class: ksi_force_by_class(ind).freeze)
         end
       end.freeze
     end
 
     def find_ksi(id) = ksis.find { |k| k.id == id }
+
+    # sparc-8rw — a KSI indicator's force for each class, by the same override
+    # rule as a rule's (resolve): the class entry's force, else the common one.
+    # A class with neither has no force; another class's is never borrowed.
+    # Takes the indicator itself, so FedrampKsiImportService reads the file it
+    # imports the same way.
+    def ksi_force_by_class(indicator)
+      KSI_CLASSES.to_h { |klass| [ klass, resolve(indicator, klass)["force"] ] }.compact
+    end
 
     # FedRAMP's Rev5 baseline for a class (FRC-CSF-BSL): the controls an SDR
     # must include, as catalog ids ("ac-2.1"). Empty for 20x or Class A.

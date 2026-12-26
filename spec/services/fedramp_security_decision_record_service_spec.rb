@@ -171,8 +171,60 @@ RSpec.describe FedrampSecurityDecisionRecordService do
       boundary.update!(fedramp_package: { certification_type: "20x", certification_path: "Program" })
       gaps = described_class.new(boundary.reload).gaps
       expect(gaps).to include("Link an SSP to the boundary",
-                              a_string_matching(/\A46 Key Security Indicators not answered \(required for 20x\)/))
+                              a_string_matching(/\A40 Key Security Indicators not answered \(required for 20x Class B\)/))
       expect(gaps.join).not_to include("baseline")
+    end
+
+    # sparc-8rw — the force depends on the class: until it is known, every KSI
+    # counts as required.
+    # The forces FedRAMP's schema allows beyond MUST and MAY, on KSIs written
+    # for the case: SHOULD reads as recommended, any other force by itself, and
+    # a KSI with no force for the class counts as required.
+    it "names SHOULD KSIs as recommended, other forces by the force, and counts a KSI with no force as required" do
+      ksi = ->(id, forces) { FedrampRules::Ksi.new(id: id, name: id, statement: "S.", controls: [], force_by_class: forces) }
+      allow(FedrampRules).to receive(:ksis).and_return(
+        [ ksi.("KSI-TST-SHD", "B" => "SHOULD"), ksi.("KSI-TST-MNT", "B" => "MUST NOT"), ksi.("KSI-TST-NON", {}) ]
+      )
+      gaps = ksi_gaps("B")
+      expect(gaps).to contain_exactly(
+        "1 Key Security Indicator not answered (required for 20x Class B): KSI-TST-NON",
+        "1 recommended Key Security Indicator not answered (SHOULD for 20x Class B): KSI-TST-SHD",
+        "1 Key Security Indicator not answered (MUST NOT for 20x Class B): KSI-TST-MNT"
+      )
+    end
+
+    it "counts every KSI as required for 20x while the class is unknown" do
+      boundary.update!(fedramp_package: { certification_type: "20x", certification_path: "Program", certification_class: "" })
+      gaps = described_class.new(boundary.reload).gaps.grep(/Key Security Indicator/)
+      expect(gaps).to contain_exactly(a_string_matching(/\A46 Key Security Indicators not answered \(required for 20x\): /))
+    end
+
+    # sparc-8rw — with the class known, only the KSIs FedRAMP makes MUST for
+    # it are required; the optional (MAY) ones unanswered are named apart.
+    def ksi_gaps(klass, answered: [])
+      boundary.update!(fedramp_package: { certification_type: "20x", certification_path: "Program", certification_class: klass })
+      answered.each { |id| boundary.fedramp_statements.create!(kind: "ksi", rule_id: id, status: "Implemented") }
+      described_class.new(boundary.reload).gaps.grep(/Key Security Indicator/)
+    end
+
+    it "requires for 20x Class B only the 40 KSIs FedRAMP makes MUST, and names the optional ones unanswered apart" do
+      gaps = ksi_gaps("B", answered: %w[KSI-CED-RAT KSI-SVC-VCM])
+      expect(gaps.size).to eq(2)
+      expect(gaps[0]).to match(/\A39 Key Security Indicators not answered \(required for 20x Class B\): /)
+      expect(gaps[0]).not_to include("KSI-CNA-EIS")
+      expect(gaps[1]).to start_with("5 optional Key Security Indicators not answered (MAY for 20x Class B): " \
+                                    "KSI-CNA-EIS, KSI-MLA-ALA, KSI-MLA-EVC, KSI-SVC-PRR, KSI-SVC-RUD")
+    end
+
+    it "requires for 20x Class A only its 3 MUST KSIs, and names its 43 optional ones apart" do
+      gaps = ksi_gaps("A")
+      expect(gaps[0]).to eq("3 Key Security Indicators not answered (required for 20x Class A): KSI-CMT-LMC, KSI-CNA-RNT, KSI-SVC-SIN")
+      expect(gaps[1]).to match(/\A43 optional Key Security Indicators not answered \(MAY for 20x Class A\): /)
+    end
+
+    it "names nothing optional for 20x Class C, where every KSI is MUST, and nothing once all are answered" do
+      expect(ksi_gaps("C")).to contain_exactly(a_string_matching(/\A46 Key Security Indicators not answered \(required for 20x Class C\)/))
+      expect(ksi_gaps("C", answered: FedrampRules.ksis.map(&:id))).to eq([])
     end
 
     it "asks for the profile first" do

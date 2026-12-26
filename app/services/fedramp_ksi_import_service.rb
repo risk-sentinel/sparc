@@ -57,6 +57,10 @@ class FedrampKsiImportService
   CATALOG_NAME  = "FedRAMP 20x Key Security Indicators"
   MAPPING_NAME  = "FedRAMP 20x KSI to NIST SP 800-53 Rev 5"
   NIST_FRAMEWORK = "NIST SP 800-53"
+  # sparc-8rw — what an import writes, apart from the snapshot it reads: 2
+  # adds each indicator's resolved force_by_class. A catalog imported in an
+  # older format is imported again even when the snapshot digest is the same.
+  IMPORT_FORMAT = 2
 
   # FedRAMP renamed these themes; the family row is renamed in place.
   THEME_RENAMES = { "EDU" => "CED", "CM" => "CMT", "IR" => "INR", "POL" => "PIY", "REC" => "RPL" }.freeze
@@ -105,7 +109,7 @@ class FedrampKsiImportService
     digest = Digest::SHA256.hexdigest(raw)
     version = FedrampRules.version_of(data)
     existing = ControlCatalog.find_by(source: SOURCE)
-    if existing&.catalog_content_digest == digest && crosswalk_current?(existing) && !dry_run
+    if existing&.catalog_content_digest == digest && crosswalk_current?(existing) && format_current?(existing) && !dry_run
       return Result.new(status: :unchanged, version: version, changes: {}, errors: [])
     end
 
@@ -148,7 +152,8 @@ class FedrampKsiImportService
       description: "FedRAMP 20x Key Security Indicators, imported from FedRAMP's consolidated rules " \
                    "(FedRAMP/rules, version #{version}).",
       metadata_extra: (catalog.metadata_extra || {}).merge(
-        "fedramp_rules" => provenance.slice("source_repository", "source_commit", "upstream_version", "retrieved")
+        "fedramp_rules" => provenance.slice("source_repository", "source_commit", "upstream_version", "retrieved"),
+        "ksi_import_format" => IMPORT_FORMAT
       )
     )
     catalog.save!
@@ -195,13 +200,22 @@ class FedrampKsiImportService
         control.assign_attributes(
           control_family: fam, label: label, sort_id: control_id,
           title: indicator.fetch("name"), description: statement_of(indicator),
-          guidance_data: (control.guidance_data || {}).merge("fedramp" => indicator.slice("varies_by_class", "terms", "updated").compact),
+          guidance_data: (control.guidance_data || {}).merge("fedramp" => fedramp_guidance(indicator)),
           retired_at: nil, superseded_by: []
         )
         control.save!
       end
     end
   end
+
+  # FedRAMP's own fields kept on the indicator, and (sparc-8rw) the force each
+  # class gives it, resolved as FedrampRules resolves it.
+  def fedramp_guidance(indicator)
+    indicator.slice("varies_by_class", "terms", "updated").compact
+             .merge("force_by_class" => FedrampRules.ksi_force_by_class(indicator))
+  end
+
+  def format_current?(catalog) = (catalog.metadata_extra || {})["ksi_import_format"] == IMPORT_FORMAT
 
   # An indicator states one requirement, or one per impact class.
   def statement_of(indicator)

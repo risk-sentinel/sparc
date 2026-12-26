@@ -4,11 +4,13 @@
 <% rule = entry.rule %>
 <% statement = entry.statement || FedrampStatement.new(kind: kind, rule_id: rule.id) %>
 <% ksi = kind == FedrampRules::KSI %>
+<%# sparc-8rw — a KSI's force is the one FedRAMP gives it for the boundary's 20x class. %>
+<% force = ksi ? rule.force(boundary.fedramp_ksi_class) : rule.force %>
 <details class="list-group-item" id="fedramp-<%= rule.id %>" data-testid="fedramp-entry" data-fedramp-rule="<%= rule.id %>">
   <summary class="d-flex flex-wrap gap-2 align-items-center">
     <code><%= rule.id %></code>
     <span class="fw-semibold"><%= rule.name %></span>
-    <% if !ksi && rule.force.present? %><span class="badge bg-secondary"><%= rule.force %></span><% end %>
+    <% if force.present? %><span class="badge bg-secondary" data-testid="fedramp-entry-force"><%= force %></span><% end %>
     <% if statement.status %>
       <span class="badge <%= status_badge[statement.status] %>" data-testid="fedramp-entry-status"><%= statement.status %></span>
     <% else %>

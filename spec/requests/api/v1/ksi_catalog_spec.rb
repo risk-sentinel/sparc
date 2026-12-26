@@ -92,6 +92,21 @@ RSpec.describe "Api::V1::KsiCatalog", type: :request do
       expect(parsed["data"]["automation_required"]).to be true
     end
 
+    # sparc-8rw — the force FedRAMP gives the indicator for each class, as the
+    # import stored it; null for an indicator imported without one.
+    it "gives the indicator's force by class, in the list and the detail, and null where none is stored" do
+      ksi_iam_01.update!(guidance_data: ksi_iam_01.guidance_data.merge(
+        "fedramp" => { "force_by_class" => { "A" => "MAY", "B" => "MAY", "C" => "MUST", "D" => "MUST" } }))
+
+      get indicator_api_v1_ksi_catalog_path(id: "ksi-iam-01"), headers: auth_headers
+      expect(response.parsed_body["data"]["force_by_class"]).to eq("A" => "MAY", "B" => "MAY", "C" => "MUST", "D" => "MUST")
+
+      get indicators_api_v1_ksi_catalog_path, headers: auth_headers
+      rows = response.parsed_body["data"].index_by { |r| r["control_id"] }
+      expect(rows["ksi-iam-01"]["force_by_class"]).to eq("A" => "MAY", "B" => "MAY", "C" => "MUST", "D" => "MUST")
+      expect(rows["ksi-iam-02"]).to include("force_by_class" => nil)
+    end
+
     it "includes mapped NIST controls when mapping exists" do
       nist_catalog = create(:control_catalog, name: "NIST SP 800-53 Rev 5", source: "NIST")
       mapping = create(:control_mapping,

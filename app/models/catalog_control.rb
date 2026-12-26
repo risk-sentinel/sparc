@@ -339,6 +339,13 @@ class CatalogControl < ApplicationRecord
     GUIDANCE_FIELDS.any? { |f| data[f].present? }
   end
 
+  # sparc-8rw — a FedRAMP 20x KSI's force by class ({ "A" => "MAY", ... }), as
+  # FedrampKsiImportService stored it; nil for a control with none.
+  def ksi_force_by_class
+    forces = parsed_guidance_data.dig("fedramp", "force_by_class")
+    forces.presence if forces.is_a?(Hash)
+  end
+
   # The whole guidance_data document, parsed. `guidance_fields` below returns
   # only the subset the edit form surfaces as "additional" fields; API callers
   # need all of it, including `statement` and the assessment structures.
