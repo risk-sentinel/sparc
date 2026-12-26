@@ -18,7 +18,10 @@ from helpers import assert_no_csp_violations, record_csp
 
 pytestmark = pytest.mark.authenticated
 
-CLASS_B_OPTIONAL = {"KSI-CNA-EIS", "KSI-MLA-ALA", "KSI-MLA-EVC", "KSI-SVC-PRR", "KSI-SVC-RUD", "KSI-SVC-VCM"}
+CLASS_B_OPTIONAL = {
+    "KSI-CNA-EIS", "KSI-MLA-ALA", "KSI-MLA-EVC",
+    "KSI-SVC-PRR", "KSI-SVC-RUD", "KSI-SVC-VCM",
+}
 
 
 @pytest.fixture
@@ -53,7 +56,10 @@ def _set_theme(page, theme: str) -> None:
 def test_ksi_tab_marks_class_b_optional_indicators(authed_page, base_url, boundary, theme):
     page = authed_page
     record_csp(page)
-    page.goto(f"{base_url}/authorization_boundaries/{boundary['slug']}/fedramp?kind=ksi", wait_until="networkidle")
+    page.goto(
+        f"{base_url}/authorization_boundaries/{boundary['slug']}/fedramp?kind=ksi",
+        wait_until="networkidle",
+    )
     _set_theme(page, theme)
 
     entries = page.locator("[data-testid='fedramp-entry']")
@@ -77,12 +83,18 @@ def test_ksi_catalog_page_lists_force_by_class(authed_page, base_url, theme):
     catalogs = get_json("/api/v1/control_catalogs?per_page=200")  # get_json returns the data list
     ksi = next((c for c in catalogs if c.get("source") == "FedRAMP 20x"), None)
     assert ksi is not None, "the stack has no FedRAMP 20x KSI catalog"
-    page.goto(f"{base_url}/control_catalogs/{ksi['slug']}/controls/ksi-svc-vcm", wait_until="networkidle")
+    page.goto(
+        f"{base_url}/control_catalogs/{ksi['slug']}/controls/ksi-svc-vcm",
+        wait_until="networkidle",
+    )
     _set_theme(page, theme)
 
     rows = page.locator("[data-testid='ksi-force-by-class'] [data-ksi-class]")
-    got = {rows.nth(i).get_attribute("data-ksi-class"): rows.nth(i).locator(".badge").inner_text().strip()
-           for i in range(rows.count())}
+    got = {
+        rows.nth(i).get_attribute("data-ksi-class"):
+            rows.nth(i).locator(".badge").inner_text().strip()
+        for i in range(rows.count())
+    }
     assert got == {"A": "MAY", "B": "MAY", "C": "MUST", "D": "MUST"}
     assert page.locator("[data-testid='ksi-force-by-class']").is_visible()
     assert_no_csp_violations(page, during=f"KSI catalog page ({theme})")

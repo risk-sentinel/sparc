@@ -115,10 +115,14 @@ class TestForceByClass:
         response = admin_client.get(f"{PATH}/indicators/ksi-svc-vcm")
 
         assert response.status_code == 200, response.text
-        assert response.json()["data"]["force_by_class"] == {"A": "MAY", "B": "MAY", "C": "MUST", "D": "MUST"}
+        assert response.json()["data"]["force_by_class"] == {
+            "A": "MAY", "B": "MAY", "C": "MUST", "D": "MUST",
+        }
 
     @pytest.mark.happy
-    def test_every_listed_indicator_has_a_force_for_each_class(self, admin_client: httpx.Client) -> None:
+    def test_every_listed_indicator_has_a_force_for_each_class(
+        self, admin_client: httpx.Client
+    ) -> None:
         response = admin_client.get(f"{PATH}/indicators", params={"per_page": 100})
 
         assert response.status_code == 200, response.text

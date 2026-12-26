@@ -85,7 +85,8 @@ class TestFedrampStatements:
         forces = {r["rule_id"]: r["force"] for r in response.json()["data"]}
         assert len(forces) == 46
         assert {k for k, f in forces.items() if f == "MAY"} == {
-            "KSI-CNA-EIS", "KSI-MLA-ALA", "KSI-MLA-EVC", "KSI-SVC-PRR", "KSI-SVC-RUD", "KSI-SVC-VCM",
+            "KSI-CNA-EIS", "KSI-MLA-ALA", "KSI-MLA-EVC",
+            "KSI-SVC-PRR", "KSI-SVC-RUD", "KSI-SVC-VCM",
         }
         assert {f for k, f in forces.items() if f != "MAY"} == {"MUST"}
         one = admin_client.get(_path(boundary, "/ksi/KSI-SVC-VCM"))
