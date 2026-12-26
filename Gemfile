@@ -72,6 +72,11 @@ gem "uri", ">= 1.1.1"              # CVE-2025-61594        — 3.4.13 ships 1.0.
 # (`~> 2.3`, `>= 2.16.0`) admit 2.16.0–2.19.8, every one of them vulnerable — so
 # a resolver change could legally walk back into the window. This forbids that.
 gem "json", ">= 2.19.9"            # CVE-2026-54696        — 3.4.13 ships 2.9.1, STILL VULNERABLE on disk
+# psych: Ruby 3.4.13 ships 5.2.2, and no Ruby release line ships the fixes (4.0
+# ships 5.3.1). Every YAML import goes through safe_load and every OSCAL YAML
+# export through the Emitter. psych is not otherwise in the lockfile, so without
+# this line bundle-audit cannot see it (sparc-d54).
+gem "psych", ">= 5.5.4"            # GHSA-cc8r-2g8f-7gh9 !!omap DoS (5.5.2), GHSA-g66p-mmhj-j648 symbol leak + GHSA-jq8v-72r3-49jr Emitter use-after-free (5.5.4)
 gem "net-imap", ">= 0.6.4"         # CVE-2026-42257/42258 (CRITICAL) + 42245/42246 (overrides bundled 0.5.8)
 gem "oauth2", ">= 2.0.22"          # GHSA-pp92-crg2-gfv9 (bumps transitive 2.0.18)
 gem "websocket-driver", ">= 0.8.2"  # CVE-2026-54463/54464/54465 + GHSA-2x63-gw47-w4mm DoS (bumps transitive 0.8.0)
