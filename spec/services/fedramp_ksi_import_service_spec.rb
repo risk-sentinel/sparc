@@ -75,6 +75,38 @@ RSpec.describe FedrampKsiImportService do
       expect(statement).to be_present
       expect(control("ksi-cna-eis").description).to eq(statement)
     end
+
+    # sparc-8rw — the force each class gives the indicator, resolved as
+    # FedrampRules resolves it (a common force inherited), by class letter.
+    it "imports the per-class force for KSI indicators — Class B optional indicators import as optional" do
+      described_class.new.call
+
+      expect(control("ksi-svc-vcm").guidance_data.dig("fedramp", "force_by_class"))
+        .to eq("A" => "MAY", "B" => "MAY", "C" => "MUST", "D" => "MUST")
+      expect(control("ksi-ced-rat").guidance_data.dig("fedramp", "force_by_class"))
+        .to eq("A" => "MAY", "B" => "MUST", "C" => "MUST", "D" => "MUST")
+      expect(control("ksi-cmt-lmc").guidance_data.dig("fedramp", "force_by_class"))
+        .to eq("A" => "MUST", "B" => "MUST", "C" => "MUST", "D" => "MUST")
+      FedrampRules.ksis.each do |ksi|
+        expect(control(ksi.id.downcase).guidance_data.dig("fedramp", "force_by_class")).to eq(ksi.force_by_class), ksi.id
+      end
+    end
+
+    # A catalog already at this snapshot, imported before force_by_class was
+    # stored, has the same digest: the import format, not the digest, says it
+    # must be imported again — once.
+    it "re-imports, once, a catalog of this snapshot imported before the force by class was stored" do
+      described_class.new.call
+      ksi_catalog.update!(metadata_extra: ksi_catalog.metadata_extra.except("ksi_import_format"))
+      CatalogControl.joins(:control_family).where(control_families: { control_catalog_id: ksi_catalog.id }).find_each do |c|
+        c.update!(guidance_data: c.guidance_data.merge("fedramp" => c.guidance_data["fedramp"].except("force_by_class")))
+      end
+
+      expect(described_class.new.call).to be_imported
+      expect(control("ksi-svc-vcm").guidance_data.dig("fedramp", "force_by_class", "B")).to eq("MAY")
+      expect(ksi_catalog.reload.metadata_extra["ksi_import_format"]).to eq(described_class::IMPORT_FORMAT)
+      expect(described_class.new.call).to be_unchanged
+    end
   end
 
   # CR26's schema lets an indicator state no common statement only when every

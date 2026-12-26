@@ -251,6 +251,13 @@ On the catalog detail page use the **OSCAL** export buttons. Two variants are
 offered: **validated** (schema-checked) and **unvalidated**. An imported catalog
 exports its groups as the file had them, nested groups included.
 
+### A KSI's force by class
+
+A FedRAMP 20x KSI's page lists, under **Details**, the force FedRAMP's rules
+give the indicator for each class (**Force by class**: Class A to D, each
+**MUST**, **SHOULD** or **MAY**). The KSI catalog API returns the same as
+`force_by_class`.
+
 ### What a "Retired" badge means
 
 Some sources withdraw entries. The FedRAMP 20x KSI catalog is built from

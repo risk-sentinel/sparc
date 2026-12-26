@@ -73,7 +73,7 @@ Each change counts up the boundary's `fedramp_sdr_version`, which the Security D
 }
 ```
 
-A KSI carries `theme` and `controls` (its NIST SP 800-53 Rev 5 controls) instead of `family` and `force`.
+A KSI carries `theme` and `controls` (its NIST SP 800-53 Rev 5 controls) instead of `family`. Its `force` is the one FedRAMP gives it for the boundary's 20x class (CR26.v33: Class B makes six KSIs `MAY`, Class A all but three); it is `null` for a Rev5 boundary, which FedRAMP's KSIs do not profile, or one whose class is not yet set.
 
 `rules_version` names the vendored FedRAMP rules release the way FedRAMP does: baseline and version, `CR26.v33`.
 

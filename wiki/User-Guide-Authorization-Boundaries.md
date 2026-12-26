@@ -229,7 +229,10 @@ Decision Record carries.
   ![The FedRAMP page's card of answers to rules that no longer apply, showing an answer to a rule FedRAMP removed](images/fedramp-orphaned-answers.png)
 - **Key Security Indicators** lists all of them, with the NIST SP 800-53
   controls each relates to. A 20x Security Decision Record requires them; a
-  Rev5 system may record them too.
+  Rev5 system may record them too. For a 20x system with its class set, each
+  KSI shows the force FedRAMP gives it for that class, in FedRAMP's words:
+  **MUST** or **MAY**. Under CR26.v33, Class B makes six KSIs MAY, Class A
+  makes all but three MAY, and Class C makes every KSI MUST.
 - Open a rule or KSI to record its **Status** (Implemented, Partially
   Implemented, Not Implemented) and how it is implemented, validated and
   verified. A KSI also takes its tests (one per line) and evidence entries
@@ -244,7 +247,9 @@ Decision Record carries.
   whose parts differ is Partially Implemented, setting aside parts that are not
   applicable. It needs
   the overview address. Beside it, SPARC lists what FedRAMP still requires: the
-  rules not yet answered, the KSIs for 20x, the Rev5 baseline controls missing
+  rules not yet answered, the KSIs for 20x (only those FedRAMP makes MUST for
+  the system's class count as required; the optional ones are listed apart),
+  the Rev5 baseline controls missing
   from the SSP, and ports and protocols. Record ports and protocols on the SSP's
   components; OSCAL needs them there anyway.
 - Viewing needs `evidence.read` on the boundary; recording needs

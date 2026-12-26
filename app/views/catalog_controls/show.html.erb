@@ -125,6 +125,16 @@
             </dd>
           <% end %>
 
+          <%# sparc-8rw — a FedRAMP 20x KSI's force for each class, in FedRAMP's words. %>
+          <% if (forces = @catalog_control.ksi_force_by_class) %>
+            <dt class="small text-body-secondary">Force by class</dt>
+            <dd data-testid="ksi-force-by-class">
+              <% forces.each do |klass, force| %>
+                <div data-ksi-class="<%= klass %>">Class <%= klass %> <span class="badge bg-secondary"><%= force %></span></div>
+              <% end %>
+            </dd>
+          <% end %>
+
           <% if @catalog_control.priority.present? %>
             <dt class="small text-body-secondary">Priority</dt>
             <dd><%= @catalog_control.priority %></dd>

@@ -107,6 +107,26 @@ class TestRenamedIds:
         assert data["resolved_from"] == "ksi-iam-02"
 
 
+class TestForceByClass:
+    """sparc-8rw — each indicator's force by class, from FedRAMP's rules."""
+
+    @pytest.mark.happy
+    def test_indicator_carries_its_force_for_each_class(self, admin_client: httpx.Client) -> None:
+        response = admin_client.get(f"{PATH}/indicators/ksi-svc-vcm")
+
+        assert response.status_code == 200, response.text
+        assert response.json()["data"]["force_by_class"] == {"A": "MAY", "B": "MAY", "C": "MUST", "D": "MUST"}
+
+    @pytest.mark.happy
+    def test_every_listed_indicator_has_a_force_for_each_class(self, admin_client: httpx.Client) -> None:
+        response = admin_client.get(f"{PATH}/indicators", params={"per_page": 100})
+
+        assert response.status_code == 200, response.text
+        rows = response.json()["data"]
+        assert len(rows) == 46
+        assert {tuple(sorted(r["force_by_class"])) for r in rows} == {("A", "B", "C", "D")}
+
+
 class TestMappings:
     @pytest.mark.happy
     def test_lists_mappings(self, admin_client: httpx.Client) -> None:

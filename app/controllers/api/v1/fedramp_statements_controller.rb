@@ -77,7 +77,13 @@ class Api::V1::FedrampStatementsController < Api::V1::BaseController
 
   def serialize(kind, rule, statement)
     base = { kind: kind, rule_id: rule.id, name: rule.name, statement: rule.statement }
-    base.merge!(kind == FedrampRules::KSI ? { theme: rule.theme, controls: rule.controls } : { family: rule.family, force: rule.force })
+    # sparc-8rw — a KSI's force is the one for the boundary's 20x class, nil without one.
+    kind_fields = if kind == FedrampRules::KSI
+      { theme: rule.theme, controls: rule.controls, force: rule.force(@boundary.fedramp_ksi_class) }
+    else
+      { family: rule.family, force: rule.force }
+    end
+    base.merge!(kind_fields)
     base.merge(answer: statement && answer_json(statement))
   end
 

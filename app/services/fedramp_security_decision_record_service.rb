@@ -37,6 +37,8 @@ class FedrampSecurityDecisionRecordService
   STATUS = { "implemented" => "Implemented", "partial" => PARTIALLY_IMPLEMENTED, "planned" => "Planned",
              "alternative" => "Alternative Implementation", NOT_APPLICABLE => "Not Applicable" }.freeze
   GAP_SAMPLE = 10
+  # sparc-8rw — how readiness names a KSI FedRAMP does not make MUST (ksi_gaps).
+  FORCE_WORDS = { "SHOULD" => "recommended", "MAY" => "optional" }.freeze
 
   def self.call(boundary) = new(boundary).call
 
@@ -63,10 +65,7 @@ class FedrampSecurityDecisionRecordService
     list << "Link an SSP to the boundary" if ssp.nil?
     unanswered = @boundary.fedramp_applicable_rules.map(&:id) - answered(FedrampRules::FRR).keys
     list << counted("FedRAMP rule", unanswered, "not answered") if unanswered.any?
-    if type == "20x"
-      ksis = FedrampRules.ksis.map(&:id) - answered(FedrampRules::KSI).keys
-      list << counted("Key Security Indicator", ksis, "not answered (required for 20x)") if ksis.any?
-    end
+    list.concat(ksi_gaps) if type == "20x"
     if type == "Rev5" && klass.present?
       missing = FedrampRules.rev5_baseline(klass) - controls.keys
       list << counted("Rev5 Class #{klass} baseline control", missing, "not in the SSP") if missing.any?
@@ -192,6 +191,23 @@ class FedrampSecurityDecisionRecordService
 
   # One statement per paragraph, as the schema's arrays of statements.
   def lines(text) = text.to_s.split(/\n\s*\n/).map(&:strip).compact_blank
+
+  # sparc-8rw — the unanswered KSIs (SDR-CSX-KSI). With the class known, only
+  # those FedRAMP makes MUST for it are required; the others are named apart,
+  # by what FedRAMP's force makes them (MAY: optional). Until the class is
+  # known, and for a KSI with no force for the class, they count as required.
+  def ksi_gaps
+    unanswered = FedrampRules.ksis.reject { |k| answered(FedrampRules::KSI).key?(k.id) }
+    klass = @boundary.fedramp_ksi_class
+    required, other = unanswered.partition { |k| k.force(klass).nil? || k.force(klass) == "MUST" }
+    scope = klass ? "20x Class #{klass}" : "20x"
+    gaps = []
+    gaps << counted("Key Security Indicator", required.map(&:id), "not answered (required for #{scope})") if required.any?
+    other.group_by { |k| k.force(klass) }.each do |force, ksis|
+      gaps << counted("#{FORCE_WORDS.fetch(force)} Key Security Indicator", ksis.map(&:id), "not answered (#{force} for #{scope})")
+    end
+    gaps
+  end
 
   def counted(noun, ids, what)
     sample = ids.first(GAP_SAMPLE).join(", ")

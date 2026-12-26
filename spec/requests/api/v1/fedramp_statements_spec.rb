@@ -48,6 +48,24 @@ RSpec.describe "API v1 FedRAMP statements", type: :request do
     expect(response.parsed_body["data"].first).to include("theme", "controls")
   end
 
+  # sparc-8rw — each KSI's force for the boundary's 20x class; null without one.
+  it "gives each KSI the force for the boundary's 20x class, and null for Rev5 or without a class" do
+    get base, params: { kind: "ksi" }, headers: headers_for(reader)
+    forces = response.parsed_body["data"].to_h { |r| [ r["rule_id"], r["force"] ] }
+    expect(forces.values.tally).to eq("MUST" => 40, "MAY" => 6)
+    expect(forces["KSI-SVC-VCM"]).to eq("MAY")
+    expect(forces["KSI-CED-RAT"]).to eq("MUST")
+
+    get "#{base}/ksi/KSI-SVC-VCM", headers: headers_for(reader)
+    expect(response.parsed_body["data"]).to include("rule_id" => "KSI-SVC-VCM", "force" => "MAY")
+
+    boundary.update!(fedramp_package: boundary.fedramp_package.merge("certification_type" => "Rev5"))
+    get base, params: { kind: "ksi" }, headers: headers_for(reader)
+    rows = response.parsed_body["data"]
+    expect(rows.size).to eq(46)
+    expect(rows.map { |r| r.fetch("force") }.uniq).to eq([ nil ])
+  end
+
   # sparc-2ud — answers to rules that no longer apply are reported, never dropped.
   it "reports answers to rules FedRAMP removed or no longer applies, apart from the rules that apply, and keeps them" do
     boundary.fedramp_statements.create!(kind: "frr", rule_id: "CDS-UTC-AAD", status: "Implemented", implementation: "Done.")
