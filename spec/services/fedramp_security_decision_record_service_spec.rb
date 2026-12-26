@@ -177,6 +177,22 @@ RSpec.describe FedrampSecurityDecisionRecordService do
 
     # sparc-8rw — the force depends on the class: until it is known, every KSI
     # counts as required.
+    # The forces FedRAMP's schema allows beyond MUST and MAY, on KSIs written
+    # for the case: SHOULD reads as recommended, any other force by itself, and
+    # a KSI with no force for the class counts as required.
+    it "names SHOULD KSIs as recommended, other forces by the force, and counts a KSI with no force as required" do
+      ksi = ->(id, forces) { FedrampRules::Ksi.new(id: id, name: id, statement: "S.", controls: [], force_by_class: forces) }
+      allow(FedrampRules).to receive(:ksis).and_return(
+        [ ksi.("KSI-TST-SHD", "B" => "SHOULD"), ksi.("KSI-TST-MNT", "B" => "MUST NOT"), ksi.("KSI-TST-NON", {}) ]
+      )
+      gaps = ksi_gaps("B")
+      expect(gaps).to contain_exactly(
+        "1 Key Security Indicator not answered (required for 20x Class B): KSI-TST-NON",
+        "1 recommended Key Security Indicator not answered (SHOULD for 20x Class B): KSI-TST-SHD",
+        "1 Key Security Indicator not answered (MUST NOT for 20x Class B): KSI-TST-MNT"
+      )
+    end
+
     it "counts every KSI as required for 20x while the class is unknown" do
       boundary.update!(fedramp_package: { certification_type: "20x", certification_path: "Program", certification_class: "" })
       gaps = described_class.new(boundary.reload).gaps.grep(/Key Security Indicator/)

@@ -64,6 +64,10 @@ RSpec.describe "API v1 FedRAMP statements", type: :request do
     rows = response.parsed_body["data"]
     expect(rows.size).to eq(46)
     expect(rows.map { |r| r.fetch("force") }.uniq).to eq([ nil ])
+
+    boundary.update!(fedramp_package: boundary.fedramp_package.merge("certification_type" => "20x", "certification_class" => ""))
+    get base, params: { kind: "ksi" }, headers: headers_for(reader)
+    expect(response.parsed_body["data"].map { |r| r.fetch("force") }.uniq).to eq([ nil ])
   end
 
   # sparc-2ud — answers to rules that no longer apply are reported, never dropped.

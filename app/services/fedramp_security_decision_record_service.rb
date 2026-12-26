@@ -38,6 +38,8 @@ class FedrampSecurityDecisionRecordService
              "alternative" => "Alternative Implementation", NOT_APPLICABLE => "Not Applicable" }.freeze
   GAP_SAMPLE = 10
   # sparc-8rw — how readiness names a KSI FedRAMP does not make MUST (ksi_gaps).
+  # Any other force FedRAMP's schema allows (MUST NOT, SHOULD NOT) is named by
+  # the force alone, in the parenthesis.
   FORCE_WORDS = { "SHOULD" => "recommended", "MAY" => "optional" }.freeze
 
   def self.call(boundary) = new(boundary).call
@@ -204,7 +206,8 @@ class FedrampSecurityDecisionRecordService
     gaps = []
     gaps << counted("Key Security Indicator", required.map(&:id), "not answered (required for #{scope})") if required.any?
     other.group_by { |k| k.force(klass) }.each do |force, ksis|
-      gaps << counted("#{FORCE_WORDS.fetch(force)} Key Security Indicator", ksis.map(&:id), "not answered (#{force} for #{scope})")
+      noun = [ FORCE_WORDS[force], "Key Security Indicator" ].compact.join(" ")
+      gaps << counted(noun, ksis.map(&:id), "not answered (#{force} for #{scope})")
     end
     gaps
   end
