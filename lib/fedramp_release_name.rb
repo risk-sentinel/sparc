@@ -9,7 +9,7 @@
 # Plain Ruby, so that bin/ksi_upstream_diff.rb, which runs without Rails, and
 # FedrampRules.version_of share this one definition.
 module FedrampReleaseName
-  module_function
+  extend self
 
   def of(rules)
     info = rules.is_a?(Hash) ? rules["info"] : nil
