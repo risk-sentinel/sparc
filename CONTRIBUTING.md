@@ -82,7 +82,10 @@ empty if there is genuinely nothing to verify.
 The repository carries its git hooks in `.githooks/`. `bin/setup` enables them;
 to enable them alone, run `bin/install-git-hooks` once per clone (it sets
 `core.hooksPath=.githooks`, and every `git worktree` of the clone uses the hooks
-of the branch it has checked out).
+of the branch it has checked out). Where there is no clone to configure (a
+source archive, an image built without `.git`, a copy unpacked inside another
+repository, or no git on `PATH`) it says the hooks were not enabled and exits 0,
+so `bin/setup` goes on to prepare the database.
 
 | Hook | What it checks |
 | --- | --- |
@@ -106,9 +109,13 @@ them (Gitleaks from `.github/workflows/security.yml`, Ruff from
   ```
 
 - **uv** (`uvx` runs Ruff at the pinned version), only when you commit Python.
-- The project's **Ruby** (`.ruby-version`). Hooks started from a git client
-  without a login shell also look in `~/.rvm/wrappers/default`, rbenv, mise and
-  asdf shims.
+- The project's **Ruby** (`.ruby-version`). A hook runs the first `ruby` at
+  that version that it finds: in `~/.rvm/wrappers/default` and the rbenv, mise
+  and asdf shims, on your login shell's `PATH`, or on the `PATH` it was started
+  with. So a git client without a login shell finds it, and a version manager
+  whose default is another version does not hide the one your terminal runs.
+  With no Ruby at that version it runs the first one it finds. Tools found
+  ahead of every Ruby (the pinned Gitleaks in `~/.local/bin`) stay ahead.
 
 A hook that cannot run a check refuses the commit and names the check; it
 never skips one silently. The reason it gives can be wrong, because a tool
