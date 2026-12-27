@@ -23,7 +23,7 @@ from typing import Any
 import httpx
 import pytest
 
-from conftest import assert_error_envelope
+from conftest import assert_error_envelope, assert_fedramp_file_name, assert_rules_release
 
 # api-inventory: covers fedramp_incidents#record_report
 
@@ -86,6 +86,7 @@ class TestFedrampIncidents:
         )
         assert created.status_code == 201, created.text
         incident = created.json()["data"]
+        assert_rules_release(incident["rules_version"])  # sparc-k26.1
         initial = incident["deadlines"][0]
         assert initial["rule_id"] == "IEC-CSO-IIR"
         assert initial["force"] == "MUST"
@@ -114,6 +115,9 @@ class TestFedrampIncidents:
             _path(boundary, f"/{incident['uuid']}/report"), params={"type": "Initial"}
         )
         assert report.status_code == 200, report.text
+        assert_fedramp_file_name(  # sparc-k26.1
+            report, f"incident-{incident['uuid']}-initial", incident["rules_version"]
+        )
         checked = admin_client.post(
             "/api/v1/document_validations",
             content=report.content,

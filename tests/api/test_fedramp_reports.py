@@ -31,12 +31,18 @@ from typing import Any
 import httpx
 import pytest
 
-from conftest import assert_error_envelope
+from conftest import assert_error_envelope, assert_fedramp_file_name
 
 pytestmark = [pytest.mark.exchange, pytest.mark.phase2]
 
 BOUNDARIES = "/api/v1/authorization_boundaries"
 REPORTS = ("vulnerability_detail_report", "accepted_vulnerability_info", "historical_ver_activity")
+# sparc-k26.1: the name each report is saved under, before its rules release.
+FILE_STEMS = {
+    "vulnerability_detail_report": "vdr",
+    "accepted_vulnerability_info": "avi",
+    "historical_ver_activity": "ver-history",
+}
 
 
 @pytest.fixture
@@ -81,6 +87,24 @@ class TestFedrampReports:
         response = admin_client.get(_path(boundary, report), params={"from": "last week"})
         assert_error_envelope(response, expected_status=422)
         assert "ISO 8601" in response.json()["error"]
+
+    @pytest.mark.happy
+    @pytest.mark.parametrize("report", REPORTS)
+    def test_report_is_named_with_its_rules_release(
+        self, admin_client: httpx.Client, boundary: dict[str, Any], report: str
+    ) -> None:
+        saved = admin_client.patch(
+            f"{BOUNDARIES}/{boundary['id']}",
+            json={
+                "authorization_boundary": {
+                    "fedramp_package_overview_uri": "https://trust.example/cpo.json"
+                }
+            },
+        )
+        assert saved.status_code == 200, saved.text
+        response = admin_client.get(_path(boundary, report))
+        assert response.status_code == 200, response.text
+        assert_fedramp_file_name(response, FILE_STEMS[report])
 
     @pytest.mark.auth
     @pytest.mark.parametrize("report", REPORTS)
@@ -157,6 +181,7 @@ class TestFedrampPackageOverview:
 
         response = admin_client.get(_path(boundary, OVERVIEW))
         assert response.status_code == 200, response.text
+        assert_fedramp_file_name(response, "package-overview")  # sparc-k26.1
         overview = response.json()
         assert overview["serviceIdentification"]["fedRampPackageId"] == "FR2400000001"
         # Package overview 0.5.0: the certification path and class beside the type.

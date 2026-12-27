@@ -61,12 +61,14 @@ Each change counts up the boundary's `fedramp_sdr_version`, which the Security D
     { "kind": "frr", "rule_id": "SDR-CSO-FRR", "name": "FedRAMP Rules", "statement": "Providers MUST supply ...",
       "family": "SDR", "force": "MUST",
       "answer": { "status": "Implemented", "implementation": "...", "validation": null, "assessment": null,
-                  "tests": [], "evidence": [], "updated_at": "2026-11-21T20:00:00Z", "updated_by_id": 7 } }
+                  "tests": [], "evidence": [], "updated_at": "2026-11-21T20:00:00Z", "updated_by_id": 7,
+                  "rules_version": "CR26.v33" } }
   ],
   "orphaned": [
     { "kind": "frr", "rule_id": "CDS-UTC-AAD", "reason": "removed",
       "answer": { "status": "Implemented", "implementation": "...", "validation": null, "assessment": null,
-                  "tests": [], "evidence": [], "updated_at": "2026-11-21T20:00:00Z", "updated_by_id": 7 } }
+                  "tests": [], "evidence": [], "updated_at": "2026-11-21T20:00:00Z", "updated_by_id": 7,
+                  "rules_version": "CR26.v32" } }
   ],
   "meta": { "kind": "frr", "certification_type": "20x", "certification_path": "Program", "certification_class": "B",
             "sdr_version": 3, "rules_version": "CR26.v33", "total": 161, "answered": 1, "orphaned": 1 }
@@ -75,7 +77,9 @@ Each change counts up the boundary's `fedramp_sdr_version`, which the Security D
 
 A KSI carries `theme` and `controls` (its NIST SP 800-53 Rev 5 controls) instead of `family`. Its `force` is the one FedRAMP gives it for the boundary's 20x class (CR26.v33: Class B makes six KSIs `MAY`, Class A all but three); it is `null` for a Rev5 boundary, which FedRAMP's KSIs do not profile, or one whose class is not yet set.
 
-`rules_version` names the vendored FedRAMP rules release the way FedRAMP does: baseline and version, `CR26.v33`.
+`meta.rules_version` names the vendored FedRAMP rules release in force, the way FedRAMP does: baseline and version, `CR26.v33`.
+
+Each answer's `rules_version` is the release in force when it was last changed (sparc-k26.1), or `null` for an answer recorded before SPARC stored releases. SPARC sets it; a request that sends `rules_version` is refused (`422`, a field the endpoint does not take). The [Security Decision Record](fedramp-reports.md#the-fedramp-rules-release) counts the answers given under another release, or with none, in its `X-SPARC-SDR-To-Review` header.
 
 `orphaned` lists the boundary's answers to rules that no longer apply, after a newer FedRAMP rules release.
 They are kept, never deleted, and are not part of the Security Decision Record, which carries only the rules that apply.

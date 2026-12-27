@@ -116,6 +116,7 @@ RSpec.describe "API v1 FedRAMP statements", type: :request do
     expect(response).to have_http_status(:ok)
     expect(response.parsed_body.dig("data", "answer")).to include("status" => "Partially Implemented",
                                                                   "tests" => [ "quarterly" ],
+                                                                  "rules_version" => "CR26.v33", # sparc-k26.1
                                                                   "implementation" => "Training is reviewed.")
     get path, headers: headers_for(reader)
     expect(response.parsed_body.dig("data", "answer", "implementation")).to eq("Training is reviewed.")
@@ -131,6 +132,15 @@ RSpec.describe "API v1 FedRAMP statements", type: :request do
 
     put "#{base}/frr/SDR-CSO-FRR", params: { fedramp_statement: { owner: "x" } }, headers: headers_for(writer), as: :json
     expect(response).to have_http_status(:unprocessable_content)
+    expect(boundary.fedramp_statements).to be_empty
+  end
+
+  # sparc-k26.1 — SPARC sets the release; a client cannot.
+  it "422s a client-sent rules_version and records nothing" do
+    put "#{base}/frr/SDR-CSO-FRR", params: { fedramp_statement: { status: "Implemented", rules_version: "CR99.v01" } },
+                                   headers: headers_for(writer), as: :json
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(response.parsed_body.to_s).to include("rules_version")
     expect(boundary.fedramp_statements).to be_empty
   end
 

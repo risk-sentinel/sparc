@@ -17,7 +17,29 @@ The **Security Decision Record** (SDR-CSO-FRR, SDR-CSO-MTD, SDR-CSX-KSI), agains
 
 The record is written from whatever is recorded. What FedRAMP still requires of it (unanswered rules, unanswered KSIs for 20x, Rev5 baseline controls missing from the SSP per FRC-CSF-BSL, ports and protocols) is counted in the `X-SPARC-SDR-Gaps` response header and listed on the boundary's FedRAMP page.
 
+The answers the record carries that were given under another FedRAMP rules release, or with no release recorded, are counted apart in the `X-SPARC-SDR-To-Review` header and listed under "To review" on the boundary's FedRAMP page (sparc-k26.1). They are not gaps: FedRAMP requires nothing more of them, and the receiver decides whether an answer given under an older release still holds. They never block the download, and `X-SPARC-SDR-Gaps` does not count them.
+
 The response body is the FedRAMP document itself, with `$schema` naming the schema it validates against. SPARC validates every report against that pinned schema, and checks that every required field is filled in, before returning it.
+
+## The FedRAMP rules release
+
+Every FedRAMP record SPARC stores (rule and KSI answers, incidents, significant changes, Ongoing Certification Reports and vulnerability evaluations) carries `rules_version`: the vendored FedRAMP Consolidated Rules release in force when it was last changed, named the way FedRAMP does (`CR26.v33`). SPARC sets it; a client cannot. A record saved before SPARC stored releases has `null`, shown as "Release not recorded"; SPARC never guesses one.
+
+A FedRAMP document names its release in the file name it is saved under, never inside the document: FedRAMP's schemas define no such field. The API's `Content-Disposition: inline; filename="..."` header gives that name, and the browser download uses the same one:
+
+| Document | File name |
+|---|---|
+| Vulnerability Detail Report | `<boundary>-fedramp-vdr-CR26.v33.json` |
+| Accepted Vulnerability Info | `<boundary>-fedramp-avi-CR26.v33.json` |
+| Historical Vulnerability Activity | `<boundary>-fedramp-ver-history-CR26.v33.json` |
+| Certification Package Overview | `<boundary>-fedramp-package-overview-CR26.v33.json` |
+| Security Decision Record | `<boundary>-fedramp-sdr-CR26.v33.json` |
+| [Ongoing Certification Report](fedramp-ongoing-reports.md), draft | `<boundary>-fedramp-ocr-draft-<to>-CR26.v33.json` |
+| Ongoing Certification Report, issued (web download) | `<boundary>-fedramp-ocr-<to>-<release it was issued under>.json` |
+| [Incident Report](fedramp-incidents.md) | `<boundary>-fedramp-incident-<uuid>-<initial\|ongoing\|final>-CR26.v33.json` |
+| [Significant Change Notification](fedramp-significant-changes.md) | `<boundary>-fedramp-scn-<uuid>-CR26.v33.json` |
+
+`<boundary>` is the boundary's slug (its UUID when it has none). A document written now carries the release in force. An issued Ongoing Certification Report carries the release stored with it; one issued before SPARC stored releases has no release in its name. Each download's audit event records the same `rules_version`.
 
 ## Endpoints
 
@@ -44,7 +66,7 @@ The boundary's `fedramp_overview_address` gives the address in effect.
 
 A valid Bearer token whose user holds `evidence.read` on the boundary (or across the instance), or an instance administrator.
 
-Each download is recorded in the audit log as `fedramp_vulnerability_detail_report_exported`, `fedramp_accepted_vulnerability_info_exported` or `fedramp_historical_ver_activity_exported`, with who downloaded it, the period (or, for the historical activity, its `generatedAt`) and how many vulnerabilities it listed. The overview is recorded as `fedramp_certification_package_overview_exported`, with how many contacts it listed; the SDR as `fedramp_security_decision_record_exported`, with its version, how many rules it carries and how many gaps remain.
+Each download is recorded in the audit log as `fedramp_vulnerability_detail_report_exported`, `fedramp_accepted_vulnerability_info_exported` or `fedramp_historical_ver_activity_exported`, with who downloaded it, the period (or, for the historical activity, its `generatedAt`) and how many vulnerabilities it listed. The overview is recorded as `fedramp_certification_package_overview_exported`, with how many contacts it listed; the SDR as `fedramp_security_decision_record_exported`, with its version, how many rules it carries, how many gaps remain and how many answers are to review (`to_review`). Every download's event also records its `rules_version`.
 
 ## Parameters
 

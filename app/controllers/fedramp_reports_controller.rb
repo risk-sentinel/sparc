@@ -21,6 +21,7 @@
 # boundary), AU-12 (each download audited).
 class FedrampReportsController < ApplicationController
   include RequiresFedramp
+  include FedrampDocumentRelease
 
   before_action :set_boundary
   before_action :authorize_read!
@@ -41,9 +42,9 @@ class FedrampReportsController < ApplicationController
 
   def certification_package_overview
     doc = FedrampPackageOverviewService.call(@boundary)
-    audit_log("fedramp_certification_package_overview_exported", subject: @boundary,
-              metadata: { authorization_boundary_id: @boundary.id, contacts: doc["contactInformation"].size })
-    send_document(doc, "package-overview")
+    audit_fedramp_document("fedramp_certification_package_overview_exported",
+                           { authorization_boundary_id: @boundary.id, contacts: doc["contactInformation"].size })
+    send_fedramp_document(doc, "package-overview")
   rescue FedrampVulnerabilityReportService::Error => e
     refuse(e)
   end
@@ -51,21 +52,16 @@ class FedrampReportsController < ApplicationController
   def security_decision_record
     service = FedrampSecurityDecisionRecordService.new(@boundary)
     doc = service.call
-    audit_log("fedramp_security_decision_record_exported", subject: @boundary,
-              metadata: { authorization_boundary_id: @boundary.id, version: doc.dig("metadata", "version"),
-                          requirements: doc["fedRampRequirements"].size, gaps: service.gaps.size })
-    send_document(doc, "sdr")
+    audit_fedramp_document("fedramp_security_decision_record_exported",
+                           { authorization_boundary_id: @boundary.id, version: doc.dig("metadata", "version"),
+                             requirements: doc["fedRampRequirements"].size, gaps: service.gaps.size,
+                             to_review: service.to_review.size })
+    send_fedramp_document(doc, "sdr")
   rescue FedrampVulnerabilityReportService::Error => e
     refuse(e, back: fedramp_authorization_boundary_path(@boundary))
   end
 
   private
-
-  def send_document(doc, suffix)
-    send_data JSON.pretty_generate(doc),
-              filename: "#{@boundary.slug || @boundary.uuid}-fedramp-#{suffix}.json",
-              type: "application/json", disposition: "attachment"
-  end
 
   def refuse(error, back: triage_authorization_boundary_path(@boundary))
     if error.is_a?(FedrampVulnerabilityReportService::InvalidReport)
@@ -79,11 +75,10 @@ class FedrampReportsController < ApplicationController
   def deliver(report, action, list_keys, suffix)
     doc = FedrampVulnerabilityReportService.public_send(report, @boundary, from: params[:from], to: params[:to])
     count = Array(list_keys).sum { |key| doc[key].size }
-    audit_log(action, subject: @boundary,
-              metadata: { authorization_boundary_id: @boundary.id, vulnerabilities: count,
-                          from: doc.dig("reportPeriod", "from"), to: doc.dig("reportPeriod", "to"),
-                          generated_at: doc["generatedAt"] }.compact)
-    send_document(doc, suffix)
+    audit_fedramp_document(action, { authorization_boundary_id: @boundary.id, vulnerabilities: count,
+                                     from: doc.dig("reportPeriod", "from"), to: doc.dig("reportPeriod", "to"),
+                                     generated_at: doc["generatedAt"] }.compact)
+    send_fedramp_document(doc, suffix)
   rescue FedrampVulnerabilityReportService::Error => e
     refuse(e)
   end

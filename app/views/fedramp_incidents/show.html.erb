@@ -23,6 +23,7 @@
     <span class="badge <%= @incident.resolved? ? 'bg-success' : 'bg-warning text-dark' %>"><%= @incident.resolved? ? "Resolved" : "Open" %></span>
   </div>
   <div class="card-body">
+    <%= fedramp_release_line(@incident, css: "small text-muted mb-2") %>
     <dl class="row small mb-0">
       <% [ [ "Description", @incident.description ], [ "Federal incident response coordinator", @incident.coordinator ],
            [ "Started", utc.(@incident.started_at) ], [ "Detected", utc.(@incident.detected_at) ],

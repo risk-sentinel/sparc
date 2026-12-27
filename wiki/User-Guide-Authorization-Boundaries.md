@@ -252,6 +252,11 @@ Decision Record carries.
   the Rev5 baseline controls missing
   from the SSP, and ports and protocols. Record ports and protocols on the SSP's
   components; OSCAL needs them there anyway.
+- Under **To review**, SPARC lists the answers the record carries that were
+  given under another FedRAMP rules release, or with no release recorded (see
+  [The FedRAMP rules release](#the-fedramp-rules-release)). FedRAMP requires
+  nothing more of them, and they never stop the download: they tell whoever
+  receives the record which answers to check against the current rules.
 - Viewing needs `evidence.read` on the boundary; recording needs
   `evidence.write`. Each change is audited.
 
@@ -341,6 +346,28 @@ incidents) who also hold `evidence.read`; issuing needs `evidence.write`.
   after the period ends. An issued report is never changed.
 - List the **Agencies using the service** in the boundary's FedRAMP section on
   the Edit page, one per line.
+
+#### The FedRAMP rules release
+
+FedRAMP revises its Consolidated Rules from time to time (CR26.v33, then
+CR26.v34, …). SPARC records which release was in force on everything you
+record for FedRAMP, so that whoever reviews it later knows which rules it was
+written against.
+
+- Each answer, significant change, incident, issued Ongoing Certification
+  Report and vulnerability evaluation shows its release: *Answered under
+  CR26.v33*, *Recorded under*, *Issued under* or *Evaluated under*. When the
+  rules have moved on since, the line adds the current release, for example
+  *Answered under CR26.v33 · the rules are now CR26.v34*. Change the record
+  and it is stamped with the current release.
+- Anything recorded before SPARC kept the release shows *Release not
+  recorded*. SPARC never guesses a release.
+- Every FedRAMP file you download names its release in the file name, for
+  example `my-system-fedramp-sdr-CR26.v33.json`. The document itself is
+  unchanged: FedRAMP's formats have no place for it. An issued Ongoing
+  Certification Report carries the release it was issued under; one issued
+  before SPARC kept releases has none in its name.
+- Each download is audited with the release it was written under.
 
 ## How to add an environment
 

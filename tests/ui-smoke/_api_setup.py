@@ -405,6 +405,18 @@ def get_json(path: str) -> dict[str, Any]:
         return r.json()["data"]
 
 
+def fedramp_rules_version(boundary_ident: Any) -> str:
+    """The FedRAMP rules release the instance is running (sparc-k26.1).
+
+    Read from the boundary's FedRAMP statements, so a check names the release
+    the target serves rather than one pinned in the test.
+    """
+    with _client() as c:
+        r = c.get(f"/api/v1/authorization_boundaries/{boundary_ident}/fedramp_statements")
+        r.raise_for_status()
+        return r.json()["meta"]["rules_version"]
+
+
 def patch_json(path: str, body: dict[str, Any]) -> httpx.Response:
     with _client() as c:
         return c.patch(path, json=body)

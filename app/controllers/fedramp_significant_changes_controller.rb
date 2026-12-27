@@ -20,6 +20,7 @@
 # NIST SP 800-53: CM-3, CM-4, AC-3 / AC-6, AU-12 (each change audited).
 class FedrampSignificantChangesController < ApplicationController
   include FedrampPage
+  include FedrampDocumentRelease
 
   READ_PERMISSION = "evidence.read"
   WRITE_PERMISSION = "evidence.write"
@@ -60,10 +61,9 @@ class FedrampSignificantChangesController < ApplicationController
 
   def notification
     doc = service.notification(@change)
-    audit_log("fedramp_significant_change_notification_exported", subject: @boundary,
-              metadata: { authorization_boundary_id: @boundary.id, change: @change.uuid, change_type: @change.change_type })
-    send_data JSON.pretty_generate(doc), filename: "#{@boundary.slug || @boundary.uuid}-fedramp-scn-#{@change.uuid}.json",
-                                         type: "application/json", disposition: "attachment"
+    audit_fedramp_document("fedramp_significant_change_notification_exported",
+                           { authorization_boundary_id: @boundary.id, change: @change.uuid, change_type: @change.change_type })
+    send_fedramp_document(doc, "scn-#{@change.uuid}")
   rescue FedrampSignificantChangeService::Error, FedrampVulnerabilityReportService::Error => e
     redirect_to fedramp_significant_change_authorization_boundary_path(@boundary, @change),
                 error: "Notification not produced: #{e.message}"

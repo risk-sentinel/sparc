@@ -19,6 +19,8 @@
 # NIST SP 800-53: PL-2 (security documentation), CA-2 (control assessments),
 # SI-10 (information input validation).
 class FedrampStatement < ApplicationRecord
+  include FedrampRulesVersioned # sparc-k26.1: the rules release it was saved under
+
   DOCUMENT_TYPE = "security-decision-record"
   TEXT_FIELDS = %w[implementation validation assessment].freeze
   EVIDENCE_KEYS = %w[evidence_type description location text last_updated].freeze

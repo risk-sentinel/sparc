@@ -44,6 +44,14 @@
     <% else %>
       <p class="small text-muted mt-3 mb-0" data-testid="fedramp-sdr-complete">Nothing FedRAMP requires of the record is missing.</p>
     <% end %>
+    <%# sparc-k26.1 — answers given under another FedRAMP rules release, or with
+        none recorded: for the receiver to check; nothing here blocks the download. %>
+    <% if @sdr_to_review.any? %>
+      <p class="small fw-semibold mt-3 mb-1" data-testid="fedramp-sdr-review-heading">To review:</p>
+      <ul class="small mb-0" data-testid="fedramp-sdr-review">
+        <% @sdr_to_review.each do |item| %><li><%= item %></li><% end %>
+      </ul>
+    <% end %>
   </div>
 </div>
 
@@ -109,6 +117,7 @@
               <% if statement.updated_at %>· recorded <%= statement.updated_at.to_date.iso8601 %><% end %>
             </span>
           </div>
+          <%= fedramp_release_line(statement, css: "small text-muted mb-0 mt-1") %>
           <% { "Implementation" => statement.implementation, "Validation" => statement.validation,
                "Verification (assessment)" => statement.assessment }.each do |label, text| %>
             <% next if text.blank? %>

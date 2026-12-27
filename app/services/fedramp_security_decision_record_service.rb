@@ -23,7 +23,10 @@
 # pinned schema and for completeness before it is returned. What FedRAMP still
 # requires of it is listed separately (#gaps): unanswered rules, unanswered
 # KSIs for 20x, Rev5 baseline controls missing from the SSP (FRC-CSF-BSL), and
-# ports and protocols.
+# ports and protocols. The answers it carries that were given under another
+# FedRAMP rules release, or with none recorded, are listed apart (#to_review,
+# sparc-k26.1): they are for the receiver to check, not missing, and nothing
+# in that list blocks the record.
 #
 # NIST SP 800-53: PL-2 (security documentation), CA-2, CM-7 (ports and
 # protocols), SI-10 (output validated against the pinned schema).
@@ -73,6 +76,20 @@ class FedrampSecurityDecisionRecordService
       list << counted("Rev5 Class #{klass} baseline control", missing, "not in the SSP") if missing.any?
     end
     list << "No ports and protocols recorded on the SSP's components" if ports_and_protocols.empty?
+    list
+  end
+
+  # sparc-k26.1 — the answers the record carries that were not given under the
+  # release in force, as sentences: one per other release (oldest name first),
+  # then those with no release recorded. Empty when none. Not part of #gaps.
+  def to_review
+    current = FedrampRules.version
+    stale = (carried(FedrampRules::FRR) + carried(FedrampRules::KSI)).reject { |s| s.rules_version == current }
+    unrecorded, other = stale.partition { |s| s.rules_version.nil? }
+    list = other.group_by(&:rules_version).sort.map do |release, answers|
+      counted("answer", answers.map(&:rule_id), "given under another release (#{release})")
+    end
+    list << counted("answer", unrecorded.map(&:rule_id), "with no release recorded") if unrecorded.any?
     list
   end
 
@@ -166,9 +183,15 @@ class FedrampSecurityDecisionRecordService
     @answered[kind] ||= @boundary.fedramp_statements.where(kind: kind).reject(&:blank_statement?).index_by(&:rule_id)
   end
 
+  # The answers the record carries, in FedRAMP's order: the rules that apply
+  # to the profile, and every KSI FedRAMP's rules have.
+  def carried(kind)
+    ids = kind == FedrampRules::KSI ? FedrampRules.ksis.map(&:id) : @boundary.fedramp_applicable_rules.map(&:id)
+    answered(kind).values_at(*ids).compact
+  end
+
   def requirements
-    applicable = @boundary.fedramp_applicable_rules.map(&:id)
-    answered(FedrampRules::FRR).values_at(*applicable).compact.map do |s|
+    carried(FedrampRules::FRR).map do |s|
       { "frrID" => s.rule_id, "frrImplementationStatus" => s.status,
         "frrImplementation" => lines(s.implementation), "frrValidation" => lines(s.validation),
         "frrAssessment" => lines(s.assessment) }.compact.reject { |k, v| v == [] && k != "frrImplementation" }
@@ -176,8 +199,7 @@ class FedrampSecurityDecisionRecordService
   end
 
   def indicators
-    ids = FedrampRules.ksis.map(&:id)
-    answered(FedrampRules::KSI).values_at(*ids).compact.map do |s|
+    carried(FedrampRules::KSI).map do |s|
       { "ksiId" => s.rule_id, "ksiImplementationStatus" => s.status,
         "ksiImplementation" => lines(s.implementation), "ksiValidation" => lines(s.validation),
         "ksiAssessment" => lines(s.assessment), "ksiTests" => Array(s.tests),

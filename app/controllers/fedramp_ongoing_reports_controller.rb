@@ -19,6 +19,7 @@
 # NIST SP 800-53: CA-7, AC-3 / AC-6, AU-12 (each issue and download audited).
 class FedrampOngoingReportsController < ApplicationController
   include FedrampPage
+  include FedrampDocumentRelease
 
   INPUT_KEYS = %i[from to recommendations other_changes other_planned].freeze
 
@@ -40,10 +41,10 @@ class FedrampOngoingReportsController < ApplicationController
 
   def draft
     doc = service.build(service.input(**input_params))
-    audit_log("fedramp_ongoing_report_exported", subject: @boundary,
-              metadata: { authorization_boundary_id: @boundary.id, issued: false, from: doc.dig("reportPeriod", "from"),
-                          to: doc.dig("reportPeriod", "to") })
-    send_document(doc, "draft-#{doc.dig('reportPeriod', 'to')}")
+    audit_fedramp_document("fedramp_ongoing_report_exported",
+                           { authorization_boundary_id: @boundary.id, issued: false,
+                             from: doc.dig("reportPeriod", "from"), to: doc.dig("reportPeriod", "to") })
+    send_fedramp_document(doc, "ocr-draft-#{doc.dig('reportPeriod', 'to')}")
   rescue FedrampOngoingReportService::Error, FedrampVulnerabilityReportService::Error => e
     redirect_to fedramp_ongoing_reports_authorization_boundary_path(@boundary), error: "Report not produced: #{e.message}"
   end
@@ -66,9 +67,11 @@ class FedrampOngoingReportsController < ApplicationController
 
   def document
     report = service.find!(params[:report_id])
-    audit_log("fedramp_ongoing_report_exported", subject: @boundary,
-              metadata: { authorization_boundary_id: @boundary.id, issued: true, report: report.uuid })
-    send_document(report.document, report.period_to.iso8601)
+    # An issued report keeps the release it was issued under.
+    audit_fedramp_document("fedramp_ongoing_report_exported",
+                           { authorization_boundary_id: @boundary.id, issued: true, report: report.uuid },
+                           release: report.rules_version)
+    send_fedramp_document(report.document, "ocr-#{report.period_to.iso8601}", release: report.rules_version)
   end
 
   private
@@ -76,11 +79,6 @@ class FedrampOngoingReportsController < ApplicationController
   def service = (@service ||= FedrampOngoingReportService.new(@boundary))
 
   def input_params = params.permit(*INPUT_KEYS).to_h.symbolize_keys
-
-  def send_document(doc, suffix)
-    send_data JSON.pretty_generate(doc), filename: "#{@boundary.slug || @boundary.uuid}-fedramp-ocr-#{suffix}.json",
-                                         type: "application/json", disposition: "attachment"
-  end
 
   def authorize_read!
     authorize_permission!("evidence.read", authorization_boundary_id: @boundary.id)

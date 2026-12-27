@@ -28,7 +28,9 @@ class FedrampStatementsController < ApplicationController
     @entries = service.entries(@kind)
     @orphans = service.orphaned(@kind)
     @summary = @entries.group_by(&:status).transform_values(&:size)
-    @sdr_gaps = FedrampSecurityDecisionRecordService.new(@boundary).gaps
+    sdr = FedrampSecurityDecisionRecordService.new(@boundary)
+    @sdr_gaps = sdr.gaps
+    @sdr_to_review = sdr.to_review # sparc-k26.1
     @may_edit = boundary_permission?("evidence.write")
   end
 

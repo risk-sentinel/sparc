@@ -33,15 +33,17 @@ RSpec.describe "FedRAMP report downloads", type: :request do
     }.to change { AuditEvent.where(action: "fedramp_vulnerability_detail_report_exported").count }.by(1)
 
     expect(response).to have_http_status(:ok)
-    expect(response.headers["Content-Disposition"]).to include("attachment", "fedramp-vdr.json")
+    expect(response.headers["Content-Disposition"]).to include("attachment", "fedramp-vdr-CR26.v33.json")
     doc = JSON.parse(response.body)
     expect(doc["vulnerabilities"].map { |v| v["providerTrackingId"] }).to eq([ "CVE-2026-0001" ])
+    expect(AuditEvent.where(action: "fedramp_vulnerability_detail_report_exported").sole.metadata)
+      .to include("rules_version" => "CR26.v33") # sparc-k26.1
   end
 
   it "sends the AVI" do
     sign_in_as(create(:user, :admin))
     expect { get avi_path }.to change { AuditEvent.where(action: "fedramp_accepted_vulnerability_info_exported").count }.by(1)
-    expect(response.headers["Content-Disposition"]).to include("fedramp-avi.json")
+    expect(response.headers["Content-Disposition"]).to include("fedramp-avi-CR26.v33.json")
     expect(JSON.parse(response.body)["acceptedVulnerabilities"]).to eq([])
   end
 
@@ -49,7 +51,7 @@ RSpec.describe "FedRAMP report downloads", type: :request do
     sign_in_as(create(:user, :admin))
     path = triage_fedramp_historical_ver_activity_authorization_boundary_path(boundary)
     expect { get path }.to change { AuditEvent.where(action: "fedramp_historical_ver_activity_exported").count }.by(1)
-    expect(response.headers["Content-Disposition"]).to include("fedramp-ver-history.json")
+    expect(response.headers["Content-Disposition"]).to include("fedramp-ver-history-CR26.v33.json")
     doc = JSON.parse(response.body)
     expect(doc).to include("activeVulnerabilities", "acceptedVulnerabilities", "generatedAt")
     expect(AuditEvent.where(action: "fedramp_historical_ver_activity_exported").last.metadata["generated_at"])
@@ -137,8 +139,9 @@ RSpec.describe "FedRAMP report downloads", type: :request do
       boundary.update!(attributes_for(:authorization_boundary, :fedramp_overview_ready).slice(:fedramp_package, :fedramp_contacts))
       sign_in_as(user_with({ "evidence.read" => true }))
       expect { get path }.to change { AuditEvent.where(action: action).count }.by(1)
-      expect(response.headers["Content-Disposition"]).to include("attachment", "fedramp-package-overview.json")
+      expect(response.headers["Content-Disposition"]).to include("attachment", "fedramp-package-overview-CR26.v33.json")
       expect(JSON.parse(response.body).dig("serviceIdentification", "fedRampPackageId")).to eq("FR2400000001")
+      expect(AuditEvent.where(action: action).sole.metadata).to include("rules_version" => "CR26.v33") # sparc-k26.1
     end
 
     it "says what is missing instead of sending an incomplete overview" do

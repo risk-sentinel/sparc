@@ -28,6 +28,8 @@
 # NIST SP 800-53: IR-4 (incident handling), IR-5 (incident monitoring), IR-6
 # (incident reporting), IR-8, SI-10.
 class FedrampIncident < ApplicationRecord
+  include FedrampRulesVersioned # sparc-k26.1: the rules release it was saved under
+
   DOCUMENT_TYPE = "incident-report"
   TEXT_FIELDS = %w[description evaluation_notes functional_impact recovery_plan observed_activity
                    root_cause response_activities].freeze

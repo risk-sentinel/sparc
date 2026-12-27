@@ -12,6 +12,7 @@ RSpec.describe FedrampPackageOverviewService do
     result = DocumentValidationService.call(JSON.generate(doc), format: "fedramp")
     expect(result.document_type).to eq("certification-package-overview")
     expect(result.errors).to eq([])
+    expect(doc).to be_a_fedramp_document_naming_no_release # sparc-k26.1
   end
 
   it "names no overview address, so it needs none" do

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -824,6 +824,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_120000) do
     t.bigint "updated_by_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "rules_version"
     t.index ["authorization_boundary_id", "tracking_id"], name: "idx_fedramp_incidents_tracking", unique: true
     t.index ["authorization_boundary_id"], name: "index_fedramp_incidents_on_authorization_boundary_id"
     t.index ["created_by_id"], name: "index_fedramp_incidents_on_created_by_id"
@@ -842,6 +843,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_120000) do
     t.bigint "issued_by_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "rules_version"
     t.index ["authorization_boundary_id"], name: "index_fedramp_ongoing_reports_on_authorization_boundary_id"
     t.index ["issued_by_id"], name: "index_fedramp_ongoing_reports_on_issued_by_id"
     t.index ["uuid"], name: "index_fedramp_ongoing_reports_on_uuid", unique: true
@@ -875,6 +877,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_120000) do
     t.bigint "updated_by_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "rules_version"
     t.index ["authorization_boundary_id"], name: "index_fedramp_significant_changes_on_authorization_boundary_id"
     t.index ["created_by_id"], name: "index_fedramp_significant_changes_on_created_by_id"
     t.index ["updated_by_id"], name: "index_fedramp_significant_changes_on_updated_by_id"
@@ -894,6 +897,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_120000) do
     t.bigint "updated_by_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "rules_version"
     t.index ["authorization_boundary_id", "kind", "rule_id"], name: "idx_fedramp_statements_unique", unique: true
     t.index ["authorization_boundary_id"], name: "index_fedramp_statements_on_authorization_boundary_id"
     t.index ["updated_by_id"], name: "index_fedramp_statements_on_updated_by_id"
@@ -914,6 +918,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_120000) do
     t.bigint "evaluated_by_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "rules_version"
     t.index ["authorization_boundary_id", "control_id"], name: "index_fedramp_evaluations_on_boundary_and_control", unique: true
     t.index ["authorization_boundary_id"], name: "idx_on_authorization_boundary_id_3798169e5d"
     t.index ["evaluated_by_id"], name: "index_fedramp_vulnerability_evaluations_on_evaluated_by_id"

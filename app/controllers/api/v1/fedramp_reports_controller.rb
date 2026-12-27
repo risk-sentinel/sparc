@@ -12,7 +12,9 @@
 #       written by FedrampPackageOverviewService; names no overview address
 #   GET /api/v1/authorization_boundaries/:id/fedramp/security_decision_record      (SDR-CSO-FRR, #1390)
 #       written by FedrampSecurityDecisionRecordService from what is recorded;
-#       the X-SPARC-SDR-Gaps header counts what FedRAMP still requires of it
+#       the X-SPARC-SDR-Gaps header counts what FedRAMP still requires of it;
+#       X-SPARC-SDR-To-Review counts the answers it carries that were given
+#       under another FedRAMP rules release, or with none recorded (sparc-k26.1)
 #
 # The response body IS the FedRAMP document (not wrapped), with `$schema`
 # naming the FedRAMP schema it validates against.
@@ -33,6 +35,7 @@ class Api::V1::FedrampReportsController < Api::V1::BaseController
   UUID_FORMAT = /\A\h{8}-\h{4}-\h{4}-\h{4}-\h{12}\z/
 
   include RequiresFedramp
+  include FedrampDocumentRelease
 
   before_action :set_boundary
   before_action :authorize_read!
@@ -58,14 +61,14 @@ class Api::V1::FedrampReportsController < Api::V1::BaseController
   def vulnerability_detail_report
     doc = FedrampVulnerabilityReportService.vulnerability_detail_report(@boundary, from: params[:from], to: params[:to])
     audit("fedramp_vulnerability_detail_report_exported", doc, doc["vulnerabilities"].size)
-    render json: doc
+    render_fedramp_document(doc, "vdr")
   end
 
   # GET .../fedramp/accepted_vulnerability_info
   def accepted_vulnerability_info
     doc = FedrampVulnerabilityReportService.accepted_vulnerability_info(@boundary, from: params[:from], to: params[:to])
     audit("fedramp_accepted_vulnerability_info_exported", doc, doc["acceptedVulnerabilities"].size)
-    render json: doc
+    render_fedramp_document(doc, "avi")
   end
 
   # GET .../fedramp/historical_ver_activity
@@ -73,15 +76,15 @@ class Api::V1::FedrampReportsController < Api::V1::BaseController
     doc = FedrampVulnerabilityReportService.historical_ver_activity(@boundary, from: params[:from], to: params[:to])
     count = doc["activeVulnerabilities"].size + doc["acceptedVulnerabilities"].size
     audit("fedramp_historical_ver_activity_exported", doc, count)
-    render json: doc
+    render_fedramp_document(doc, "ver-history")
   end
 
   # GET .../fedramp/certification_package_overview
   def certification_package_overview
     doc = FedrampPackageOverviewService.call(@boundary)
-    audit_log("fedramp_certification_package_overview_exported", subject: @boundary,
-              metadata: { authorization_boundary_id: @boundary.id, contacts: doc["contactInformation"].size })
-    render json: doc
+    audit_fedramp_document("fedramp_certification_package_overview_exported",
+                           { authorization_boundary_id: @boundary.id, contacts: doc["contactInformation"].size })
+    render_fedramp_document(doc, "package-overview")
   end
 
   # GET .../fedramp/security_decision_record
@@ -89,11 +92,14 @@ class Api::V1::FedrampReportsController < Api::V1::BaseController
     service = FedrampSecurityDecisionRecordService.new(@boundary)
     doc = service.call
     gaps = service.gaps
-    audit_log("fedramp_security_decision_record_exported", subject: @boundary,
-              metadata: { authorization_boundary_id: @boundary.id, version: doc.dig("metadata", "version"),
-                          requirements: doc["fedRampRequirements"].size, gaps: gaps.size })
+    to_review = service.to_review
+    audit_fedramp_document("fedramp_security_decision_record_exported",
+                           { authorization_boundary_id: @boundary.id, version: doc.dig("metadata", "version"),
+                             requirements: doc["fedRampRequirements"].size, gaps: gaps.size,
+                             to_review: to_review.size })
     response.headers["X-SPARC-SDR-Gaps"] = gaps.size.to_s
-    render json: doc
+    response.headers["X-SPARC-SDR-To-Review"] = to_review.size.to_s
+    render_fedramp_document(doc, "sdr")
   end
 
   private
@@ -101,10 +107,9 @@ class Api::V1::FedrampReportsController < Api::V1::BaseController
   # The historical activity carries no reportPeriod; its generatedAt is
   # recorded instead.
   def audit(action, doc, count)
-    audit_log(action, subject: @boundary,
-              metadata: { authorization_boundary_id: @boundary.id, vulnerabilities: count,
-                          from: doc.dig("reportPeriod", "from"), to: doc.dig("reportPeriod", "to"),
-                          generated_at: doc["generatedAt"] }.compact)
+    audit_fedramp_document(action, { authorization_boundary_id: @boundary.id, vulnerabilities: count,
+                                     from: doc.dig("reportPeriod", "from"), to: doc.dig("reportPeriod", "to"),
+                                     generated_at: doc["generatedAt"] }.compact)
   end
 
   def set_boundary

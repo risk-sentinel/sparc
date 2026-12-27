@@ -90,7 +90,8 @@ class Api::V1::FedrampStatementsController < Api::V1::BaseController
   def answer_json(statement)
     { status: statement.status, implementation: statement.implementation, validation: statement.validation,
       assessment: statement.assessment, tests: statement.tests, evidence: statement.evidence,
-      updated_at: statement.updated_at&.iso8601, updated_by_id: statement.updated_by_id }
+      updated_at: statement.updated_at&.iso8601, updated_by_id: statement.updated_by_id,
+      rules_version: statement.rules_version }
   end
 
   def authorize_read!
