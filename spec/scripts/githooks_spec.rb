@@ -789,7 +789,7 @@ RSpec.describe ".githooks" do
       expect(status.exitstatus).not_to eq(0)
       # git's wording differs from one version to the next: compare with what
       # this git says here, not with a quoted message.
-      _out, git_says, git_status = sh("git", "rev-parse", "--show-toplevel", dir: dir, vars: outside_git)
+      _out, git_says, git_status = sh("git", "rev-parse", "--show-prefix", dir: dir, vars: outside_git)
       expect([ git_status.success?, git_says.empty? ]).to eq([ false, false ])
       expect(err).to eq("bin/install-git-hooks: git cannot open this clone, so the hooks were not enabled.\n#{git_says}")
       expect(out).to eq("")
@@ -811,6 +811,46 @@ RSpec.describe ".githooks" do
       expect([ status.exitstatus, err ]).to eq([ 0, "" ])
       expect(out).to match(/\AGit hooks not enabled: .* is not the top of a git work tree/)
       expect(git!("config", "--get-all", "core.hooksPath").lines).to eq([ "their-hooks\n" ])
+    end
+
+    # A real clone is never told "not enabled" for a reason that is not true of
+    # it, with set-up then going on with the hooks off.
+    def own_clone(name)
+      copy_bins(File.join(@tmp, name), "install-git-hooks").tap { |dir| git!("init", "-q", dir: dir) }
+    end
+
+    def expect_hooks_enabled(dir, vars: {})
+      out, err, status = sh(RbConfig.ruby, "bin/install-git-hooks", dir: dir, vars: vars)
+      expect([ status.exitstatus, err ]).to eq([ 0, "" ])
+      expect(out).to start_with("Git hooks enabled: ")
+      expect(git!("config", "--get-all", "core.hooksPath", dir: dir)).to eq(".githooks\n")
+    end
+
+    it "enables the hooks in a clone whose core.worktree names a directory that has gone" do
+      dir = own_clone("moved")
+      git!("config", "core.worktree", File.join(@tmp, "gone"), dir: dir)
+      expect_hooks_enabled(dir)
+    end
+
+    it "enables the hooks in a clone whose core.worktree names another directory" do
+      dir = own_clone("elsewhere")
+      git!("config", "core.worktree", FileUtils.mkdir_p(File.join(@tmp, "other-tree")).first, dir: dir)
+      expect_hooks_enabled(dir)
+    end
+
+    it "enables the hooks in a clone under a non-ASCII path, in a C locale too" do
+      expect_hooks_enabled(own_clone("Café"), vars: { "LANG" => "C", "LC_ALL" => "C" })
+    end
+
+    it "fails, with git's own error, where .git is a link to nothing" do
+      dir = plain_copy("install-git-hooks")
+      File.symlink(File.join(@tmp, "gone"), File.join(dir, ".git"))
+      out, err, status = sh(RbConfig.ruby, "bin/install-git-hooks", dir: dir, vars: outside_git)
+      expect(status.exitstatus).not_to eq(0)
+      _out, git_says, git_status = sh("git", "rev-parse", "--show-prefix", dir: dir, vars: outside_git)
+      expect([ git_status.success?, git_says.empty? ]).to eq([ false, false ])
+      expect(err).to eq("bin/install-git-hooks: git cannot open this clone, so the hooks were not enabled.\n#{git_says}")
+      expect(out).to eq("")
     end
 
     it "prints what it always printed when it enables the hooks" do
