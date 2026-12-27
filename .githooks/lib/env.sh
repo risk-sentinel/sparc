@@ -21,6 +21,45 @@ export PATH
 SPARC_ROOT=$(git rev-parse --show-toplevel) || exit 1
 cd "$SPARC_ROOT" || exit 1
 
+# sparc-27a — the order above can put a version manager's default Ruby ahead
+# of the one the contributor's terminal runs, and a hook then refuses a clean
+# commit under the wrong Ruby. So when the first ruby on PATH is not the
+# project's (.ruby-version), take the first one that is and put its directory
+# just ahead of that first ruby's. Everything ahead of every ruby keeps its
+# place (the pinned gitleaks in ~/.local/bin among it), so nothing beside the
+# chosen Ruby shadows it. When the first ruby already matches, or there is no
+# .ruby-version or no ruby that matches, PATH is not touched, and pre-commit
+# says what is missing.
+prefer_project_ruby() {
+  local want dir first= seen=: rest head tail
+  want=$(sed -n '1{s/^ruby-//;s/[[:space:]]*$//;p;}' .ruby-version 2>/dev/null)
+  [ -n "$want" ] || return 0
+  # Split PATH on colons only, and never expand an entry as a glob (-f stays
+  # on: every hook wants it, see below).
+  local IFS=:
+  set -f
+  for dir in $PATH; do
+    [ -n "$dir" ] && [ -x "$dir/ruby" ] || continue
+    # The login PATH and the inherited one mostly repeat each other: start
+    # each ruby once.
+    case $seen in *":$dir:"*) continue ;; esac
+    seen="$seen$dir:"
+    # --disable=all: no RubyGems and no RUBYOPT, so the answer is quick and
+    # is the interpreter's own.
+    if [ "$("$dir/ruby" --disable=all -e 'print RUBY_VERSION' 2>/dev/null)" != "$want" ]; then
+      [ -n "$first" ] || first=$dir
+      continue
+    fi
+    [ -n "$first" ] || return 0
+    rest=":$PATH:"
+    head=${rest%%":$first:"*}
+    tail=${rest#*":$first:"}
+    PATH="${head#:}${head:+:}$dir:$first:${tail%:}"
+    return 0
+  done
+}
+prefer_project_ruby
+
 # The tool versions CI pins, read from the workflow lines that pin them, so
 # the hooks and CI cannot run different versions (there is no second copy).
 gitleaks_pin() {
