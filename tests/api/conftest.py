@@ -354,7 +354,9 @@ def assert_fedramp_file_name(
     """
     disposition = response.headers["Content-Disposition"]
     assert disposition.startswith("attachment"), disposition
-    named = re.search(rf'-fedramp-{re.escape(stem)}-([^"]+)\.json"', disposition)
+    # The boundary's slug leads the name and may itself hold "-fedramp-<stem>-";
+    # the greedy prefix anchors on the LAST one, where the release follows.
+    named = re.search(rf'filename="[^"]*-fedramp-{re.escape(stem)}-([^"]+)\.json"', disposition)
     assert named, disposition
     assert named.group(1) == (release or assert_rules_release(named.group(1))), disposition
     assert named.group(1) not in response.text
