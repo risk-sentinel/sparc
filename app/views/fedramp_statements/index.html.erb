@@ -55,6 +55,39 @@
   </div>
 </div>
 
+<%# sparc-8gw — FedRAMP's VDR/VER migration Progress Report (Mini-SDR,
+    NTC-0017), written from the answers to the VDR/VER rules below. It is
+    refused while anything FedRAMP requires of it is missing. %>
+<div class="card mb-3" data-testid="fedramp-progress">
+  <div class="card-header">Progress Report (Mini-SDR)</div>
+  <div class="card-body">
+    <p class="text-muted small mb-2">
+      FedRAMP's VDR/VER migration Progress Report, written from the answers to the 37 VDR/VER rules and their
+      corrective action plans.
+    </p>
+    <% if @progress_gaps.any? %>
+      <p class="small fw-semibold mb-1">Before it can be filed:</p>
+      <ul class="small mb-0" data-testid="fedramp-progress-gaps">
+        <% @progress_gaps.each do |gap| %><li><%= gap %></li><% end %>
+      </ul>
+    <% else %>
+      <%= link_to "Download JSON", fedramp_progress_report_authorization_boundary_path(@boundary),
+            class: "sparc-action sparc-action--info sparc-action--outline sparc-action--sm",
+            data: { turbo: false, testid: "fedramp-download-progress-json" } %>
+      <%= link_to "Download CSV", fedramp_progress_report_authorization_boundary_path(@boundary, format: "csv"),
+            class: "sparc-action sparc-action--info sparc-action--outline sparc-action--sm ms-1",
+            data: { turbo: false, testid: "fedramp-download-progress-csv" } %>
+      <p class="small text-muted mt-3 mb-0" data-testid="fedramp-progress-complete">Nothing FedRAMP requires of the report is missing.</p>
+    <% end %>
+    <% if @progress_to_review.any? %>
+      <p class="small fw-semibold mt-3 mb-1">To review:</p>
+      <ul class="small mb-0" data-testid="fedramp-progress-review">
+        <% @progress_to_review.each do |item| %><li><%= item %></li><% end %>
+      </ul>
+    <% end %>
+  </div>
+</div>
+
 
 <% if @kind == FedrampRules::FRR && !@boundary.fedramp_profile_complete? %>
   <div class="card mb-3" data-testid="fedramp-profile-incomplete">

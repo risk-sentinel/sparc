@@ -31,6 +31,9 @@ class FedrampStatementsController < ApplicationController
     sdr = FedrampSecurityDecisionRecordService.new(@boundary)
     @sdr_gaps = sdr.gaps
     @sdr_to_review = sdr.to_review # sparc-k26.1
+    progress = FedrampVdrProgressReportService.new(@boundary) # sparc-8gw
+    @progress_gaps = progress.gaps
+    @progress_to_review = progress.to_review
     @may_edit = boundary_permission?("evidence.write")
   end
 
@@ -56,7 +59,8 @@ class FedrampStatementsController < ApplicationController
 
   def statement_params
     params.fetch(:fedramp_statement, {}).permit(*FedrampStatementService::FIELDS,
-                                                evidence: FedrampStatement::EVIDENCE_KEYS)
+                                                evidence: FedrampStatement::EVIDENCE_KEYS,
+                                                progress_report: FedrampStatement::PROGRESS_KEYS)
   end
 
   # The form takes a KSI's tests one per line, and marks its evidence list so

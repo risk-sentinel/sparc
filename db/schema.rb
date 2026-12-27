@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -898,6 +898,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_120000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "rules_version"
+    t.jsonb "progress_report", default: {}, null: false
     t.index ["authorization_boundary_id", "kind", "rule_id"], name: "idx_fedramp_statements_unique", unique: true
     t.index ["authorization_boundary_id"], name: "index_fedramp_statements_on_authorization_boundary_id"
     t.index ["updated_by_id"], name: "index_fedramp_statements_on_updated_by_id"

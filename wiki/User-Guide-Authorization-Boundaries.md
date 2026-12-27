@@ -257,8 +257,45 @@ Decision Record carries.
   [The FedRAMP rules release](#the-fedramp-rules-release)). FedRAMP requires
   nothing more of them, and they never stop the download: they tell whoever
   receives the record which answers to check against the current rules.
+- The **Progress Report (Mini-SDR)** card writes FedRAMP's VDR/VER migration
+  Progress Report, which FedRAMP requires of every provider not yet fully
+  migrated to its VDR/VER rules (FedRAMP notice NTC-0017). See
+  [The VDR/VER migration Progress Report](#the-vdrver-migration-progress-report).
 - Viewing needs `evidence.read` on the boundary; recording needs
   `evidence.write`. Each change is audited.
+
+#### The VDR/VER migration Progress Report
+
+The report gives one answer for each of FedRAMP's 37 VDR/VER rules, in
+FedRAMP's Mini-SDR format, as JSON or as FedRAMP's CSV. SPARC writes it from
+the answers to those rules on the **FedRAMP rules** tab:
+
+- Each VDR/VER rule's form has a **Progress Report (Mini-SDR)** section beside
+  the answer. The answer's **Status** and its implementation text are the
+  report's status and explanation (Implemented is FedRAMP's *Fully
+  Implemented*).
+- A rule that is not fully implemented needs a **corrective action plan**: its
+  status (Planned, In Progress, Pending Plan, Completed), why, and for a
+  Planned or In Progress plan its target date, what will be done and your
+  confidence (0–100); a Completed plan needs its completed date and what was
+  done. A rule Partially or Not Implemented also needs the **risk to
+  customers** and what the provider and the agencies do meanwhile.
+- Tick **Not Applicable to this offering**, with the status left blank, for a
+  rule that does not apply, and explain why. FedRAMP never allows it on 14 of
+  the rules, nor on the rule your framework makes mandatory; those forms do
+  not offer it.
+- Each framework has one rule only it answers: VDR-TFR-MVF for Rev5 and
+  VDR-TFR-MVX for 20x. SPARC reports the other framework's rule as Not
+  Applicable, as FedRAMP requires, citing FedRAMP's own scoping.
+- The card lists what is still missing, rule by rule, and offers **Download
+  JSON** and **Download CSV** once nothing is. SPARC never fills in a missing
+  answer for you. It also needs the provider name, service name and FedRAMP ID
+  from the boundary's FedRAMP section, and a class the report takes (Rev5 B, C
+  or D; 20x B or C).
+- Every report is checked against FedRAMP's published format before you get
+  it. The file is named with the FedRAMP rules release, for example
+  `my-system-fedramp-vdr-progress-CR26.v33.json`, and each download is
+  audited.
 
 #### Significant changes
 

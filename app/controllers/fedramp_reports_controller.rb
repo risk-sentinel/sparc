@@ -11,7 +11,9 @@
 #       [?from=&to=]  default the 12 months ending now
 #   GET /authorization_boundaries/:id/triage/fedramp/certification_package_overview (FRC-CSO-PKG, #1390)
 #   GET /authorization_boundaries/:id/fedramp/security_decision_record               (SDR-CSO-FRR, #1390)
-#       from the boundary's FedRAMP page, which it returns to on a refusal
+#   GET /authorization_boundaries/:id/fedramp/progress_report[?format=csv]           (sparc-8gw)
+#       the VDR/VER migration Progress Report (Mini-SDR); both from the
+#       boundary's FedRAMP page, which they return to on a refusal
 #
 # A report that cannot be written (no package overview address, a bad
 # period) or that fails its own validation is never sent; the triage page
@@ -57,6 +59,15 @@ class FedrampReportsController < ApplicationController
                              requirements: doc["fedRampRequirements"].size, gaps: service.gaps.size,
                              to_review: service.to_review.size })
     send_fedramp_document(doc, "sdr")
+  rescue FedrampVulnerabilityReportService::Error => e
+    refuse(e, back: fedramp_authorization_boundary_path(@boundary))
+  end
+
+  def progress_report
+    format = FedrampVdrProgressReportService.format!(params[:format])
+    service = FedrampVdrProgressReportService.new(@boundary)
+    doc = audit_progress_report(service, format)
+    format == "csv" ? send_fedramp_csv(service.csv(doc), "vdr-progress") : send_fedramp_document(doc, "vdr-progress")
   rescue FedrampVulnerabilityReportService::Error => e
     refuse(e, back: fedramp_authorization_boundary_path(@boundary))
   end

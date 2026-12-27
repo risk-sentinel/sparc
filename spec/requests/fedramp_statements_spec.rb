@@ -220,6 +220,35 @@ RSpec.describe "Boundary FedRAMP page", type: :request do
       expect(entry.at_css("[data-testid='fedramp-release']").text).to eq("Answered under CR26.v33 · the rules are now CR26.v34")
     end
 
+    # sparc-8gw — a VDR/VER rule's form takes the Progress Report's additions;
+    # another rule's form does not offer them.
+    it "records a VDR/VER rule's plan from its form, and offers the fields only on those rules" do
+      sign_in_as(writer)
+      get fedramp_authorization_boundary_path(boundary, kind: "frr")
+      vdr = html.at_css("[data-fedramp-rule='VDR-CSO-DFR'] [data-testid='fedramp-progress-fields']")
+      expect(vdr.css("select[name='fedramp_statement[progress_report][cap_status]'] option").map(&:text))
+        .to eq([ "Not recorded", "Planned", "In Progress", "Pending Plan", "Completed", "Not Applicable" ])
+      expect(vdr.at_css("input[type='checkbox'][name='fedramp_statement[progress_report][not_applicable]']")).to be_present
+      mandatory = html.at_css("[data-fedramp-rule='VDR-CSO-DET'] [data-testid='fedramp-progress-fields']")
+      expect(mandatory.at_css("input[name='fedramp_statement[progress_report][not_applicable]']")).to be_nil
+      expect(html.at_css("[data-fedramp-rule='#{rule_id}'] [data-testid='fedramp-progress-fields']")).to be_nil
+
+      patch fedramp_statement_authorization_boundary_path(boundary, kind: "frr", rule_id: "VDR-CSO-DFR"),
+            params: { fedramp_statement: { status: "", implementation: "No agency data is stored.",
+                                           progress_report: { not_applicable: "1", cap_status: "",
+                                                              cap_status_explanation: "Not applicable to this offering.",
+                                                              cap_confidence: "" } } }
+      expect(flash[:success]).to eq("Saved VDR-CSO-DFR.")
+      statement = boundary.fedramp_statements.find_by!(rule_id: "VDR-CSO-DFR")
+      expect(statement.progress_report).to eq("not_applicable" => true,
+                                              "cap_status_explanation" => "Not applicable to this offering.")
+
+      get fedramp_authorization_boundary_path(boundary, kind: "frr")
+      entry = html.at_css("[data-fedramp-rule='VDR-CSO-DFR']")
+      expect(entry.at_css("[data-testid='fedramp-entry-status']").text.strip).to eq("Not Applicable")
+      expect(entry.at_css("input[name='fedramp_statement[progress_report][not_applicable]'][checked]")).to be_present
+    end
+
     # sparc-k26.1 — SPARC sets the release; a value sent with the form is ignored.
     it "ignores a rules_version sent with the form and stamps the release in force" do
       sign_in_as(writer)

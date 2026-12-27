@@ -405,6 +405,7 @@ class AuditEvent < ApplicationRecord
     fedramp_certification_package_overview_exported
     fedramp_statement_recorded
     fedramp_security_decision_record_exported
+    fedramp_vdr_progress_report_exported
     fedramp_significant_change_recorded
     fedramp_significant_change_notice_recorded
     fedramp_significant_change_notification_exported
@@ -640,13 +641,15 @@ class AuditEvent < ApplicationRecord
     # #1179 — the boundary exported as an HDF hdf-system document.
     "HDF System" => %w[hdf_system_exported],
     # #1354 / #1384 / #1390 — FedRAMP's VER-RPT-VDT, VER-RPT-AVI and
-    # VER-TFR-MRH documents and the Certification Package Overview downloaded.
+    # VER-TFR-MRH documents and the Certification Package Overview downloaded;
+    # sparc-8gw, the VDR/VER migration Progress Report.
     "FedRAMP Reports" => %w[fedramp_vulnerability_detail_report_exported
                             fedramp_accepted_vulnerability_info_exported
                             fedramp_historical_ver_activity_exported
                             fedramp_certification_package_overview_exported
                             fedramp_statement_recorded
                             fedramp_security_decision_record_exported
+                            fedramp_vdr_progress_report_exported
                             fedramp_significant_change_recorded
                             fedramp_significant_change_notice_recorded
                             fedramp_significant_change_notification_exported

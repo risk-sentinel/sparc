@@ -69,10 +69,26 @@ class Api::V1::FedrampStatementsController < Api::V1::BaseController
   def service = (@service ||= FedrampStatementService.new(@boundary))
 
   def statement_params
-    # FedrampStatementService::FIELDS and KSI_FIELDS, spelled out so
-    # bin/api_postman_check.rb can read the body this endpoint takes.
-    permit_strictly(:fedramp_statement, :status, :implementation, :validation, :assessment,
-                    tests: [], evidence: FedrampStatement::EVIDENCE_KEYS).to_h
+    # FedrampStatementService::FIELDS, KSI_FIELDS and FRR_FIELDS, spelled out
+    # so bin/api_postman_check.rb can read the body this endpoint takes.
+    body = permit_strictly(:fedramp_statement, :status, :implementation, :validation, :assessment,
+                           tests: [], evidence: FedrampStatement::EVIDENCE_KEYS,
+                           progress_report: FedrampStatement::PROGRESS_KEYS).to_h
+    refuse_unknown_progress_keys!
+    body
+  end
+
+  # sparc-8gw — permit_strictly checks the top-level fields; a key inside
+  # progress_report the report does not have is refused too, never dropped.
+  def refuse_unknown_progress_keys!
+    sent = params.dig(:fedramp_statement, :progress_report)
+    return unless sent.respond_to?(:to_unsafe_h)
+
+    unknown = sent.to_unsafe_h.keys.map(&:to_s) - FedrampStatement::PROGRESS_KEYS
+    return if unknown.empty?
+
+    name = ->(key) { "progress_report.#{key}" }
+    raise UnrecognizedFields.new(unknown.map(&name), FedrampStatement::PROGRESS_KEYS.map(&name))
   end
 
   def serialize(kind, rule, statement)
@@ -91,7 +107,7 @@ class Api::V1::FedrampStatementsController < Api::V1::BaseController
     { status: statement.status, implementation: statement.implementation, validation: statement.validation,
       assessment: statement.assessment, tests: statement.tests, evidence: statement.evidence,
       updated_at: statement.updated_at&.iso8601, updated_by_id: statement.updated_by_id,
-      rules_version: statement.rules_version }
+      rules_version: statement.rules_version, progress_report: statement.progress_report }
   end
 
   def authorize_read!

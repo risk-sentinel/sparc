@@ -22,8 +22,8 @@ module FedrampDocumentRelease
 
   private
 
-  def fedramp_document_filename(stem, release: FedrampRules.version)
-    "#{[ "#{@boundary.slug || @boundary.uuid}-fedramp-#{stem}", release ].compact.join('-')}.json"
+  def fedramp_document_filename(stem, release: FedrampRules.version, extension: "json")
+    "#{[ "#{@boundary.slug || @boundary.uuid}-fedramp-#{stem}", release ].compact.join('-')}.#{extension}"
   end
 
   def audit_fedramp_document(action, metadata, release: FedrampRules.version)
@@ -43,5 +43,26 @@ module FedrampDocumentRelease
       disposition: "inline", filename: fedramp_document_filename(stem, release: release)
     )
     render json: doc
+  end
+
+  # sparc-8gw — writes the VDR/VER migration Progress Report and audits its
+  # download, the same on the web and the API. Returns the JSON document;
+  # raises FedrampVdrProgressReportService::Incomplete, audited nowhere, while
+  # the report cannot be filed. The release is the report's own
+  # metadata.rulesVersion as well as the file name's.
+  def audit_progress_report(service, format)
+    doc = service.call
+    audit_fedramp_document("fedramp_vdr_progress_report_exported",
+                           { authorization_boundary_id: @boundary.id, format: format,
+                             responses: doc["responses"].size, to_review: service.to_review.size },
+                           release: doc.dig("metadata", "rulesVersion"))
+    doc
+  end
+
+  # sparc-8gw — a document FedRAMP also takes as CSV (the Progress Report's
+  # Mini-SDR), named the same way: attached on the web, inline on the API.
+  def send_fedramp_csv(csv, stem, disposition: "attachment")
+    send_data csv, filename: fedramp_document_filename(stem, extension: "csv"), type: "text/csv",
+                   disposition: disposition
   end
 end

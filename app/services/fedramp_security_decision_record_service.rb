@@ -39,7 +39,7 @@ class FedrampSecurityDecisionRecordService
   PARTIALLY_IMPLEMENTED = "Partially Implemented"
   STATUS = { "implemented" => "Implemented", "partial" => PARTIALLY_IMPLEMENTED, "planned" => "Planned",
              "alternative" => "Alternative Implementation", NOT_APPLICABLE => "Not Applicable" }.freeze
-  GAP_SAMPLE = 10
+  GAP_SAMPLE = FedrampCountedList::SAMPLE
   # sparc-8rw — how readiness names a KSI FedRAMP does not make MUST (ksi_gaps).
   # Any other force FedRAMP's schema allows (MUST NOT, SHOULD NOT) is named by
   # the force alone, in the parenthesis.
@@ -82,16 +82,7 @@ class FedrampSecurityDecisionRecordService
   # sparc-k26.1 — the answers the record carries that were not given under the
   # release in force, as sentences: one per other release (oldest name first),
   # then those with no release recorded. Empty when none. Not part of #gaps.
-  def to_review
-    current = FedrampRules.version
-    stale = (carried(FedrampRules::FRR) + carried(FedrampRules::KSI)).reject { |s| s.rules_version == current }
-    unrecorded, other = stale.partition { |s| s.rules_version.nil? }
-    list = other.group_by(&:rules_version).sort.map do |release, answers|
-      counted("answer", answers.map(&:rule_id), "given under another release (#{release})")
-    end
-    list << counted("answer", unrecorded.map(&:rule_id), "with no release recorded") if unrecorded.any?
-    list
-  end
+  def to_review = FedrampCountedList.release_review(carried(FedrampRules::FRR) + carried(FedrampRules::KSI))
 
   private
 
@@ -234,11 +225,7 @@ class FedrampSecurityDecisionRecordService
     gaps
   end
 
-  def counted(noun, ids, what)
-    sample = ids.first(GAP_SAMPLE).join(", ")
-    more = ids.size > GAP_SAMPLE ? ", and #{ids.size - GAP_SAMPLE} more" : ""
-    "#{ids.size} #{noun}#{'s' unless ids.size == 1} #{what}: #{sample}#{more}"
-  end
+  def counted(noun, ids, what) = FedrampCountedList.counted(noun, ids, what)
 
   def validated!(doc) = FedrampVulnerabilityReportService.validated!(DOCUMENT_TYPE, doc)
 end

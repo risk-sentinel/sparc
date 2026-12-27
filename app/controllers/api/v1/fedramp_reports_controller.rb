@@ -10,6 +10,11 @@
 #       [?from=ISO8601&to=ISO8601]   default: the 12 months ending now
 #   GET /api/v1/authorization_boundaries/:id/fedramp/certification_package_overview (FRC-CSO-PKG, #1390)
 #       written by FedrampPackageOverviewService; names no overview address
+#   GET /api/v1/authorization_boundaries/:id/fedramp/progress_report[?format=csv]  (sparc-8gw)
+#       FedRAMP's VDR/VER migration Progress Report (Mini-SDR, NTC-0017), by
+#       FedrampVdrProgressReportService; 422 with the gaps while incomplete;
+#       X-SPARC-Progress-To-Review counts the answers given under another
+#       FedRAMP rules release, or with none recorded
 #   GET /api/v1/authorization_boundaries/:id/fedramp/security_decision_record      (SDR-CSO-FRR, #1390)
 #       written by FedrampSecurityDecisionRecordService from what is recorded;
 #       the X-SPARC-SDR-Gaps header counts what FedRAMP still requires of it;
@@ -43,8 +48,13 @@ class Api::V1::FedrampReportsController < Api::V1::BaseController
 
   rescue_from FedrampVulnerabilityReportService::MissingPackageOverview,
               FedrampVulnerabilityReportService::InvalidPeriod,
-              FedrampPackageOverviewService::Incomplete do |e|
+              FedrampPackageOverviewService::Incomplete,
+              FedrampVdrProgressReportService::UnknownFormat do |e|
     render json: { error: e.message }, status: :unprocessable_content
+  end
+
+  rescue_from FedrampVdrProgressReportService::Incomplete do |e|
+    render json: { error: e.message, details: e.gaps }, status: :unprocessable_content
   end
 
   rescue_from FedrampVulnerabilityReportService::InvalidReport do |e|
@@ -100,6 +110,17 @@ class Api::V1::FedrampReportsController < Api::V1::BaseController
     response.headers["X-SPARC-SDR-Gaps"] = gaps.size.to_s
     response.headers["X-SPARC-SDR-To-Review"] = to_review.size.to_s
     render_fedramp_document(doc, "sdr")
+  end
+
+  # GET .../fedramp/progress_report[?format=csv]
+  def progress_report
+    format = FedrampVdrProgressReportService.format!(params[:format])
+    service = FedrampVdrProgressReportService.new(@boundary)
+    doc = audit_progress_report(service, format)
+    response.headers["X-SPARC-Progress-To-Review"] = service.to_review.size.to_s
+    return send_fedramp_csv(service.csv(doc), "vdr-progress", disposition: "inline") if format == "csv"
+
+    render_fedramp_document(doc, "vdr-progress")
   end
 
   private

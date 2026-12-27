@@ -1,0 +1,48 @@
+{
+  "description": "Provenance for FedRAMP's VDR/VER migration Progress Report (Mini-SDR) format, vendored byte for byte from FedRAMP/vdr-migration (sparc-8gw; FedRAMP notice NTC-0017). The files must stay verbatim, so their provenance lives in this sidecar.",
+  "source_repository": "https://github.com/FedRAMP/vdr-migration",
+  "source_path": "overrides/assets/",
+  "source_commit": "bb907148cdc3b41bc85ecaa4b0cc2f4454b8505d",
+  "source_commit_date": "2026-12-24",
+  "schema_id": "https://www.fedramp.gov/vdr-migration/assets/implementation-status.schema.json",
+  "schema_version": "0.2.0",
+  "rules_versions_accepted": [
+    "2026.11.02.01",
+    "CR26.v33",
+    "CR26.v34"
+  ],
+  "retrieved": "2026-12-27",
+  "verified": "2026-12-27. Every file byte-identical to the source commit and to the copy FedRAMP publishes under https://www.fedramp.gov/vdr-migration/assets/. FedRAMP/vdr-migration has no releases or tags; the published copy is the one providers are judged against.",
+  "license_basis": "No license declared upstream. Published by FedRAMP (GSA), a work of the United States Government, which is not subject to copyright in the United States (17 U.S.C. 105).",
+  "files": {
+    "implementation-status.schema.json": {
+      "role": "The Mini-SDR JSON Schema (format 0.2.0). SPARC validates every Progress Report it writes against it.",
+      "source_url": "https://raw.githubusercontent.com/FedRAMP/vdr-migration/bb907148cdc3b41bc85ecaa4b0cc2f4454b8505d/overrides/assets/implementation-status.schema.json",
+      "published_url": "https://www.fedramp.gov/vdr-migration/assets/implementation-status.schema.json",
+      "sha256": "5ab5f9ea2f9823e1650849dcaede5ab4c2c505284f19286950e49873581845ac",
+      "bytes": 22510
+    },
+    "implementation-status.csvs": {
+      "role": "The CSV Schema 1.1 for the Mini-SDR's CSV form: 22 columns in a fixed order, one row per rule. SPARC writes its CSV in this column order.",
+      "source_url": "https://raw.githubusercontent.com/FedRAMP/vdr-migration/bb907148cdc3b41bc85ecaa4b0cc2f4454b8505d/overrides/assets/implementation-status.csvs",
+      "published_url": "https://www.fedramp.gov/vdr-migration/assets/implementation-status.csvs",
+      "sha256": "3d941327fe6cc2e733035acf53ee2a4bba50f57f944cbe10f404f41c34d1e4df",
+      "bytes": 5865
+    },
+    "implementation-status.json": {
+      "role": "FedRAMP's blank JSON template (every field empty). Kept as the reference for field order; it does not validate, by design.",
+      "source_url": "https://raw.githubusercontent.com/FedRAMP/vdr-migration/bb907148cdc3b41bc85ecaa4b0cc2f4454b8505d/overrides/assets/implementation-status.json",
+      "published_url": "https://www.fedramp.gov/vdr-migration/assets/implementation-status.json",
+      "sha256": "f7ed02398029fea63da63c1b2310cb9ef20e614697e67f1d110691444a9d3370",
+      "bytes": 12073
+    },
+    "implementation-status.csv": {
+      "role": "FedRAMP's blank CSV template: the header row and one row per rule id.",
+      "source_url": "https://raw.githubusercontent.com/FedRAMP/vdr-migration/bb907148cdc3b41bc85ecaa4b0cc2f4454b8505d/overrides/assets/implementation-status.csv",
+      "published_url": "https://www.fedramp.gov/vdr-migration/assets/implementation-status.csv",
+      "sha256": "a9d091088f1e772c76bad9dad15ab3fdc334caaf24b7bed08dbb3f85c27dedc1",
+      "bytes": 1989
+    }
+  },
+  "re_vendor": "Fetch the four files from https://www.fedramp.gov/vdr-migration/assets/, confirm each is byte-identical to the same path at FedRAMP/vdr-migration main, replace them verbatim, and update this sidecar (source_commit, source_commit_date, schema_version, rules_versions_accepted, retrieved, verified, and each file's source_url, sha256 and bytes). SPARC refuses to load the schema when its SHA-256 differs from the pin here."
+}
