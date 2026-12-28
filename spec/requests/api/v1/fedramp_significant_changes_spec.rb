@@ -51,7 +51,7 @@ RSpec.describe "API v1 FedRAMP significant changes and incidents", type: :reques
       ).change
       get "#{path}/#{change.uuid}/notification", headers: writer
       expect(response.parsed_body).to include("changeType" => "Adaptive", "changeDescription" => "Dashboard")
-      expect(response.headers["Content-Disposition"]).to include("inline", "-fedramp-scn-#{change.uuid}-CR26.v33.json") # sparc-k26.1
+      expect(response.headers["Content-Disposition"]).to include("attachment", "-fedramp-scn-#{change.uuid}-CR26.v33.json") # sparc-k26.1
       expect(AuditEvent.where(action: "fedramp_significant_change_notification_exported").sole.metadata)
         .to include("rules_version" => "CR26.v33")
 
@@ -113,7 +113,7 @@ RSpec.describe "API v1 FedRAMP significant changes and incidents", type: :reques
       get "#{path}/#{data['uuid']}/report", params: { type: "Initial" }, headers: responder
       expect(response.parsed_body).to include("reportType" => "Initial", "relatedCveIds" => %w[CVE-2026-1234])
       expect(response.headers["Content-Disposition"]) # sparc-k26.1
-        .to include("inline", "-fedramp-incident-#{data['uuid']}-initial-CR26.v33.json")
+        .to include("attachment", "-fedramp-incident-#{data['uuid']}-initial-CR26.v33.json")
       expect(AuditEvent.where(action: "fedramp_incident_report_exported").sole.metadata).to include("rules_version" => "CR26.v33")
 
       post "#{path}/#{data['uuid']}/reports", params: { report: { report_type: "Initial", sent_at: Time.current.utc.iso8601 } },

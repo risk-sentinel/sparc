@@ -118,7 +118,7 @@ class Api::V1::FedrampReportsController < Api::V1::BaseController
     service = FedrampVdrProgressReportService.new(@boundary)
     doc = audit_progress_report(service, format)
     response.headers["X-SPARC-Progress-To-Review"] = service.to_review.size.to_s
-    return send_fedramp_csv(service.csv(doc), "vdr-progress", disposition: "inline") if format == "csv"
+    return send_fedramp_csv(service.csv(doc), "vdr-progress") if format == "csv"
 
     render_fedramp_document(doc, "vdr-progress")
   end

@@ -27,7 +27,7 @@ The response body is the FedRAMP document itself, with `$schema` naming the sche
 
 Every FedRAMP record SPARC stores (rule and KSI answers, incidents, significant changes, Ongoing Certification Reports and vulnerability evaluations) carries `rules_version`: the vendored FedRAMP Consolidated Rules release in force when it was last changed, named the way FedRAMP does (`CR26.v33`). SPARC sets it; a client cannot. A record saved before SPARC stored releases has `null`, shown as "Release not recorded"; SPARC never guesses one.
 
-A FedRAMP document names its release in the file name it is saved under, never inside the document: FedRAMP's schemas define no such field. The API's `Content-Disposition: inline; filename="..."` header gives that name, and the browser download uses the same one:
+A FedRAMP document names its release in the file name it is saved under, never inside the document: FedRAMP's schemas define no such field. The API's `Content-Disposition: attachment; filename="..."` header gives that name, and the browser download uses the same one. It is an attachment, never inline, because the documents carry text users wrote:
 
 | Document | File name |
 |---|---|

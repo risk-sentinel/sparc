@@ -125,7 +125,7 @@ RSpec.describe "Boundary FedRAMP ongoing certification reports", type: :request 
       expect(response.parsed_body).to include("updatedRecommendations" => [ "Rotate keys" ], "activeAgencies" => [ "Example Agency" ])
       to = response.parsed_body.dig("reportPeriod", "to")
       expect(response.headers["Content-Disposition"]) # sparc-k26.1
-        .to include("inline", "filename=\"#{boundary.slug}-fedramp-ocr-draft-#{to}-CR26.v33.json\"")
+        .to include("attachment", "filename=\"#{boundary.slug}-fedramp-ocr-draft-#{to}-CR26.v33.json\"")
       expect(AuditEvent.where(action: "fedramp_ongoing_report_exported").sole.metadata)
         .to include("issued" => false, "rules_version" => "CR26.v33")
 

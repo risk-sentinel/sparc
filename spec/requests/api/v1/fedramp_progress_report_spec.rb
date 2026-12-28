@@ -59,7 +59,7 @@ RSpec.describe "API v1 FedRAMP VDR/VER migration Progress Report", type: :reques
       doc = response.parsed_body
       expect(doc["metadata"]).to include("schemaVersion" => "0.2.0", "rulesVersion" => "CR26.v33", "framework" => "20x")
       expect(FedrampVdrMigrationSchema.errors(doc)).to eq([])
-      expect(response.headers["Content-Disposition"]).to include("inline", "#{boundary.slug}-fedramp-vdr-progress-CR26.v33.json")
+      expect(response.headers["Content-Disposition"]).to include("attachment", "#{boundary.slug}-fedramp-vdr-progress-CR26.v33.json")
       expect(response.headers["X-SPARC-Progress-To-Review"]).to eq("0")
       expect(AuditEvent.where(action: action).last.metadata)
         .to include("format" => "json", "rules_version" => "CR26.v33", "to_review" => 0, "responses" => 37)
@@ -69,7 +69,7 @@ RSpec.describe "API v1 FedRAMP VDR/VER migration Progress Report", type: :reques
       get path, params: { format: "csv" }, headers: headers_for(reader)
       expect(response).to have_http_status(:ok)
       expect(response.media_type).to eq("text/csv")
-      expect(response.headers["Content-Disposition"]).to include("inline", "#{boundary.slug}-fedramp-vdr-progress-CR26.v33.csv")
+      expect(response.headers["Content-Disposition"]).to include("attachment", "#{boundary.slug}-fedramp-vdr-progress-CR26.v33.csv")
       rows = CSV.parse(response.body, headers: true)
       expect(rows.headers).to eq(FedrampVdrMigrationSchema.csv_columns)
       expect(rows.map { |r| r["ruleId"] }).to eq(FedrampVdrMigrationSchema.rule_ids)

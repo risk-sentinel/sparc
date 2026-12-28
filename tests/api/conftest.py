@@ -346,14 +346,14 @@ def assert_rules_release(release: Any) -> str:
 def assert_fedramp_file_name(
     response: httpx.Response, stem: str, release: str | None = None
 ) -> str:
-    """Assert the FedRAMP document is named, inline, with its rules release.
+    """Assert the FedRAMP document is named, as an attachment, with its rules release.
 
     The body is the FedRAMP document itself; the release goes in the file name
     a client saves it under, never inside the document (sparc-k26.1). Without
     ``release``, the name must carry a release name, which is returned.
     """
     disposition = response.headers["Content-Disposition"]
-    assert disposition.startswith("inline"), disposition
+    assert disposition.startswith("attachment"), disposition
     named = re.search(rf'-fedramp-{re.escape(stem)}-([^"]+)\.json"', disposition)
     assert named, disposition
     assert named.group(1) == (release or assert_rules_release(named.group(1))), disposition

@@ -73,7 +73,7 @@ RSpec.describe "API v1 FedRAMP reports", type: :request do
         expect(event.metadata).to include("authorization_boundary_id" => boundary.id, "vulnerabilities" => count,
                                           "rules_version" => "CR26.v33") # sparc-k26.1
         expect(response.headers["Content-Disposition"])
-          .to include("inline", "filename=\"#{boundary.slug}-fedramp-#{stem}-CR26.v33.json\"")
+          .to include("attachment", "filename=\"#{boundary.slug}-fedramp-#{stem}-CR26.v33.json\"")
         if period
           expect(event.metadata).to include("from" => "2026-01-01T00:00:00Z")
         else
@@ -160,7 +160,7 @@ RSpec.describe "API v1 FedRAMP reports", type: :request do
       expect(AuditEvent.where(action: action).last.metadata).to include("authorization_boundary_id" => boundary.id, "contacts" => 2,
                                                                       "rules_version" => "CR26.v33") # sparc-k26.1
       expect(response.headers["Content-Disposition"])
-        .to include("inline", "filename=\"#{boundary.slug}-fedramp-package-overview-CR26.v33.json\"")
+        .to include("attachment", "filename=\"#{boundary.slug}-fedramp-package-overview-CR26.v33.json\"")
     end
 
     it "is served by the boundary UUID, the form SPARC's own overview address uses" do
@@ -241,7 +241,7 @@ RSpec.describe "API v1 FedRAMP reports", type: :request do
       expect(AuditEvent.where(action: action).last.metadata).to include("version" => "1", "requirements" => 1,
                                                                       "rules_version" => "CR26.v33", "to_review" => 0)
       # sparc-k26.1 — the release is in the file name an API client saves the record under.
-      expect(response.headers["Content-Disposition"]).to include("inline", "fedramp-sdr-CR26.v33.json")
+      expect(response.headers["Content-Disposition"]).to include("attachment", "fedramp-sdr-CR26.v33.json")
     end
 
     # sparc-k26.1, owner decision (3) "A" — answers given under another release,

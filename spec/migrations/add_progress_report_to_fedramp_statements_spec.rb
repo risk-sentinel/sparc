@@ -29,4 +29,10 @@ RSpec.describe AddProgressReportToFedrampStatements do
     expect(column).to have_attributes(type: :jsonb, null: false, default: "{}")
     expect(connection.select_value("SELECT progress_report::text FROM fedramp_statements WHERE rule_id = 'VDR-CSO-DET'")).to eq("{}")
   end
+
+  # issue_rules.md migration rule 5: a re-run must not fail on the column.
+  it "runs again without error once the column exists" do
+    expect(connection.column_exists?(:fedramp_statements, :progress_report)).to be(true)
+    expect { migration.migrate(:up) }.not_to raise_error
+  end
 end

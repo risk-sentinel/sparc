@@ -37,10 +37,11 @@ module FedrampDocumentRelease
   end
 
   # API: the body stays the document; the header names the file a client
-  # saves it as.
+  # saves it as. An attachment, never inline: the document carries text users
+  # wrote, so a browser must not render it (#894).
   def render_fedramp_document(doc, stem, release: FedrampRules.version)
     response.headers["Content-Disposition"] = ActionDispatch::Http::ContentDisposition.format(
-      disposition: "inline", filename: fedramp_document_filename(stem, release: release)
+      disposition: "attachment", filename: fedramp_document_filename(stem, release: release)
     )
     render json: doc
   end
@@ -60,9 +61,9 @@ module FedrampDocumentRelease
   end
 
   # sparc-8gw — a document FedRAMP also takes as CSV (the Progress Report's
-  # Mini-SDR), named the same way: attached on the web, inline on the API.
-  def send_fedramp_csv(csv, stem, disposition: "attachment")
+  # Mini-SDR), named the same way, as an attachment on the web and the API.
+  def send_fedramp_csv(csv, stem)
     send_data csv, filename: fedramp_document_filename(stem, extension: "csv"), type: "text/csv",
-                   disposition: disposition
+                   disposition: "attachment"
   end
 end

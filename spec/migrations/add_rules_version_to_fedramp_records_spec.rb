@@ -33,4 +33,14 @@ RSpec.describe AddRulesVersionToFedrampRecords do
     end
     expect(connection.select_value("SELECT rules_version FROM fedramp_statements WHERE rule_id = 'SDR-CSO-FRR'")).to be_nil
   end
+
+  # issue_rules.md migration rule 5: a re-run after a partial failure.
+  it "completes a partial run, and runs again without error" do
+    migration.migrate(:down)
+    connection.add_column :fedramp_incidents, :rules_version, :string
+
+    expect { migration.migrate(:up) }.not_to raise_error
+    described_class::TABLES.each { |t| expect(connection.column_exists?(t, :rules_version)).to be(true), t.to_s }
+    expect { migration.migrate(:up) }.not_to raise_error
+  end
 end
