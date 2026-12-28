@@ -26,7 +26,7 @@ gem "stimulus-rails"
 # Build JSON APIs with ease [https://github.com/rails/jbuilder]
 gem "jbuilder"
 
-gem "csv", "~> 3.3"              # CSV file parsing
+gem "csv", "~> 3.4"              # CSV file parsing
 gem "roo", "~> 4.0.0"              # .xlsx file parsing (MIT)
 # NOTE (#479): `roo-xls` was removed because its transitive `spreadsheet`
 # gem is GPL-3.0-only and incompatible with SPARC's Apache-2.0 license
