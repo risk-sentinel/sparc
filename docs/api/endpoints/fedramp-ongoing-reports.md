@@ -61,10 +61,13 @@ At most 100 lines in each list.
     "sha256": "…",
     "issued_by_id": 7,
     "issued_at": "2026-11-20T15:04:05Z",
+    "rules_version": "CR26.v33",
     "document": { "$schema": "https://fedramp.gov/schemas/fedramp-ongoing-certification-report-schema-2026-06-24.json", "…": "…" }
   }
 }
 ```
+
+`rules_version` is the FedRAMP rules release the report was issued under, `null` for one issued before SPARC stored releases (sparc-k26.1). The draft's `Content-Disposition` header names the file with the release in force, `<boundary>-fedramp-ocr-draft-<to>-CR26.v33.json`; see [the FedRAMP rules release](fedramp-reports.md#the-fedramp-rules-release).
 
 ## Errors
 

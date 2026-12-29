@@ -117,6 +117,8 @@ Rails.application.routes.draw do
       get   "fedramp", to: "fedramp_statements#index", as: :fedramp
       get   "fedramp/security_decision_record", to: "fedramp_reports#security_decision_record",
                                                 as: :fedramp_security_decision_record
+      # sparc-8gw — the VDR/VER migration Progress Report (Mini-SDR), JSON or ?format=csv.
+      get   "fedramp/progress_report", to: "fedramp_reports#progress_report", as: :fedramp_progress_report
       patch "fedramp/statements/:kind/:rule_id", to: "fedramp_statements#update", as: :fedramp_statement,
                                                  constraints: { kind: /frr|ksi/, rule_id: /[A-Z]{3}(-[A-Z]{2,4}){1,2}/ }
       # #1390 — the FedRAMP page's Significant changes (SCN) and Incidents (IEC) tabs.
@@ -1171,6 +1173,8 @@ Rails.application.routes.draw do
           get "fedramp/certification_package_overview", to: "fedramp_reports#certification_package_overview"
           # #1390 — SDR-CSO-FRR, the Security Decision Record.
           get "fedramp/security_decision_record", to: "fedramp_reports#security_decision_record"
+          # sparc-8gw — the VDR/VER migration Progress Report (Mini-SDR), JSON or ?format=csv.
+          get "fedramp/progress_report", to: "fedramp_reports#progress_report"
           # #1390 — the boundary's answer to each FedRAMP rule and KSI.
           get "fedramp_statements", to: "fedramp_statements#index"
           # No route constraints: a caller is authenticated before the kind and

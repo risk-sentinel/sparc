@@ -32,6 +32,7 @@ RSpec.describe "API v1 FedRAMP significant changes and incidents", type: :reques
                  headers: writer, as: :json
       expect(response).to have_http_status(:created)
       uuid = response.parsed_body.dig("data", "uuid")
+      expect(response.parsed_body["data"]).to include("rules_version" => "CR26.v33") # sparc-k26.1
       expect(response.parsed_body.dig("data", "deadlines").first).to include("stage" => "initial_plans",
                                                                              "rule_id" => "SCN-TRF-NIP",
                                                                              "due_on" => "2026-12-02", "timeframe" => [ "bizdays", 30 ])
@@ -50,6 +51,9 @@ RSpec.describe "API v1 FedRAMP significant changes and incidents", type: :reques
       ).change
       get "#{path}/#{change.uuid}/notification", headers: writer
       expect(response.parsed_body).to include("changeType" => "Adaptive", "changeDescription" => "Dashboard")
+      expect(response.headers["Content-Disposition"]).to include("attachment", "-fedramp-scn-#{change.uuid}-CR26.v33.json") # sparc-k26.1
+      expect(AuditEvent.where(action: "fedramp_significant_change_notification_exported").sole.metadata)
+        .to include("rules_version" => "CR26.v33")
 
       post "#{path}/#{change.uuid}/notices", params: { notice: { stage: "after_finish", sent_on: Date.current.iso8601 } },
                                               headers: writer, as: :json
@@ -66,6 +70,12 @@ RSpec.describe "API v1 FedRAMP significant changes and incidents", type: :reques
       post path, params: { fedramp_significant_change: { change_type: "Adaptive", description: "x", owner: "y" } },
                  headers: writer, as: :json
       expect(response).to have_http_status(:unprocessable_content)
+
+      # sparc-k26.1 — SPARC sets the release; a client cannot.
+      post path, params: { fedramp_significant_change: { change_type: "Adaptive", description: "x", rules_version: "CR99.v01" } },
+                 headers: writer, as: :json
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body.to_s).to include("rules_version")
     end
 
     it "403s a reader on POST, 404s another boundary's change, and 422s while FedRAMP is off" do
@@ -95,12 +105,16 @@ RSpec.describe "API v1 FedRAMP significant changes and incidents", type: :reques
                  headers: responder, as: :json
       expect(response).to have_http_status(:created)
       data = response.parsed_body["data"]
-      expect(data).to include("tracking_id" => "INC-1", "current_rating" => 3, "affected_agencies" => %w[DHS])
+      expect(data).to include("tracking_id" => "INC-1", "current_rating" => 3, "affected_agencies" => %w[DHS],
+                              "rules_version" => "CR26.v33") # sparc-k26.1
       expect(data["deadlines"].map { |d| d["report_type"] }).to eq(%w[Initial Ongoing Final])
       expect(data["deadlines"].first).to include("rule_id" => "IEC-CSO-IIR", "force" => "MUST", "timeframe" => [ "hours", 6 ])
 
       get "#{path}/#{data['uuid']}/report", params: { type: "Initial" }, headers: responder
       expect(response.parsed_body).to include("reportType" => "Initial", "relatedCveIds" => %w[CVE-2026-1234])
+      expect(response.headers["Content-Disposition"]) # sparc-k26.1
+        .to include("attachment", "-fedramp-incident-#{data['uuid']}-initial-CR26.v33.json")
+      expect(AuditEvent.where(action: "fedramp_incident_report_exported").sole.metadata).to include("rules_version" => "CR26.v33")
 
       post "#{path}/#{data['uuid']}/reports", params: { report: { report_type: "Initial", sent_at: Time.current.utc.iso8601 } },
                                                headers: responder, as: :json
@@ -122,6 +136,14 @@ RSpec.describe "API v1 FedRAMP significant changes and incidents", type: :reques
       expect(response).to have_http_status(:ok)
       post path, params: { fedramp_incident: { tracking_id: "INC-2" } }, headers: reader, as: :json
       expect(response).to have_http_status(:forbidden)
+    end
+
+    # sparc-k26.1 — SPARC sets the release; a client cannot.
+    it "422s a client-sent rules_version and records nothing" do
+      post path, params: { fedramp_incident: { tracking_id: "INC-3", rules_version: "CR99.v01" } }, headers: responder, as: :json
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body.to_s).to include("rules_version")
+      expect(boundary.fedramp_incidents).to be_empty
     end
   end
 end

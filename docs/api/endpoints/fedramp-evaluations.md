@@ -68,12 +68,15 @@ A valid Bearer token. Permissions are checked against the boundary in the path (
   "next_reduction_at": "2026-12-15T00:00:00Z",
   "next_reduction_rating": 1,
   "supplementary_info": "The WAF rejects the triggering payload.",
+  "rules_version": "CR26.v33",
   "detected_at": "2026-11-17T08:12:00Z",
   "current_finding": { "uuid": "…", "status": "failed", "severity": "HIGH", "title": "…", "scanner": "trivy" },
   "created_at": "2026-11-18T10:00:00Z",
   "updated_at": "2026-11-20T15:00:00Z"
 }
 ```
+
+`rules_version` is the FedRAMP rules release in force when the evaluation was last changed, or `null` for one recorded before SPARC stored releases, and for a vulnerability not yet evaluated (sparc-k26.1). SPARC sets it; a request that sends `rules_version` is refused (`422`, a field the endpoint does not take). See [the FedRAMP rules release](fedramp-reports.md#the-fedramp-rules-release).
 
 `detected_at` is when the vulnerability was first detected: the earliest failing result for the control in the boundary. `current_finding` is the current scan's row, or `null` once no current scan reports the control.
 

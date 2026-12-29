@@ -21,6 +21,7 @@
 # NIST SP 800-53: CM-3, CM-4, AC-3 / AC-6, AU-12.
 class Api::V1::FedrampSignificantChangesController < Api::V1::BaseController
   include FedrampApiResource
+  include FedrampDocumentRelease
 
   before_action :set_boundary
   before_action :authorize_read!, only: %i[index show notification]
@@ -64,9 +65,9 @@ class Api::V1::FedrampSignificantChangesController < Api::V1::BaseController
 
   def notification
     doc = service.notification(@change)
-    audit_log("fedramp_significant_change_notification_exported", subject: @boundary,
-              metadata: { authorization_boundary_id: @boundary.id, change: @change.uuid, change_type: @change.change_type })
-    render json: doc
+    audit_fedramp_document("fedramp_significant_change_notification_exported",
+                           { authorization_boundary_id: @boundary.id, change: @change.uuid, change_type: @change.change_type })
+    render_fedramp_document(doc, "scn-#{@change.uuid}")
   end
 
   def record_notice
@@ -100,7 +101,8 @@ class Api::V1::FedrampSignificantChangesController < Api::V1::BaseController
     change.as_json(only: %w[uuid change_type description type_explanation reason customer_impact plan_summary
                             planned_start planned_completion milestones impacted_controls impact_analysis
                             assessor_name related_vulnerability approver_name approver_title new_risks emergency
-                            started_on finished_on verified_on created_at updated_at created_by_id updated_by_id])
+                            started_on finished_on verified_on created_at updated_at created_by_id updated_by_id
+                            rules_version])
           .merge("notices" => Array(change.notices).map { |n| n.except("document") },
                  "deadlines" => service.deadlines(change).map do |d|
                    { stage: d.key, rule_id: d.rule_id, label: d.label, due_on: d.due_on&.iso8601,

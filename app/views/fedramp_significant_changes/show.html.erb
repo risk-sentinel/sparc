@@ -19,6 +19,7 @@
     <% if @change.emergency? %><span class="badge bg-warning text-dark">Emergency</span><% end %>
   </div>
   <div class="card-body">
+    <%= fedramp_release_line(@change, css: "small text-muted mb-2") %>
     <dl class="row small mb-0">
       <% [ [ "Why this type", @change.type_explanation ], [ "Reason", @change.reason ],
            [ "Customer impact", @change.customer_impact ], [ "New risks or vulnerabilities", @change.new_risks ],

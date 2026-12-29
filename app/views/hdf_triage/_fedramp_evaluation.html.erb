@@ -21,6 +21,7 @@
       <%= FedrampVulnerabilityEvaluation.pain_label(evaluation.pain_rating) || "N ?" %>
     </span>
     <div class="small text-muted">evaluated <%= evaluation.evaluated_at.to_date %></div>
+    <%= fedramp_release_line(evaluation, css: "small text-muted mb-0") %>
     <% if evaluation.next_reduction_rating %>
       <div class="small text-muted">
         next: N<%= evaluation.next_reduction_rating %><%= " by #{evaluation.next_reduction_at.to_date}" if evaluation.next_reduction_at %>

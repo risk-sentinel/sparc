@@ -13,11 +13,15 @@
     <% if force.present? %><span class="badge bg-secondary" data-testid="fedramp-entry-force"><%= force %></span><% end %>
     <% if statement.status %>
       <span class="badge <%= status_badge[statement.status] %>" data-testid="fedramp-entry-status"><%= statement.status %></span>
+    <% elsif statement.progress_not_applicable? %>
+      <%# sparc-8gw — the provider's explicit Not Applicable, for FedRAMP's Progress Report. %>
+      <span class="badge bg-secondary" data-testid="fedramp-entry-status">Not Applicable</span>
     <% else %>
       <span class="text-muted small" data-testid="fedramp-entry-status">Not answered</span>
     <% end %>
   </summary>
   <div class="mt-2">
+    <%= fedramp_release_line(entry.statement) if entry.statement %>
     <p class="mb-1"><%= rule.statement %></p>
     <% if !ksi && rule.following_information.any? %>
       <ul class="small text-muted mb-2">
@@ -63,6 +67,7 @@
                     class="sparc-action sparc-action--positive sparc-action--solid sparc-action--sm">+ Add evidence</button>
           </div>
         <% end %>
+        <%= render "fedramp_statements/progress_report_fields", f: f, rule: rule, statement: statement if statement.progress_rule? %>
         <%= f.submit "Save #{rule.id}", class: "sparc-action sparc-action--primary sparc-action--solid sparc-action--sm",
               data: { testid: "fedramp-entry-save" } %>
       <% end %>

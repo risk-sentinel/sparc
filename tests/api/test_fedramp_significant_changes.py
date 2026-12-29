@@ -24,7 +24,7 @@ from typing import Any
 import httpx
 import pytest
 
-from conftest import assert_error_envelope
+from conftest import assert_error_envelope, assert_fedramp_file_name, assert_rules_release
 
 # api-inventory: covers fedramp_significant_changes#record_notice
 
@@ -107,6 +107,8 @@ class TestFedrampSignificantChanges:
         notification = admin_client.get(_path(boundary, f"/{change['uuid']}/notification"))
         assert notification.status_code == 200, notification.text
         assert notification.json()["changeType"] == "Adaptive"
+        release = assert_rules_release(change["rules_version"])  # sparc-k26.1
+        assert_fedramp_file_name(notification, f"scn-{change['uuid']}", release)
         checked = admin_client.post(
             "/api/v1/document_validations",
             content=notification.content,

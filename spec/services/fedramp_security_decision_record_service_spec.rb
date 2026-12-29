@@ -47,6 +47,9 @@ RSpec.describe FedrampSecurityDecisionRecordService do
                                          "evidenceLocation" => "https://e.example/lms" } ])
     expect(doc["metadata"]["version"]).to eq("2")
     expect(schema_errors(doc)).to eq([])
+    # sparc-k26.1 — the answers are stamped; the record names no release.
+    expect(boundary.fedramp_statements.pluck(:rules_version)).to eq([ FedrampRules.version ] * 2)
+    expect(doc).to be_a_fedramp_document_naming_no_release
   end
 
   it "leaves out an answer to a rule that no longer applies to the profile" do
@@ -230,6 +233,74 @@ RSpec.describe FedrampSecurityDecisionRecordService do
     it "asks for the profile first" do
       boundary.update!(fedramp_package: { certification_class: "" })
       expect(described_class.new(boundary.reload).gaps).to include("Set the FedRAMP certification type, path and class")
+    end
+  end
+
+  # sparc-k26.1 — the answers the record carries that were given under another
+  # FedRAMP rules release, or with none recorded: the receiver checks them.
+  # Owner decision (3) "A": a list apart from #gaps, which X-SPARC-SDR-Gaps
+  # counts as what FedRAMP still requires; nothing in it blocks the download.
+  describe "#to_review" do
+    let(:rules) { boundary.fedramp_applicable_rules.first(3).map(&:id) }
+
+    def released(rule_id, release)
+      boundary.fedramp_statements.where(rule_id: rule_id).update_all(rules_version: release)
+    end
+
+    it "is empty while every answer the record carries was given under the release in force" do
+      record("frr", rules[0], status: "Implemented")
+      record("ksi", "KSI-CED-RAT", status: "Implemented")
+      expect(service.to_review).to eq([])
+    end
+
+    it "names the answers given under each other release, then those with none, and leaves #gaps alone" do
+      rules.each { |id| record("frr", id, status: "Implemented") }
+      record("ksi", "KSI-CED-RAT", status: "Implemented")
+      record("ksi", "KSI-SVC-VCM", status: "Implemented")
+      released(rules[0], "CR26.v32")
+      released("KSI-CED-RAT", "CR26.v32")
+      released(rules[1], "CR26.v31")
+      released("KSI-SVC-VCM", nil)
+      gaps_before = described_class.new(boundary.reload).gaps
+      review = described_class.new(boundary.reload).to_review
+      expect(review).to eq([
+        "1 answer given under another release (CR26.v31): #{rules[1]}",
+        "2 answers given under another release (CR26.v32): #{rules[0]}, KSI-CED-RAT",
+        "1 answer with no release recorded: KSI-SVC-VCM"
+      ])
+      expect(described_class.new(boundary.reload).gaps).to eq(gaps_before)
+      expect(gaps_before.join).not_to include("release")
+    end
+
+    it "names every answer once the rules move on, under the release it was given" do
+      record("frr", rules[0], status: "Implemented")
+      allow(FedrampRules).to receive(:version).and_return("CR26.v34")
+      expect(described_class.new(boundary.reload).to_review)
+        .to eq([ "1 answer given under another release (CR26.v33): #{rules[0]}" ])
+    end
+
+    it "leaves out what the record does not carry: a rule that no longer applies, and an empty answer" do
+      record("frr", "FRC-APS-ATO", status: "Implemented")
+      boundary.fedramp_statements.create!(kind: "frr", rule_id: rules[0])
+      boundary.fedramp_statements.update_all(rules_version: "CR26.v32")
+      boundary.update!(fedramp_package: { certification_path: "Program" })
+      expect(described_class.new(boundary.reload).to_review).to eq([])
+    end
+
+    it "samples the first #{described_class::GAP_SAMPLE} and counts the rest" do
+      ids = FedrampRules.ksis.first(12).map(&:id)
+      ids.each { |id| record("ksi", id, status: "Implemented") }
+      boundary.fedramp_statements.update_all(rules_version: nil)
+      expect(described_class.new(boundary.reload).to_review)
+        .to eq([ "12 answers with no release recorded: #{ids.first(10).join(', ')}, and 2 more" ])
+    end
+
+    it "still writes a record that validates" do
+      record("frr", rules[0], status: "Implemented")
+      released(rules[0], nil)
+      fresh = described_class.new(boundary.reload)
+      expect(fresh.to_review.size).to eq(1)
+      expect(schema_errors(fresh.call)).to eq([])
     end
   end
 end

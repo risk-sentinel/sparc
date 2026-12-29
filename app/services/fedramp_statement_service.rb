@@ -16,6 +16,9 @@ class FedrampStatementService
 
   FIELDS = %w[status implementation validation assessment].freeze
   KSI_FIELDS = %w[tests evidence].freeze
+  # sparc-8gw — a rule's answer may also carry what FedRAMP's VDR/VER migration
+  # Progress Report adds; FedrampStatement refuses it on any other rule.
+  FRR_FIELDS = %w[progress_report].freeze
 
   Entry = Struct.new(:rule, :statement, keyword_init: true) do
     def id = rule.id
@@ -68,7 +71,7 @@ class FedrampStatementService
     rule = find!(kind, rule_id)
     statement = @boundary.fedramp_statements.find_or_initialize_by(kind: kind, rule_id: rule.id)
     created = statement.new_record?
-    allowed = kind == FedrampRules::KSI ? FIELDS + KSI_FIELDS : FIELDS
+    allowed = kind == FedrampRules::KSI ? FIELDS + KSI_FIELDS : FIELDS + FRR_FIELDS
     statement.assign_attributes(attributes.to_h.stringify_keys.slice(*allowed))
     changes = statement.changes.keys
     statement.updated_by = user if changes.any?

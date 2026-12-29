@@ -33,7 +33,8 @@ RSpec.describe "Api::V1 FedRAMP evaluations", type: :request do
       expect(response).to have_http_status(:created)
       data = response.parsed_body["data"]
       expect(data).to include("control_id" => "CVE-2026-0001", "evaluated" => true, "internet_reachable" => true,
-                              "likely_exploitable" => false, "pain_rating" => 3, "pain_label" => "N3")
+                              "likely_exploitable" => false, "pain_rating" => 3, "pain_label" => "N3",
+                              "rules_version" => "CR26.v33") # sparc-k26.1
       expect(data["evaluated_at"]).to be_present
       expect(data["evaluated_by"]).to include("id" => admin.id)
       expect(data["detected_at"]).to eq(finding.created_at.utc.iso8601)
@@ -119,6 +120,16 @@ RSpec.describe "Api::V1 FedRAMP evaluations", type: :request do
       expect(FedrampVulnerabilityEvaluation.count).to eq(0)
     end
 
+    # sparc-k26.1 — SPARC sets the release; a client cannot, wrapped or flat.
+    it "refuses a client-sent rules_version, wrapped or flat, changing nothing (422)" do
+      record({ pain_rating: 1, rules_version: "CR99.v01" })
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body["details"]).to include("Unrecognized field: rules_version")
+      put path, params: { pain_rating: 1, rules_version: "CR99.v01" }, headers: admin_headers, as: :json
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(FedrampVulnerabilityEvaluation.count).to eq(0)
+    end
+
     it "accepts a flat JSON body" do
       put path, params: { pain_rating: 1 }, headers: admin_headers, as: :json
       expect(response).to have_http_status(:created)
@@ -187,7 +198,7 @@ RSpec.describe "Api::V1 FedRAMP evaluations", type: :request do
       get base, params: { unevaluated: "true" }, headers: admin_headers
       data = response.parsed_body["data"]
       expect(data.map { |d| d["control_id"] }).to eq([ "CVE-2026-0002" ])
-      expect(data.first).to include("evaluated" => false, "pain_rating" => nil, "id" => nil)
+      expect(data.first).to include("evaluated" => false, "pain_rating" => nil, "id" => nil, "rules_version" => nil) # sparc-k26.1
       expect(data.first["detected_at"]).to be_present
     end
 

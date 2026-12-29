@@ -26,6 +26,8 @@
 # NIST SP 800-53: CM-3 (configuration change control), CM-4 (impact
 # analyses), CA-7 (continuous monitoring), SI-10.
 class FedrampSignificantChange < ApplicationRecord
+  include FedrampRulesVersioned # sparc-k26.1: the rules release it was saved under
+
   DOCUMENT_TYPE = "significant-change-notifications"
   ROUTINE = "Routine"
   ADAPTIVE = "Adaptive"

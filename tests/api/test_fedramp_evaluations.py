@@ -27,7 +27,7 @@ from urllib.parse import quote
 import httpx
 import pytest
 
-from conftest import assert_error_envelope, assert_paginated_envelope
+from conftest import assert_error_envelope, assert_paginated_envelope, assert_rules_release
 
 pytestmark = [pytest.mark.findings, pytest.mark.phase2]
 
@@ -100,6 +100,7 @@ class TestFedrampEvaluations:
         assert shown.status_code == 200, shown.text
         assert shown.json()["data"]["evaluated"] is False
         assert shown.json()["data"]["pain_rating"] is None
+        assert shown.json()["data"]["rules_version"] is None  # sparc-k26.1: not evaluated yet
         assert admin_client.get(_base(scanned)).json()["data"] == []
 
     @pytest.mark.happy
@@ -115,6 +116,7 @@ class TestFedrampEvaluations:
         assert data["evaluated_at"]
         assert data["pain_label"] == "N4"
         assert data["detected_at"]
+        assert_rules_release(data["rules_version"])  # sparc-k26.1
 
         lowered = _put(
             admin_client,

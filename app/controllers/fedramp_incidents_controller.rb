@@ -18,6 +18,7 @@
 # NIST SP 800-53: IR-4, IR-6, AC-3 / AC-6, AU-12 (each change audited).
 class FedrampIncidentsController < ApplicationController
   include FedrampPage
+  include FedrampDocumentRelease
 
   READ_PERMISSION = "incident.read"
   WRITE_PERMISSION = "incident.write"
@@ -59,11 +60,9 @@ class FedrampIncidentsController < ApplicationController
 
   def report
     doc = service.report(@incident, params[:type])
-    audit_log("fedramp_incident_report_exported", subject: @boundary,
-              metadata: { authorization_boundary_id: @boundary.id, incident: @incident.uuid, report_type: doc["reportType"] })
-    send_data JSON.pretty_generate(doc),
-              filename: "#{@boundary.slug || @boundary.uuid}-fedramp-incident-#{@incident.uuid}-#{doc['reportType'].downcase}.json",
-              type: "application/json", disposition: "attachment"
+    audit_fedramp_document("fedramp_incident_report_exported",
+                           { authorization_boundary_id: @boundary.id, incident: @incident.uuid, report_type: doc["reportType"] })
+    send_fedramp_document(doc, "incident-#{@incident.uuid}-#{doc['reportType'].downcase}")
   rescue FedrampIncidentService::Error, FedrampVulnerabilityReportService::Error => e
     redirect_to fedramp_incident_authorization_boundary_path(@boundary, @incident), error: "Report not produced: #{e.message}"
   end

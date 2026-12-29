@@ -64,6 +64,8 @@ RSpec.describe FedrampSignificantChangeService do
     expect(doc["planAndTimeline"]).to eq("summary" => "Ship behind a flag", "plannedStart" => "2026-12-01",
                                          "milestones" => [ { "milestoneDescription" => "Beta", "targetDate" => "2026-12-05" } ])
     expect(DocumentValidationService.call(JSON.generate(doc), format: "fedramp")).to be_valid
+    expect(change.rules_version).to eq(FedrampRules.version) # sparc-k26.1: stamped, and kept out of the notification
+    expect(doc).to be_a_fedramp_document_naming_no_release
   end
 
   it "records a notice with the notification as sent, and refuses one the change does not need" do

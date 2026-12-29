@@ -140,6 +140,7 @@ class Api::V1::FedrampEvaluationsController < Api::V1::BaseController
       next_reduction_at: iso(evaluation.next_reduction_at),
       next_reduction_rating: evaluation.next_reduction_rating,
       supplementary_info: evaluation.supplementary_info,
+      rules_version: evaluation.rules_version,
       detected_at: iso(evaluation.detected_at),
       current_finding: current && { uuid: current.uuid, status: current.status, severity: current.severity,
                                     title: current.title, scanner: current.scanner },
