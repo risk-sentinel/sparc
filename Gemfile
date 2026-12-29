@@ -35,7 +35,7 @@ gem "roo", "~> 4.0.0"              # .xlsx file parsing (MIT)
 gem "rubyzip", "~> 3.9.0"          # ZIP file handling
 gem "activerecord-import"           # Bulk imports
 gem "caxlsx", "~> 4.5"             # Excel .xlsx generation
-gem "pagy", "~> 43.8"              # Pagination
+gem "pagy", "~> 43.9"              # Pagination
 gem "sidekiq"                       # Background jobs
 gem "redis", "~> 6.1"              # For Sidekiq
 gem "aws-sdk-s3"                    # File storage
