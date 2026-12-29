@@ -43,11 +43,12 @@ prefer_project_ruby() {
     [ -n "$dir" ] && [ -x "$dir/ruby" ] || continue
     # A launcher, this work tree's or another's, on the PATH a hook was handed
     # by a hook: it is not a Ruby to choose (written to start itself, it would
-    # never return).
-    case $dir in */sparc-hook-ruby) continue ;; esac
+    # never return). With anything after the name too: a trailing slash is
+    # the same directory.
+    case $dir in */sparc-hook-ruby | */sparc-hook-ruby/*) continue ;; *) ;; esac
     # The login PATH and the inherited one mostly repeat each other: start
     # each ruby once.
-    case $seen in *":$dir:"*) continue ;; esac
+    case $seen in *":$dir:"*) continue ;; *) ;; esac
     seen="$seen$dir:"
     # --disable=all: no RubyGems and no RUBYOPT, so the answer is quick and
     # is the interpreter's own.
@@ -61,7 +62,7 @@ prefer_project_ruby() {
     # A path holding a colon cannot be a PATH entry at all.
     launcher=$(CDPATH= cd -- "$(git rev-parse --git-dir 2>/dev/null)" 2>/dev/null && pwd) || return 0
     launcher=$launcher/sparc-hook-ruby
-    case $launcher in *:*) return 0 ;; esac
+    case $launcher in *:*) return 0 ;; *) ;; esac
     write_ruby_launcher "$launcher/ruby" "$dir/ruby" || return 0
     PATH="$launcher:$PATH"
     return 0
@@ -76,13 +77,11 @@ prefer_project_ruby() {
 write_ruby_launcher() {
   local file=$1 rest=$2 quoted= line have=
   # RUBY inside single quotes; each quote in it becomes '\''.
-  while :; do
-    case $rest in
-      *\'*) quoted="$quoted${rest%%\'*}'\\''" rest=${rest#*\'} ;;
-      *) quoted="$quoted$rest"; break ;;
-    esac
+  while [ "${rest#*\'}" != "$rest" ]; do
+    quoted="$quoted${rest%%\'*}'\\''"
+    rest=${rest#*\'}
   done
-  line="exec '$quoted' \"\$@\""
+  line="exec '$quoted$rest' \"\$@\""
   if [ -x "$file" ]; then
     { IFS= read -r have && IFS= read -r have; } < "$file" 2>/dev/null
     [ "$have" != "$line" ] || return 0

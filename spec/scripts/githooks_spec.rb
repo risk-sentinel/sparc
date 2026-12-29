@@ -774,6 +774,15 @@ RSpec.describe ".githooks" do
           expect(resolved(path: "#{launcher_dir}:#{terminal_path}").first).to eq(terminal_ruby)
         end
 
+        it "never takes one written with a trailing slash either" do
+          %w[/ // /.].each do |tail|
+            sourced("true")
+            sourced("true", path: "#{launcher_dir}#{tail}:#{terminal_path}")
+            # Read, not run: one that starts itself never returns.
+            expect(File.read(launcher)).to include("'#{terminal_ruby}'")
+          end
+        end
+
         it "keeps a launcher for each work tree, in that work tree's own git directory" do
           tree = File.join(@tmp, "tree")
           git!("worktree", "add", "-q", tree, "-b", "tree")
@@ -899,6 +908,20 @@ RSpec.describe ".githooks" do
       dir = own_clone("elsewhere")
       git!("config", "core.worktree", FileUtils.mkdir_p(File.join(@tmp, "other-tree")).first, dir: dir)
       expect_hooks_enabled(dir)
+    end
+
+    # A bare repository has no work tree to commit from, and its own hooks
+    # run on a push to it: core.hooksPath would switch those off.
+    it "leaves a bare repository alone, with the copy at its top or below it" do
+      bare = File.join(@tmp, "bare.git")
+      git!("init", "-q", "--bare", bare)
+      [ bare, File.join(bare, "sub") ].each do |dir|
+        copy_bins(dir, "install-git-hooks")
+        out, err, status = sh(RbConfig.ruby, "bin/install-git-hooks", dir: dir)
+        expect([ status.exitstatus, err ]).to eq([ 0, "" ])
+        expect(out).to match(/\AGit hooks not enabled: .* is not the top of a git work tree/)
+        expect(sh("git", "config", "--get", "core.hooksPath", dir: bare).first).to eq("")
+      end
     end
 
     it "enables the hooks in a clone under a non-ASCII path, in a C locale too" do
