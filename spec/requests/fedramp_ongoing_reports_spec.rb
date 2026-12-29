@@ -35,7 +35,7 @@ RSpec.describe "Boundary FedRAMP ongoing certification reports", type: :request 
       .to include("Rotate keys", "Example Agency", "None occurred in the period")
 
     get html.at_css("[data-testid='fedramp-ocr-download-draft']")["href"]
-    expect(response.headers["Content-Disposition"]).to include("attachment")
+    expect(response.headers["Content-Disposition"]).to include("attachment", "-CR26.v33.json") # sparc-k26.1
     expect(JSON.parse(response.body)["updatedRecommendations"]).to eq([ "Rotate keys" ])
 
     get page_path, params: { recommendations: "Rotate keys" }
@@ -50,12 +50,36 @@ RSpec.describe "Boundary FedRAMP ongoing certification reports", type: :request 
 
     get fedramp_ongoing_report_authorization_boundary_path(boundary, report)
     expect(html.at_css("[data-testid='fedramp-ocr-report']").text).to include(report.sha256)
+    expect(html.at_css("[data-testid='fedramp-ocr-report'] [data-testid='fedramp-release']").text).to eq("Issued under CR26.v33") # sparc-k26.1
     get document_fedramp_ongoing_report_authorization_boundary_path(boundary, report)
     expect(JSON.parse(response.body)).to eq(report.document)
+
+    # sparc-k26.1 — an issued report keeps the release it was issued under,
+    # in its file name and its audit event, after the rules move on.
+    allow(FedrampRules).to receive(:version).and_return("CR26.v34")
+    get document_fedramp_ongoing_report_authorization_boundary_path(boundary, report)
+    expect(response.headers["Content-Disposition"]).to include("-CR26.v33.json")
+    expect(AuditEvent.where(action: "fedramp_ongoing_report_exported").last.metadata).to include("rules_version" => "CR26.v33")
 
     get page_path
     expect(html.css("[data-testid='fedramp-ocr-issued-row']").size).to eq(1)
     expect(html.at_css("[data-testid='fedramp-ocr-next']").text).to include((report.period_to + 3.months).to_s)
+  end
+
+  # sparc-k26.1 — a report issued before SPARC recorded the release has none.
+  # Its download says so by carrying no release, rather than naming the
+  # release in force today, which it was not issued under.
+  it "downloads a report issued before the release was recorded with no release in its name or audit event" do
+    sign_in_as(issuer)
+    service = FedrampOngoingReportService.new(boundary)
+    report = service.issue(service.input, user: issuer)
+    FedrampOngoingReport.where(id: report.id).update_all(rules_version: nil) # a row from before the migration
+    get fedramp_ongoing_report_authorization_boundary_path(boundary, report)
+    expect(html.at_css("[data-testid='fedramp-ocr-report'] [data-testid='fedramp-release']").text).to eq("Release not recorded")
+    get document_fedramp_ongoing_report_authorization_boundary_path(boundary, report)
+    expect(response.headers["Content-Disposition"])
+      .to include("attachment", "filename=\"#{boundary.slug}-fedramp-ocr-#{report.period_to.iso8601}.json\"")
+    expect(AuditEvent.where(action: "fedramp_ongoing_report_exported").sole.metadata).to include("rules_version" => nil)
   end
 
   it "needs incident.read too, because the report summarizes incidents; the tab shows only with it" do
@@ -99,18 +123,24 @@ RSpec.describe "Boundary FedRAMP ongoing certification reports", type: :request 
       headers = headers_for(issuer)
       get "#{api_path}/draft", params: { recommendations: [ "Rotate keys" ] }, headers: headers
       expect(response.parsed_body).to include("updatedRecommendations" => [ "Rotate keys" ], "activeAgencies" => [ "Example Agency" ])
+      to = response.parsed_body.dig("reportPeriod", "to")
+      expect(response.headers["Content-Disposition"]) # sparc-k26.1
+        .to include("attachment", "filename=\"#{boundary.slug}-fedramp-ocr-draft-#{to}-CR26.v33.json\"")
+      expect(AuditEvent.where(action: "fedramp_ongoing_report_exported").sole.metadata)
+        .to include("issued" => false, "rules_version" => "CR26.v33")
 
       post api_path, params: { fedramp_ongoing_report: { recommendations: [ "Rotate keys" ] } }, headers: headers, as: :json
       expect(response).to have_http_status(:created)
       uuid = response.parsed_body.dig("data", "uuid")
 
       get api_path, headers: headers
-      expect(response.parsed_body["data"].sole).to include("uuid" => uuid)
+      expect(response.parsed_body["data"].sole).to include("uuid" => uuid, "rules_version" => "CR26.v33") # sparc-k26.1
       expect(response.parsed_body["data"].sole).not_to have_key("document")
       expect(response.parsed_body["meta"]["next_target_date"]).to be_present
 
       get "#{api_path}/#{uuid}", headers: headers
       expect(response.parsed_body.dig("data", "document", "updatedRecommendations")).to eq([ "Rotate keys" ])
+      expect(response.parsed_body["data"]).to include("rules_version" => "CR26.v33") # sparc-k26.1
 
       post api_path, params: { fedramp_ongoing_report: {} }, headers: headers, as: :json
       expect(response).to have_http_status(:unprocessable_content) # overlaps the one issued

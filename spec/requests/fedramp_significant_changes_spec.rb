@@ -52,6 +52,7 @@ RSpec.describe "Boundary FedRAMP changes and incidents", type: :request do
       ).change
       path = fedramp_significant_change_authorization_boundary_path(boundary, change)
       get path
+      expect(html.at_css("[data-testid='fedramp-change'] [data-testid='fedramp-release']").text).to eq("Recorded under CR26.v33") # sparc-k26.1
       row = html.at_css("[data-testid='fedramp-change-deadline'][data-stage='after_finish']")
       expect(row.text).to include("SCN-ADP-NTF", "2026-12-07", "10 business days")
 
@@ -62,9 +63,10 @@ RSpec.describe "Boundary FedRAMP changes and incidents", type: :request do
       expect(AuditEvent.where(action: "fedramp_significant_change_notice_recorded").count).to eq(1)
 
       get fedramp_significant_change_notification_authorization_boundary_path(boundary, change)
-      expect(response.headers["Content-Disposition"]).to include("attachment")
+      expect(response.headers["Content-Disposition"]).to include("attachment", "fedramp-scn-#{change.uuid}-CR26.v33.json")
       expect(JSON.parse(response.body)).to include("changeType" => "Adaptive")
-      expect(AuditEvent.where(action: "fedramp_significant_change_notification_exported").count).to eq(1)
+      expect(AuditEvent.where(action: "fedramp_significant_change_notification_exported").sole.metadata)
+        .to include("rules_version" => "CR26.v33") # sparc-k26.1
     end
 
     it "explains a routine change needs no notification" do
@@ -132,6 +134,7 @@ RSpec.describe "Boundary FedRAMP changes and incidents", type: :request do
       ).incident
       path = fedramp_incident_authorization_boundary_path(boundary, incident)
       get path
+      expect(html.at_css("[data-testid='fedramp-incident'] [data-testid='fedramp-release']").text).to eq("Recorded under CR26.v33") # sparc-k26.1
       initial = html.at_css("[data-testid='fedramp-incident-deadline'][data-report-type='Initial']")
       expect(initial.text).to include("IEC-CSO-IIR", "MUST", "1 business day")
       expect(html.at_css("[data-testid='fedramp-incident-download-final']")).to be_nil # not resolved
@@ -144,7 +147,9 @@ RSpec.describe "Boundary FedRAMP changes and incidents", type: :request do
 
       get fedramp_incident_report_authorization_boundary_path(boundary, incident, type: "Ongoing")
       expect(JSON.parse(response.body)).to include("reportType" => "Ongoing", "providerTrackingId" => "INC-8")
-      expect(AuditEvent.where(action: "fedramp_incident_report_exported").count).to eq(1)
+      expect(response.headers["Content-Disposition"]).to include("fedramp-incident-#{incident.uuid}-ongoing-CR26.v33.json")
+      expect(AuditEvent.where(action: "fedramp_incident_report_exported").sole.metadata)
+        .to include("rules_version" => "CR26.v33") # sparc-k26.1
     end
 
     it "needs incident.read, which evidence.* does not give, and the tab shows only with it" do

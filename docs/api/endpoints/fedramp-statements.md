@@ -44,14 +44,36 @@ A valid Bearer token whose user holds `evidence.read` on the boundary to read, `
 }
 ```
 
+A VDR/VER migration rule's answer also takes `progress_report`, what FedRAMP's [Progress Report](fedramp-reports.md#the-vdrver-migration-progress-report-mini-sdr) adds to it (sparc-8gw):
+
+```json
+{
+  "fedramp_statement": {
+    "status": "Partially Implemented",
+    "implementation": "Scanning covers two regions of three.",
+    "progress_report": {
+      "cap_status": "In Progress",
+      "cap_status_explanation": "Scanner rollout under way.",
+      "cap_target_date": "2027-02-01",
+      "cap_explanation": "Extend scanning to the third region.",
+      "cap_confidence": 75,
+      "customer_risk": "Low: the third region holds no agency data.",
+      "provider_compensation": "Manual monthly review of the third region.",
+      "agency_compensation": "None needed."
+    }
+  }
+}
+```
+
 | Field | Description |
 |---|---|
 | `status` | `Implemented`, `Partially Implemented` or `Not Implemented` (the SDR schema's values); `null` clears it |
 | `implementation`, `validation`, `assessment` | Text, at most 20,000 characters each |
 | `tests` | KSI only: the tests that demonstrate it, at most 50 |
+| `progress_report` | VDR/VER migration rules only: `not_applicable` (`true`; the answer then has no `status`), `cap_status` (`Planned`, `In Progress`, `Pending Plan`, `Completed`, `Not Applicable`), `cap_status_explanation`, `cap_target_date` and `cap_completed_date` (`YYYY-MM-DD`), `cap_explanation`, `cap_confidence` (0–100), `customer_risk`, `provider_compensation`, `agency_compensation`. Merged: a key sent blank is removed and a key not sent is kept. A key the report does not have is refused, as is `not_applicable` on one of FedRAMP's 14 mandatory rules or the rule the boundary's framework and class make mandatory |
 | `evidence` | KSI only: entries with `evidence_type` (the SDR schema's values: `Log`, `Report`, `Screenshot`, `Configuration`, `Policy`, `Procedure`, `Audit Record`), `description`, `location` (an http(s) address), `text`, `last_updated` (`YYYY-MM-DD`); at most 50 |
 
-Each change counts up the boundary's `fedramp_sdr_version`, which the Security Decision Record carries as its `metadata.version`.
+Each change counts up the boundary's `fedramp_sdr_version`, which the Security Decision Record carries as its `metadata.version`; a change to `progress_report` alone does not, as the SDR carries none of it.
 
 ## Response
 
@@ -61,12 +83,14 @@ Each change counts up the boundary's `fedramp_sdr_version`, which the Security D
     { "kind": "frr", "rule_id": "SDR-CSO-FRR", "name": "FedRAMP Rules", "statement": "Providers MUST supply ...",
       "family": "SDR", "force": "MUST",
       "answer": { "status": "Implemented", "implementation": "...", "validation": null, "assessment": null,
-                  "tests": [], "evidence": [], "updated_at": "2026-11-21T20:00:00Z", "updated_by_id": 7 } }
+                  "tests": [], "evidence": [], "updated_at": "2026-11-21T20:00:00Z", "updated_by_id": 7,
+                  "rules_version": "CR26.v33", "progress_report": {} } }
   ],
   "orphaned": [
     { "kind": "frr", "rule_id": "CDS-UTC-AAD", "reason": "removed",
       "answer": { "status": "Implemented", "implementation": "...", "validation": null, "assessment": null,
-                  "tests": [], "evidence": [], "updated_at": "2026-11-21T20:00:00Z", "updated_by_id": 7 } }
+                  "tests": [], "evidence": [], "updated_at": "2026-11-21T20:00:00Z", "updated_by_id": 7,
+                  "rules_version": "CR26.v32", "progress_report": {} } }
   ],
   "meta": { "kind": "frr", "certification_type": "20x", "certification_path": "Program", "certification_class": "B",
             "sdr_version": 3, "rules_version": "CR26.v33", "total": 161, "answered": 1, "orphaned": 1 }
@@ -75,7 +99,9 @@ Each change counts up the boundary's `fedramp_sdr_version`, which the Security D
 
 A KSI carries `theme` and `controls` (its NIST SP 800-53 Rev 5 controls) instead of `family`. Its `force` is the one FedRAMP gives it for the boundary's 20x class (CR26.v33: Class B makes six KSIs `MAY`, Class A all but three); it is `null` for a Rev5 boundary, which FedRAMP's KSIs do not profile, or one whose class is not yet set.
 
-`rules_version` names the vendored FedRAMP rules release the way FedRAMP does: baseline and version, `CR26.v33`.
+`meta.rules_version` names the vendored FedRAMP rules release in force, the way FedRAMP does: baseline and version, `CR26.v33`.
+
+Each answer's `rules_version` is the release in force when it was last changed (sparc-k26.1), or `null` for an answer recorded before SPARC stored releases. SPARC sets it; a request that sends `rules_version` is refused (`422`, a field the endpoint does not take). The [Security Decision Record](fedramp-reports.md#the-fedramp-rules-release) counts the answers given under another release, or with none, in its `X-SPARC-SDR-To-Review` header.
 
 `orphaned` lists the boundary's answers to rules that no longer apply, after a newer FedRAMP rules release.
 They are kept, never deleted, and are not part of the Security Decision Record, which carries only the rules that apply.

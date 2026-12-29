@@ -79,6 +79,7 @@ The notification carries the schema's fields. The approver's name and title and 
     "change_type": "Adaptive",
     "description": "New dashboard",
     "finished_on": "2026-11-20",
+    "rules_version": "CR26.v33",
     "notices": [
       { "stage": "after_finish", "rule_id": "SCN-ADP-NTF", "sent_on": "2026-12-04",
         "recorded_at": "2026-12-04T15:02:11Z", "recorded_by_id": 7, "recorded_by": "Pat Doe", "sha256": "…" }
@@ -92,6 +93,8 @@ The notification carries the schema's fields. The approver's name and title and 
 ```
 
 A deadline's `status` is `sent`, `late` (sent after it was due), `overdue`, `due`, or `waiting` (the date it counts from is not recorded yet).
+
+`rules_version` is the FedRAMP rules release in force when the change was last changed, or `null` for one recorded before SPARC stored releases (sparc-k26.1). SPARC sets it; a request that sends `rules_version` is refused (`422`, a field the endpoint does not take). The notification's `Content-Disposition` header names the file with the release in force, `<boundary>-fedramp-scn-<uuid>-CR26.v33.json`; see [the FedRAMP rules release](fedramp-reports.md#the-fedramp-rules-release).
 
 ## Errors
 

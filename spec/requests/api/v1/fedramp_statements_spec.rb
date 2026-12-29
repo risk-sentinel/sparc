@@ -116,6 +116,7 @@ RSpec.describe "API v1 FedRAMP statements", type: :request do
     expect(response).to have_http_status(:ok)
     expect(response.parsed_body.dig("data", "answer")).to include("status" => "Partially Implemented",
                                                                   "tests" => [ "quarterly" ],
+                                                                  "rules_version" => "CR26.v33", # sparc-k26.1
                                                                   "implementation" => "Training is reviewed.")
     get path, headers: headers_for(reader)
     expect(response.parsed_body.dig("data", "answer", "implementation")).to eq("Training is reviewed.")
@@ -131,6 +132,57 @@ RSpec.describe "API v1 FedRAMP statements", type: :request do
 
     put "#{base}/frr/SDR-CSO-FRR", params: { fedramp_statement: { owner: "x" } }, headers: headers_for(writer), as: :json
     expect(response).to have_http_status(:unprocessable_content)
+    expect(boundary.fedramp_statements).to be_empty
+  end
+
+  # sparc-8gw — a VDR/VER rule's answer takes what FedRAMP's migration
+  # Progress Report adds: merged, so a field not sent is kept.
+  describe "progress_report" do
+    let(:path) { "#{base}/frr/VER-EVA-ELX" }
+
+    it "records the plan, risks and compensations, merging, and returns them" do
+      put path, params: { fedramp_statement: { status: "Partially Implemented", implementation: "Two regions of three.",
+                                               progress_report: { cap_status: "Planned", cap_status_explanation: "Rollout.",
+                                                                  cap_target_date: "2027-02-01", cap_confidence: 70 } } },
+                headers: headers_for(writer), as: :json
+      expect(response).to have_http_status(:created)
+      put path, params: { fedramp_statement: { progress_report: { customer_risk: "Low.", cap_confidence: "" } } },
+                headers: headers_for(writer), as: :json
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body.dig("data", "answer", "progress_report")).to eq(
+        "cap_status" => "Planned", "cap_status_explanation" => "Rollout.", "cap_target_date" => "2027-02-01",
+        "customer_risk" => "Low."
+      )
+    end
+
+    it "422s a key the report does not have, a rule that is not a VDR/VER rule, and Not Applicable on a mandatory rule" do
+      put path, params: { fedramp_statement: { progress_report: { cap_owner: "x" } } }, headers: headers_for(writer), as: :json
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body["details"]).to include("Unrecognized field: progress_report.cap_owner")
+
+      put "#{base}/frr/SDR-CSO-FRR", params: { fedramp_statement: { progress_report: { cap_status: "Planned" } } },
+                                     headers: headers_for(writer), as: :json
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body["error"]).to include("recorded only for the VDR/VER migration rules")
+
+      put path, params: { fedramp_statement: { progress_report: { not_applicable: true } } }, headers: headers_for(writer), as: :json
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body["error"]).to include("VER-EVA-ELX can never be Not Applicable")
+      expect(boundary.fedramp_statements).to be_empty
+    end
+
+    it "returns an empty progress_report for an answer without one" do
+      put "#{base}/frr/SDR-CSO-FRR", params: { fedramp_statement: { status: "Implemented" } }, headers: headers_for(writer), as: :json
+      expect(response.parsed_body.dig("data", "answer", "progress_report")).to eq({})
+    end
+  end
+
+  # sparc-k26.1 — SPARC sets the release; a client cannot.
+  it "422s a client-sent rules_version and records nothing" do
+    put "#{base}/frr/SDR-CSO-FRR", params: { fedramp_statement: { status: "Implemented", rules_version: "CR99.v01" } },
+                                   headers: headers_for(writer), as: :json
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(response.parsed_body.to_s).to include("rules_version")
     expect(boundary.fedramp_statements).to be_empty
   end
 

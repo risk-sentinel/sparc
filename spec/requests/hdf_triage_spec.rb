@@ -380,6 +380,7 @@ RSpec.describe "HdfTriage", type: :request do
       expect(html.css("button.sparc-field-help").map { |b| b["data-bs-title"] })
         .to include(a_string_including("to determine if they are internet-reachable vulnerabilities"))
       expect(html.at_css("[data-fedramp-control='CVE-1'][data-testid='fedramp-summary']").text).to include("Not evaluated")
+      expect(html.css("[data-testid='fedramp-release']")).to be_empty # sparc-k26.1: not evaluated, no release to name
     end
 
     it "records the evaluation and shows it" do
@@ -397,6 +398,8 @@ RSpec.describe "HdfTriage", type: :request do
       get triage_authorization_boundary_path(boundary)
       summary = Nokogiri::HTML(response.body).at_css("[data-testid='fedramp-summary']").text
       expect(summary).to include("IRV", "Not LEV", "N3", "next: N1 by 2026-12-15")
+      summary_html = Nokogiri::HTML(response.body).at_css("[data-fedramp-control='CVE-1'][data-testid='fedramp-summary']")
+      expect(summary_html.at_css("[data-testid='fedramp-release']").text).to eq("Evaluated under CR26.v33") # sparc-k26.1
     end
 
     it "keeps each N-rating in the history when it changes" do

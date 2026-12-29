@@ -169,7 +169,8 @@ boundary's FedRAMP fields and contacts.
 | `/api/v1/authorization_boundaries/:id/fedramp/accepted_vulnerability_info` | The Accepted Vulnerability Info, same period parameters | `evidence.read` |
 | `/api/v1/authorization_boundaries/:id/fedramp/historical_ver_activity` | The Historical Vulnerability Activity (VER-TFR-MRH): active and accepted vulnerabilities together; default the 12 months ending now | `evidence.read` |
 | `/api/v1/authorization_boundaries/:id/fedramp/certification_package_overview` | The Certification Package Overview | `evidence.read` |
-| `/api/v1/authorization_boundaries/:id/fedramp/security_decision_record` | The Security Decision Record, from the boundary's FedRAMP statements and its SSP's controls, ports and protocols; `X-SPARC-SDR-Gaps` counts what FedRAMP still requires | `evidence.read` |
+| `/api/v1/authorization_boundaries/:id/fedramp/security_decision_record` | The Security Decision Record, from the boundary's FedRAMP statements and its SSP's controls, ports and protocols; `X-SPARC-SDR-Gaps` counts what FedRAMP still requires, `X-SPARC-SDR-To-Review` the answers given under another FedRAMP rules release | `evidence.read` |
+| `/api/v1/authorization_boundaries/:id/fedramp/progress_report` | The VDR/VER migration Progress Report (Mini-SDR), JSON or `?format=csv`, from the answers to the 37 VDR/VER rules; `422` listing what is missing until it can be filed | `evidence.read` |
 
 - The body is the FedRAMP document itself, validated against FedRAMP's pinned
   schema and for completeness before it is returned.

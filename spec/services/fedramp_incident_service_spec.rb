@@ -71,6 +71,8 @@ RSpec.describe FedrampIncidentService do
                            "potentialImpact" => { "historicalRating" => [ 4 ], "currentRating" => 2 })
     expect(doc["timeline"]["milestones"]).to eq([ { "occurredAt" => "2026-11-20T09:30:00Z", "milestoneDescription" => "Contained" } ])
     expect(DocumentValidationService.call(JSON.generate(doc), format: "fedramp")).to be_valid
+    expect(incident.rules_version).to eq(FedrampRules.version) # sparc-k26.1: stamped, and kept out of the report
+    expect(doc).to be_a_fedramp_document_naming_no_release
 
     expect { service.report(incident, "Final") }.to raise_error(described_class::Error, /resolved/)
     service.record(incident: incident, attributes: { resolved_at: "2026-11-20T11:00" }, user: user)

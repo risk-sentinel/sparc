@@ -405,6 +405,35 @@ def get_json(path: str) -> dict[str, Any]:
         return r.json()["data"]
 
 
+def fedramp_rules_version(boundary_ident: Any) -> str:
+    """The FedRAMP rules release the instance is running (sparc-k26.1).
+
+    Read from the boundary's FedRAMP statements, so a check names the release
+    the target serves rather than one pinned in the test.
+    """
+    with _client() as c:
+        r = c.get(f"/api/v1/authorization_boundaries/{boundary_ident}/fedramp_statements")
+        r.raise_for_status()
+        return r.json()["meta"]["rules_version"]
+
+
+def answer_vdr_rules(boundary_ident: Any) -> list[str]:
+    """Answer every VDR/VER migration rule that applies, Implemented (sparc-8gw).
+
+    Reads the rules from the boundary's FedRAMP statements, so it answers what
+    the target applies to the boundary's profile. Returns the rule ids.
+    """
+    base = f"/api/v1/authorization_boundaries/{boundary_ident}/fedramp_statements"
+    with _client() as c:
+        listed = c.get(base, params={"kind": "frr"})
+        listed.raise_for_status()
+        ids = [r["rule_id"] for r in listed.json()["data"] if r["rule_id"][:4] in ("VDR-", "VER-")]
+        for rule_id in ids:
+            body = {"status": "Implemented", "implementation": f"How {rule_id} is met."}
+            c.put(f"{base}/frr/{rule_id}", json={"fedramp_statement": body}).raise_for_status()
+    return ids
+
+
 def patch_json(path: str, body: dict[str, Any]) -> httpx.Response:
     with _client() as c:
         return c.patch(path, json=body)

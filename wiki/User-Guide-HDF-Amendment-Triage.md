@@ -224,6 +224,9 @@ The N-ratings, in FedRAMP's words (VER-EVA-EPA), are shown on the form:
 The column reads, for example, `IRV` `Not LEV` `N3`, with the date it was
 evaluated and the next planned reduction (`next: N1 by 2026-12-15`). `IRV` is an
 internet-reachable vulnerability and `LEV` a likely exploitable one.
+It also names the FedRAMP rules release the evaluation was recorded under, for
+example *Evaluated under CR26.v33* (see
+[The FedRAMP rules release](User-Guide-Authorization-Boundaries#the-fedramp-rules-release)).
 
 - **The evaluation follows the vulnerability, not the scan.** It is kept by the
   finding's control id, the vulnerability's tracking identifier in FedRAMP's

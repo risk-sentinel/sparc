@@ -18,7 +18,7 @@ import json
 
 import pytest
 
-from _api_setup import create_boundary, delete_doc, patch_json
+from _api_setup import create_boundary, delete_doc, fedramp_rules_version, patch_json
 from helpers import assert_no_csp_violations, record_csp
 
 pytestmark = pytest.mark.authenticated
@@ -84,10 +84,19 @@ def test_fedramp_page_answers_and_sdr(authed_page, base_url, boundary):
     page.get_by_text("Saved KSI-CED-RAT.").wait_for(timeout=10000)
     assert_no_csp_violations(page, during="FedRAMP page answers")
 
+    # sparc-k26.1: the answer names the release it was given under, and with
+    # every answer under the release in force the SDR lists nothing to review.
+    release = fedramp_rules_version(boundary["slug"])
+    line = page.locator("[data-fedramp-rule='KSI-CED-RAT'] [data-testid='fedramp-release']")
+    assert (line.text_content() or "").strip() == f"Answered under {release}", line.text_content()
+    assert page.locator("[data-testid='fedramp-sdr-review']").count() == 0
+
     with page.expect_download() as download_info:
         page.locator("[data-testid='fedramp-download-sdr']").click()
     download = download_info.value
-    assert download.suggested_filename.endswith("fedramp-sdr.json"), download.suggested_filename
+    assert download.suggested_filename == f"{boundary['slug']}-fedramp-sdr-{release}.json", (
+        download.suggested_filename
+    )
     with open(download.path(), encoding="utf-8") as f:
         doc = json.load(f)
     assert [r["frrID"] for r in doc["fedRampRequirements"]] == ["SDR-CSO-FRR"]

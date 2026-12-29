@@ -18,7 +18,7 @@ import uuid
 import pytest
 from playwright.sync_api import expect
 
-from _api_setup import create_boundary, delete_doc, patch_json
+from _api_setup import create_boundary, delete_doc, fedramp_rules_version, patch_json
 from helpers import assert_no_csp_violations, first_show_href, record_csp
 
 # #1354 — ingest validates every upload with `hdf validate`, so this is a
@@ -418,15 +418,18 @@ def test_fedramp_report_downloads(authed_page, base_url, fedramp_boundary):
         "the FedRAMP card says there is no package address on a boundary that has one"
     )
 
-    for testid, suffix in (
-        ("triage-download-fedramp-vdr", "fedramp-vdr.json"),
-        ("triage-download-fedramp-avi", "fedramp-avi.json"),
-        ("triage-download-fedramp-ver-history", "fedramp-ver-history.json"),
+    # sparc-k26.1: the release names the file
+    release = fedramp_rules_version(fedramp_boundary["slug"])
+    for testid, stem in (
+        ("triage-download-fedramp-vdr", "vdr"),
+        ("triage-download-fedramp-avi", "avi"),
+        ("triage-download-fedramp-ver-history", "ver-history"),
     ):
+        expected = f"{fedramp_boundary['slug']}-fedramp-{stem}-{release}.json"
         with page.expect_download() as download_info:
             card.locator(f"[data-testid='{testid}']").click()
         download = download_info.value
-        assert download.suggested_filename.endswith(suffix), download.suggested_filename
+        assert download.suggested_filename == expected, download.suggested_filename
         with open(download.path(), encoding="utf-8") as f:
             doc = json.load(f)
         assert doc["$schema"].startswith("https://fedramp.gov/schemas/fedramp-"), doc.get("$schema")
