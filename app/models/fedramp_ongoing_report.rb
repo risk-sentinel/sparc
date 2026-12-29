@@ -8,6 +8,8 @@
 # NIST SP 800-53: CA-7 (continuous monitoring), PM-31, AU-10 (the issued
 # document is kept as issued).
 class FedrampOngoingReport < ApplicationRecord
+  include FedrampRulesVersioned # sparc-k26.1: the rules release it was saved under
+
   DOCUMENT_TYPE = "ongoing-certification-report"
 
   belongs_to :authorization_boundary

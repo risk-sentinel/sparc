@@ -20,7 +20,7 @@ from typing import Any
 import httpx
 import pytest
 
-from conftest import assert_error_envelope
+from conftest import assert_error_envelope, assert_fedramp_file_name, assert_rules_release
 
 pytestmark = [pytest.mark.exchange, pytest.mark.phase2]
 
@@ -60,6 +60,7 @@ class TestFedrampOngoingReports:
     def test_draft_ingests(self, admin_client: httpx.Client, boundary: dict[str, Any]) -> None:
         draft = admin_client.get(_path(boundary, "/draft"), params={"recommendations[]": "Use MFA"})
         assert draft.status_code == 200, draft.text
+        assert_fedramp_file_name(draft, f"ocr-draft-{draft.json()['reportPeriod']['to']}")
         assert draft.json()["activeAgencies"] == ["Example Agency"]
         assert draft.json()["updatedRecommendations"] == ["Use MFA"]
         checked = admin_client.post(
@@ -80,12 +81,14 @@ class TestFedrampOngoingReports:
         )
         assert issued.status_code == 201, issued.text
         report = issued.json()["data"]
+        release = assert_rules_release(report["rules_version"])  # sparc-k26.1
         listed = admin_client.get(_path(boundary)).json()
         assert [r["uuid"] for r in listed["data"]] == [report["uuid"]]
         assert listed["meta"]["next_target_date"]
         shown = admin_client.get(_path(boundary, f"/{report['uuid']}")).json()["data"]
         assert shown["document"]["updatedRecommendations"] == ["Use MFA"]
         assert shown["sha256"] == report["sha256"]
+        assert shown["rules_version"] == release
 
     @pytest.mark.validation
     def test_overlapping_period_is_422(

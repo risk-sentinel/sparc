@@ -57,6 +57,12 @@ RSpec.describe FedrampOngoingReportService do
         "incidentLessonsLearned" => [ "MFA everywhere" ] }
     ])
     expect(DocumentValidationService.call(JSON.generate(doc), format: "fedramp")).to be_valid
+    # sparc-k26.1 — the answers, changes and incidents it draws on are stamped;
+    # the report names no release.
+    stamped = [ FedrampStatement, FedrampSignificantChange, FedrampIncident ].flat_map { |m| m.pluck(:rules_version) }
+    expect(stamped.size).to be >= 3
+    expect(stamped.uniq).to eq([ FedrampRules.version ])
+    expect(doc).to be_a_fedramp_document_naming_no_release
   end
 
   it "attests to no incidents with an empty list" do

@@ -82,6 +82,8 @@ Each incident carries `current_rating`, `reports` (without their documents), `de
 
 A deadline's `status` is `sent`, `late`, `overdue`, `due`, `waiting`, `not_needed` (an Ongoing report once resolved) or `untimed` (FedRAMP sets no timeframe for the rating, N0).
 
+Each incident carries `rules_version`, the FedRAMP rules release in force when it was last changed, or `null` for one recorded before SPARC stored releases (sparc-k26.1). SPARC sets it; a request that sends `rules_version` is refused (`422`, a field the endpoint does not take). An Incident Report's `Content-Disposition` header names the file with the release in force, `<boundary>-fedramp-incident-<uuid>-initial-CR26.v33.json`; see [the FedRAMP rules release](fedramp-reports.md#the-fedramp-rules-release).
+
 ## Errors
 
 | Status | When |

@@ -212,6 +212,31 @@ RSpec.describe FedrampRules do
         expect(checked).to be > 0
       end
 
+      # sparc-8rw — a KSI's force reads for a class by the same override rule
+      # as an FRR rule's. FedRAMP's 20x profiles (A, B, C) state the force
+      # each indicator resolves to; Rev5 profiles carry no KSIs.
+      it "gives each KSI, for each 20x class, the force FedRAMP's 20x profiles give it" do
+        profiles.each do |(type, klass), file|
+          next unless type == "20x"
+
+          expected = profile(file)["KSI"].values.flat_map { |t| t["indicators"].map { |id, ind| [ id, ind["force"] ] } }.to_h
+          actual = described_class.ksis.to_h { |k| [ k.id, k.force(klass) ] }
+          expect(actual).to eq(expected), "20x Class #{klass}"
+        end
+        expect(described_class.ksis.map { |k| k.force("B") }.tally).to eq("MUST" => 40, "MAY" => 6)
+        expect(described_class.ksis.select { |k| k.force("B") == "MAY" }.map(&:id))
+          .to match_array(%w[KSI-CNA-EIS KSI-MLA-ALA KSI-MLA-EVC KSI-SVC-PRR KSI-SVC-RUD KSI-SVC-VCM])
+        expect(described_class.ksis.select { |k| k.force("A") == "MUST" }.map(&:id))
+          .to match_array(%w[KSI-CMT-LMC KSI-CNA-RNT KSI-SVC-SIN])
+      end
+
+      it "gives every KSI FedRAMP's Class D force, MUST, and no force for a class it does not have" do
+        expect(described_class.ksis.map { |k| k.force("D") }.uniq).to eq([ "MUST" ])
+        expect(described_class.find_ksi("KSI-CED-RAT").force_by_class).to eq("A" => "MAY", "B" => "MUST", "C" => "MUST", "D" => "MUST")
+        expect(described_class.find_ksi("KSI-CED-RAT").force(nil)).to be_nil
+        expect(described_class.find_ksi("KSI-CED-RAT").force("G")).to be_nil
+      end
+
       it "has no Class A lists and builds Class A from the rules themselves" do
         expect(described_class.data.dig("FRR", "FRC", "data", "all", "CLA")).not_to include("FRC-CLA-MFR")
         expect { described_class.applicable(type: "20x", path: "Program", klass: "A") }.not_to raise_error
@@ -271,6 +296,29 @@ RSpec.describe FedrampRules do
       it "leaves out a class the subset names when no statement resolves for it" do
         expect(rule("TST-CSO-NON", "B")).to have_attributes(statement: "Class B only.", force: "MUST")
         expect(rule("TST-CSO-NON", "C")).to be_nil
+      end
+    end
+
+    # sparc-8rw — KSI force by class, on indicators written for each case.
+    describe ".ksi_force_by_class" do
+      def forces(indicator) = described_class.ksi_force_by_class(indicator)
+
+      it "gives every class the common force when the indicator has no class entries" do
+        expect(forces("statement" => "S.", "force" => "MUST")).to eq("A" => "MUST", "B" => "MUST", "C" => "MUST", "D" => "MUST")
+      end
+
+      it "inherits the common force for a class entry that gives no force" do
+        expect(forces("statement" => "S.", "force" => "MUST", "varies_by_class" => { "b" => { "statement" => "B." } }))
+          .to eq("A" => "MUST", "B" => "MUST", "C" => "MUST", "D" => "MUST")
+      end
+
+      it "takes a class entry's force over the common one, for that class only" do
+        expect(forces("statement" => "S.", "force" => "MUST", "varies_by_class" => { "a" => { "force" => "MAY" } }))
+          .to eq("A" => "MAY", "B" => "MUST", "C" => "MUST", "D" => "MUST")
+      end
+
+      it "leaves a class without force when neither the class nor the indicator gives one, never another class's" do
+        expect(forces("statement" => "S.", "varies_by_class" => { "b" => { "force" => "MAY" } })).to eq("B" => "MAY")
       end
     end
   end

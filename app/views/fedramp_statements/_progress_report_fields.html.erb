@@ -1,0 +1,52 @@
+<%# sparc-8gw — what a VDR/VER migration rule's answer adds for FedRAMP's
+    Progress Report (Mini-SDR): its corrective action plan, the customer risk
+    and compensations, and an explicit Not Applicable (FedrampProgressReportAnswer).
+    The answer's status and implementation text above are the report's status
+    and explanation. Locals: f, rule, statement. %>
+<% report = statement.progress_report.to_h %>
+<% field_id = ->(key) { "fedramp_#{rule.id}_progress_#{key}" } %>
+<fieldset class="border rounded p-2 mb-2" data-testid="fedramp-progress-fields">
+  <legend class="small fw-semibold float-none w-auto px-1 mb-0">Progress Report (Mini-SDR)</legend>
+  <%= f.fields_for :progress_report do |p| %>
+    <% unless statement.progress_mandatory? %>
+      <div class="form-check mb-2">
+        <%= p.check_box :not_applicable, { checked: statement.progress_not_applicable?, id: field_id.("not_applicable"),
+              class: "form-check-input" }, "1", "0" %>
+        <%= p.label :not_applicable, "Not Applicable to this offering (leave the status blank and explain why above)",
+              for: field_id.("not_applicable"), class: "form-check-label small" %>
+      </div>
+    <% end %>
+    <div class="row g-2">
+      <div class="col-md-6">
+        <%= p.label :cap_status, "Corrective action plan status", for: field_id.("cap_status"), class: "form-label small fw-semibold" %>
+        <%= p.select :cap_status, options_for_select(FedrampVdrMigrationSchema.cap_statuses, report["cap_status"]),
+              { include_blank: "Not recorded" }, id: field_id.("cap_status"), class: "form-select form-select-sm" %>
+      </div>
+      <div class="col-md-3">
+        <%= p.label :cap_target_date, "Target date", for: field_id.("cap_target_date"), class: "form-label small fw-semibold" %>
+        <%= p.date_field :cap_target_date, value: report["cap_target_date"], id: field_id.("cap_target_date"),
+              class: "form-control form-control-sm" %>
+      </div>
+      <div class="col-md-3">
+        <%= p.label :cap_confidence, "Confidence (0–100)", for: field_id.("cap_confidence"), class: "form-label small fw-semibold" %>
+        <%= p.number_field :cap_confidence, value: report["cap_confidence"], min: 0, max: 100, step: "any",
+              id: field_id.("cap_confidence"), class: "form-control form-control-sm" %>
+      </div>
+      <div class="col-md-3">
+        <%= p.label :cap_completed_date, "Completed date", for: field_id.("cap_completed_date"), class: "form-label small fw-semibold" %>
+        <%= p.date_field :cap_completed_date, value: report["cap_completed_date"], id: field_id.("cap_completed_date"),
+              class: "form-control form-control-sm" %>
+      </div>
+    </div>
+    <% { "cap_status_explanation" => "Why the plan has this status",
+         "cap_explanation" => "The plan: what will be or was done",
+         "customer_risk" => "Risk to customers until it is fully implemented",
+         "provider_compensation" => "What the provider does meanwhile to reduce it",
+         "agency_compensation" => "What agencies should do meanwhile" }.each do |key, label| %>
+      <div class="mt-2">
+        <%= p.label key, label, for: field_id.(key), class: "form-label small fw-semibold" %>
+        <%= p.text_area key, value: report[key], rows: 2, id: field_id.(key), class: "form-control form-control-sm" %>
+      </div>
+    <% end %>
+  <% end %>
+</fieldset>

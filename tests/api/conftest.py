@@ -25,6 +25,7 @@ treat what they find as an opaque list and assert on shape, not content.
 from __future__ import annotations
 
 import os
+import re
 import time
 from collections.abc import Iterator
 from typing import Any
@@ -330,6 +331,36 @@ def assert_paginated_envelope(payload: Any) -> None:
     meta = payload["meta"]
     for key in ("page", "pages", "count", "items"):
         assert key in meta, f"Paginated meta missing '{key}'"
+
+
+# sparc-k26.1: a FedRAMP rules release, named the way FedRAMP does (CR26.v33).
+RULES_RELEASE = re.compile(r"\ACR\d{2}\.v\d+\Z")
+
+
+def assert_rules_release(release: Any) -> str:
+    """Assert ``release`` is a FedRAMP rules release name, and return it."""
+    assert isinstance(release, str) and RULES_RELEASE.match(release), release
+    return release
+
+
+def assert_fedramp_file_name(
+    response: httpx.Response, stem: str, release: str | None = None
+) -> str:
+    """Assert the FedRAMP document is named, as an attachment, with its rules release.
+
+    The body is the FedRAMP document itself; the release goes in the file name
+    a client saves it under, never inside the document (sparc-k26.1). Without
+    ``release``, the name must carry a release name, which is returned.
+    """
+    disposition = response.headers["Content-Disposition"]
+    assert disposition.startswith("attachment"), disposition
+    # The boundary's slug leads the name and may itself hold "-fedramp-<stem>-";
+    # the greedy prefix anchors on the LAST one, where the release follows.
+    named = re.search(rf'filename="[^"]*-fedramp-{re.escape(stem)}-([^"]+)\.json"', disposition)
+    assert named, disposition
+    assert named.group(1) == (release or assert_rules_release(named.group(1))), disposition
+    assert named.group(1) not in response.text
+    return named.group(1)
 
 
 def assert_error_envelope(response: httpx.Response, *, expected_status: int) -> None:

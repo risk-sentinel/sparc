@@ -22,6 +22,7 @@
 # NIST SP 800-53: CA-7, AC-3 / AC-6, AU-12.
 class Api::V1::FedrampOngoingReportsController < Api::V1::BaseController
   include FedrampApiResource
+  include FedrampDocumentRelease
 
   before_action :set_boundary
   before_action :authorize_read!
@@ -46,10 +47,10 @@ class Api::V1::FedrampOngoingReportsController < Api::V1::BaseController
 
   def draft
     doc = service.build(service.input(**query_input))
-    audit_log("fedramp_ongoing_report_exported", subject: @boundary,
-              metadata: { authorization_boundary_id: @boundary.id, issued: false, from: doc.dig("reportPeriod", "from"),
-                          to: doc.dig("reportPeriod", "to") })
-    render json: doc
+    audit_fedramp_document("fedramp_ongoing_report_exported",
+                           { authorization_boundary_id: @boundary.id, issued: false,
+                             from: doc.dig("reportPeriod", "from"), to: doc.dig("reportPeriod", "to") })
+    render_fedramp_document(doc, "ocr-draft-#{doc.dig('reportPeriod', 'to')}")
   end
 
   def create
@@ -89,7 +90,7 @@ class Api::V1::FedrampOngoingReportsController < Api::V1::BaseController
   def serialize(report, document: false)
     data = { uuid: report.uuid, period_from: report.period_from.iso8601, period_to: report.period_to.iso8601,
              recommendations: report.recommendations, sha256: report.sha256, issued_by_id: report.issued_by_id,
-             issued_at: report.created_at.utc.iso8601 }
+             issued_at: report.created_at.utc.iso8601, rules_version: report.rules_version }
     document ? data.merge(document: report.document) : data
   end
 

@@ -175,7 +175,9 @@ class Api::V1::KsiCatalogController < Api::V1::BaseController
       baseline_impact: control.baseline_impact,
       baseline_levels: control.baseline_levels,
       retired_at: control.retired_at&.iso8601,
-      superseded_by: control.superseded_by
+      superseded_by: control.superseded_by,
+      # sparc-8rw — the force FedRAMP gives the indicator for each class.
+      force_by_class: control.ksi_force_by_class
     }
 
     if detailed

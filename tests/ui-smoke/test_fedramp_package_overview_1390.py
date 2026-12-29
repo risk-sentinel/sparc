@@ -15,7 +15,7 @@ import json
 
 import pytest
 
-from _api_setup import create_boundary, delete_doc
+from _api_setup import create_boundary, delete_doc, fedramp_rules_version
 from helpers import assert_no_csp_violations, record_csp
 
 pytestmark = pytest.mark.authenticated
@@ -88,9 +88,9 @@ def test_overview_fields_saved_and_overview_downloaded(authed_page, base_url, bo
     with page.expect_download() as download_info:
         link.click()
     download = download_info.value
-    assert download.suggested_filename.endswith("fedramp-package-overview.json"), (
-        download.suggested_filename
-    )
+    release = fedramp_rules_version(boundary["slug"])  # sparc-k26.1: the release names the file
+    expected = f"{boundary['slug']}-fedramp-package-overview-{release}.json"
+    assert download.suggested_filename == expected, download.suggested_filename
     with open(download.path(), encoding="utf-8") as f:
         doc = json.load(f)
     assert doc["$schema"].endswith("fedramp-certification-package-overview-schema-2026-06-24.json")

@@ -40,10 +40,10 @@ RSpec.describe "API v1 FedRAMP reports", type: :request do
                                           approval_status: "approved", approved_at: 1.day.ago, reason: "AO waiver.")
   end
 
-  # [report, audit action, vulnerabilities it lists here, carries a reportPeriod]
-  [ [ "vulnerability_detail_report", "fedramp_vulnerability_detail_report_exported", 1, true ],
-    [ "accepted_vulnerability_info", "fedramp_accepted_vulnerability_info_exported", 1, true ],
-    [ "historical_ver_activity", "fedramp_historical_ver_activity_exported", 2, false ] ].each do |report, action, count, period|
+  # [report, audit action, vulnerabilities it lists here, carries a reportPeriod, file name stem]
+  [ [ "vulnerability_detail_report", "fedramp_vulnerability_detail_report_exported", 1, true, "vdr" ],
+    [ "accepted_vulnerability_info", "fedramp_accepted_vulnerability_info_exported", 1, true, "avi" ],
+    [ "historical_ver_activity", "fedramp_historical_ver_activity_exported", 2, false, "ver-history" ] ].each do |report, action, count, period, stem|
     describe report do
       let(:path) { "#{base}/#{report}" }
 
@@ -70,7 +70,10 @@ RSpec.describe "API v1 FedRAMP reports", type: :request do
         expect(response).to have_http_status(:ok)
         event = AuditEvent.where(action: action).last
         expect(event.user).to eq(reader)
-        expect(event.metadata).to include("authorization_boundary_id" => boundary.id, "vulnerabilities" => count)
+        expect(event.metadata).to include("authorization_boundary_id" => boundary.id, "vulnerabilities" => count,
+                                          "rules_version" => "CR26.v33") # sparc-k26.1
+        expect(response.headers["Content-Disposition"])
+          .to include("attachment", "filename=\"#{boundary.slug}-fedramp-#{stem}-CR26.v33.json\"")
         if period
           expect(event.metadata).to include("from" => "2026-01-01T00:00:00Z")
         else
@@ -154,7 +157,10 @@ RSpec.describe "API v1 FedRAMP reports", type: :request do
       expect(body["$schema"]).to end_with("fedramp-certification-package-overview-schema-2026-06-24.json")
       expect(body.dig("serviceIdentification", "serviceName")).to eq("Example Cloud")
       expect(body["serviceIdentification"]).to include("certificationPath" => "Program", "certificationClass" => "B")
-      expect(AuditEvent.where(action: action).last.metadata).to include("authorization_boundary_id" => boundary.id, "contacts" => 2)
+      expect(AuditEvent.where(action: action).last.metadata).to include("authorization_boundary_id" => boundary.id, "contacts" => 2,
+                                                                      "rules_version" => "CR26.v33") # sparc-k26.1
+      expect(response.headers["Content-Disposition"])
+        .to include("attachment", "filename=\"#{boundary.slug}-fedramp-package-overview-CR26.v33.json\"")
     end
 
     it "is served by the boundary UUID, the form SPARC's own overview address uses" do
@@ -231,7 +237,29 @@ RSpec.describe "API v1 FedRAMP reports", type: :request do
       expect(body["$schema"]).to end_with("fedramp-security-decision-record-schema-2026-06-24.json")
       expect(body["fedRampRequirements"].sole["frrID"]).to eq("SDR-CSO-FRR")
       expect(response.headers["X-SPARC-SDR-Gaps"].to_i).to be_positive
-      expect(AuditEvent.where(action: action).last.metadata).to include("version" => "1", "requirements" => 1)
+      expect(response.headers["X-SPARC-SDR-To-Review"]).to eq("0") # sparc-k26.1
+      expect(AuditEvent.where(action: action).last.metadata).to include("version" => "1", "requirements" => 1,
+                                                                      "rules_version" => "CR26.v33", "to_review" => 0)
+      # sparc-k26.1 — the release is in the file name an API client saves the record under.
+      expect(response.headers["Content-Disposition"]).to include("attachment", "fedramp-sdr-CR26.v33.json")
+    end
+
+    # sparc-k26.1, owner decision (3) "A" — answers given under another release,
+    # or with none recorded, are counted in their own header, never in
+    # X-SPARC-SDR-Gaps, and the record is still served.
+    it "counts the answers to review apart from what FedRAMP still requires, and still serves the record" do
+      get path, headers: headers_for(reader)
+      gaps = response.headers["X-SPARC-SDR-Gaps"]
+      boundary.fedramp_statements.create!(kind: "ksi", rule_id: "KSI-CED-RAT", status: "Implemented")
+      boundary.fedramp_statements.where(rule_id: "SDR-CSO-FRR").update_all(rules_version: "CR26.v32")
+      boundary.fedramp_statements.where(rule_id: "KSI-CED-RAT").update_all(rules_version: nil)
+
+      get path, headers: headers_for(reader)
+      expect(response).to have_http_status(:ok)
+      expect(response.headers["X-SPARC-SDR-To-Review"]).to eq("2")
+      expect(response.headers["X-SPARC-SDR-Gaps"]).to eq(gaps) # one line per kind of gap; review items add none
+      expect(response.parsed_body["fedRampRequirements"].sole["frrID"]).to eq("SDR-CSO-FRR")
+      expect(AuditEvent.where(action: action).last.metadata).to include("to_review" => 2)
     end
 
     # SDR 1.1.2: FedRAMP's five control statuses, one per SPARC status.

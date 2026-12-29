@@ -4,18 +4,24 @@
 <% rule = entry.rule %>
 <% statement = entry.statement || FedrampStatement.new(kind: kind, rule_id: rule.id) %>
 <% ksi = kind == FedrampRules::KSI %>
+<%# sparc-8rw — a KSI's force is the one FedRAMP gives it for the boundary's 20x class. %>
+<% force = ksi ? rule.force(boundary.fedramp_ksi_class) : rule.force %>
 <details class="list-group-item" id="fedramp-<%= rule.id %>" data-testid="fedramp-entry" data-fedramp-rule="<%= rule.id %>">
   <summary class="d-flex flex-wrap gap-2 align-items-center">
     <code><%= rule.id %></code>
     <span class="fw-semibold"><%= rule.name %></span>
-    <% if !ksi && rule.force.present? %><span class="badge bg-secondary"><%= rule.force %></span><% end %>
+    <% if force.present? %><span class="badge bg-secondary" data-testid="fedramp-entry-force"><%= force %></span><% end %>
     <% if statement.status %>
       <span class="badge <%= status_badge[statement.status] %>" data-testid="fedramp-entry-status"><%= statement.status %></span>
+    <% elsif statement.progress_not_applicable? %>
+      <%# sparc-8gw — the provider's explicit Not Applicable, for FedRAMP's Progress Report. %>
+      <span class="badge bg-secondary" data-testid="fedramp-entry-status">Not Applicable</span>
     <% else %>
       <span class="text-muted small" data-testid="fedramp-entry-status">Not answered</span>
     <% end %>
   </summary>
   <div class="mt-2">
+    <%= fedramp_release_line(entry.statement) if entry.statement %>
     <p class="mb-1"><%= rule.statement %></p>
     <% if !ksi && rule.following_information.any? %>
       <ul class="small text-muted mb-2">
@@ -61,6 +67,7 @@
                     class="sparc-action sparc-action--positive sparc-action--solid sparc-action--sm">+ Add evidence</button>
           </div>
         <% end %>
+        <%= render "fedramp_statements/progress_report_fields", f: f, rule: rule, statement: statement if statement.progress_rule? %>
         <%= f.submit "Save #{rule.id}", class: "sparc-action sparc-action--primary sparc-action--solid sparc-action--sm",
               data: { testid: "fedramp-entry-save" } %>
       <% end %>

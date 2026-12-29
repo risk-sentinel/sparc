@@ -23,7 +23,10 @@
 # pinned schema and for completeness before it is returned. What FedRAMP still
 # requires of it is listed separately (#gaps): unanswered rules, unanswered
 # KSIs for 20x, Rev5 baseline controls missing from the SSP (FRC-CSF-BSL), and
-# ports and protocols.
+# ports and protocols. The answers it carries that were given under another
+# FedRAMP rules release, or with none recorded, are listed apart (#to_review,
+# sparc-k26.1): they are for the receiver to check, not missing, and nothing
+# in that list blocks the record.
 #
 # NIST SP 800-53: PL-2 (security documentation), CA-2, CM-7 (ports and
 # protocols), SI-10 (output validated against the pinned schema).
@@ -36,7 +39,11 @@ class FedrampSecurityDecisionRecordService
   PARTIALLY_IMPLEMENTED = "Partially Implemented"
   STATUS = { "implemented" => "Implemented", "partial" => PARTIALLY_IMPLEMENTED, "planned" => "Planned",
              "alternative" => "Alternative Implementation", NOT_APPLICABLE => "Not Applicable" }.freeze
-  GAP_SAMPLE = 10
+  GAP_SAMPLE = FedrampCountedList::SAMPLE
+  # sparc-8rw — how readiness names a KSI FedRAMP does not make MUST (ksi_gaps).
+  # Any other force FedRAMP's schema allows (MUST NOT, SHOULD NOT) is named by
+  # the force alone, in the parenthesis.
+  FORCE_WORDS = { "SHOULD" => "recommended", "MAY" => "optional" }.freeze
 
   def self.call(boundary) = new(boundary).call
 
@@ -63,10 +70,7 @@ class FedrampSecurityDecisionRecordService
     list << "Link an SSP to the boundary" if ssp.nil?
     unanswered = @boundary.fedramp_applicable_rules.map(&:id) - answered(FedrampRules::FRR).keys
     list << counted("FedRAMP rule", unanswered, "not answered") if unanswered.any?
-    if type == "20x"
-      ksis = FedrampRules.ksis.map(&:id) - answered(FedrampRules::KSI).keys
-      list << counted("Key Security Indicator", ksis, "not answered (required for 20x)") if ksis.any?
-    end
+    list.concat(ksi_gaps) if type == "20x"
     if type == "Rev5" && klass.present?
       missing = FedrampRules.rev5_baseline(klass) - controls.keys
       list << counted("Rev5 Class #{klass} baseline control", missing, "not in the SSP") if missing.any?
@@ -74,6 +78,11 @@ class FedrampSecurityDecisionRecordService
     list << "No ports and protocols recorded on the SSP's components" if ports_and_protocols.empty?
     list
   end
+
+  # sparc-k26.1 — the answers the record carries that were not given under the
+  # release in force, as sentences: one per other release (oldest name first),
+  # then those with no release recorded. Empty when none. Not part of #gaps.
+  def to_review = FedrampCountedList.release_review(carried(FedrampRules::FRR) + carried(FedrampRules::KSI))
 
   private
 
@@ -165,9 +174,15 @@ class FedrampSecurityDecisionRecordService
     @answered[kind] ||= @boundary.fedramp_statements.where(kind: kind).reject(&:blank_statement?).index_by(&:rule_id)
   end
 
+  # The answers the record carries, in FedRAMP's order: the rules that apply
+  # to the profile, and every KSI FedRAMP's rules have.
+  def carried(kind)
+    ids = kind == FedrampRules::KSI ? FedrampRules.ksis.map(&:id) : @boundary.fedramp_applicable_rules.map(&:id)
+    answered(kind).values_at(*ids).compact
+  end
+
   def requirements
-    applicable = @boundary.fedramp_applicable_rules.map(&:id)
-    answered(FedrampRules::FRR).values_at(*applicable).compact.map do |s|
+    carried(FedrampRules::FRR).map do |s|
       { "frrID" => s.rule_id, "frrImplementationStatus" => s.status,
         "frrImplementation" => lines(s.implementation), "frrValidation" => lines(s.validation),
         "frrAssessment" => lines(s.assessment) }.compact.reject { |k, v| v == [] && k != "frrImplementation" }
@@ -175,8 +190,7 @@ class FedrampSecurityDecisionRecordService
   end
 
   def indicators
-    ids = FedrampRules.ksis.map(&:id)
-    answered(FedrampRules::KSI).values_at(*ids).compact.map do |s|
+    carried(FedrampRules::KSI).map do |s|
       { "ksiId" => s.rule_id, "ksiImplementationStatus" => s.status,
         "ksiImplementation" => lines(s.implementation), "ksiValidation" => lines(s.validation),
         "ksiAssessment" => lines(s.assessment), "ksiTests" => Array(s.tests),
@@ -193,11 +207,25 @@ class FedrampSecurityDecisionRecordService
   # One statement per paragraph, as the schema's arrays of statements.
   def lines(text) = text.to_s.split(/\n\s*\n/).map(&:strip).compact_blank
 
-  def counted(noun, ids, what)
-    sample = ids.first(GAP_SAMPLE).join(", ")
-    more = ids.size > GAP_SAMPLE ? ", and #{ids.size - GAP_SAMPLE} more" : ""
-    "#{ids.size} #{noun}#{'s' unless ids.size == 1} #{what}: #{sample}#{more}"
+  # sparc-8rw — the unanswered KSIs (SDR-CSX-KSI). With the class known, only
+  # those FedRAMP makes MUST for it are required; the others are named apart,
+  # by what FedRAMP's force makes them (MAY: optional). Until the class is
+  # known, and for a KSI with no force for the class, they count as required.
+  def ksi_gaps
+    unanswered = FedrampRules.ksis.reject { |k| answered(FedrampRules::KSI).key?(k.id) }
+    klass = @boundary.fedramp_ksi_class
+    required, other = unanswered.partition { |k| k.force(klass).nil? || k.force(klass) == "MUST" }
+    scope = klass ? "20x Class #{klass}" : "20x"
+    gaps = []
+    gaps << counted("Key Security Indicator", required.map(&:id), "not answered (required for #{scope})") if required.any?
+    other.group_by { |k| k.force(klass) }.each do |force, ksis|
+      noun = [ FORCE_WORDS[force], "Key Security Indicator" ].compact.join(" ")
+      gaps << counted(noun, ksis.map(&:id), "not answered (#{force} for #{scope})")
+    end
+    gaps
   end
+
+  def counted(noun, ids, what) = FedrampCountedList.counted(noun, ids, what)
 
   def validated!(doc) = FedrampVulnerabilityReportService.validated!(DOCUMENT_TYPE, doc)
 end

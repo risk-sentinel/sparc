@@ -12,6 +12,9 @@
 #   tests           (KSI) the tests that demonstrate it
 #   evidence        (KSI) evidence entries: type, description, location,
 #                   text, last updated
+#   progress_report (VDR/VER migration rules) what FedRAMP's migration
+#                   Progress Report adds to the answer
+#                   (FedrampProgressReportAnswer, sparc-8gw)
 #
 # Allowed values are read from the vendored SDR schema. Each change counts
 # up the boundary's SDR version (metadata.version).
@@ -19,6 +22,9 @@
 # NIST SP 800-53: PL-2 (security documentation), CA-2 (control assessments),
 # SI-10 (information input validation).
 class FedrampStatement < ApplicationRecord
+  include FedrampRulesVersioned # sparc-k26.1: the rules release it was saved under
+  include FedrampProgressReportAnswer # sparc-8gw: the Mini-SDR's additions
+
   DOCUMENT_TYPE = "security-decision-record"
   TEXT_FIELDS = %w[implementation validation assessment].freeze
   EVIDENCE_KEYS = %w[evidence_type description location text last_updated].freeze
@@ -95,8 +101,11 @@ class FedrampStatement < ApplicationRecord
     end
   end
 
+  # The SDR carries none of progress_report (sparc-8gw), so a change to it
+  # alone leaves the SDR's version where it is; rules_version moves only with
+  # another change (sparc-k26.1).
   def count_sdr_version
-    return unless destroyed? || saved_changes.except("updated_at", "updated_by_id").any?
+    return unless destroyed? || saved_changes.except("updated_at", "updated_by_id", "progress_report", "rules_version").any?
 
     AuthorizationBoundary.where(id: authorization_boundary_id).update_all("fedramp_sdr_version = fedramp_sdr_version + 1")
   end
