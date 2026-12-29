@@ -129,9 +129,6 @@ def paths_present_in_image(image, paths)
   Set.new(out.split("\n").map(&:strip).reject(&:empty?))
 end
 
-# name-version from a gemspec basename. Gem versions may carry more than three
-# segments (erb-4.0.4.1) and platform suffixes (nokogiri-1.19.1-aarch64-linux),
-# so split on the LAST hyphen that begins a digit and keep the remainder.
 # A Target is a path only if it looks like one. Trivy uses the same field for
 # human-readable descriptions ("sparc:sha (redhat 9.8)", "Ruby", "Node.js"), and
 # those must never be asserted to exist on disk.
@@ -143,12 +140,20 @@ def target_is_path?(target)
   true
 end
 
+# name, version and platform from a gemspec basename. RubyGems names a spec
+# name-version, or name-version-platform for a platform gem
+# (nokogiri-1.19.7-x86_64-linux-gnu), and a Gem::Version never holds a hyphen
+# (it rewrites one to ".pre."). So the version runs from the first hyphen that
+# begins a digit to the next hyphen, and anything after it is the platform.
+# Versions may carry more than three segments (erb-4.0.4.1). Trivy reports a
+# platform gem's version alone, so the version is what gets compared
+# (sparc-kvs: keeping the platform in it rejected three real nokogiri findings).
 def parse_gemspec_basename(base)
   stem = base.sub(/\.gemspec\z/, "")
-  m = stem.match(/\A(?<name>.+?)-(?<version>\d[^-]*(?:-.+)?)\z/)
+  m = stem.match(/\A(?<name>.+?)-(?<version>\d[^-]*)(?:-(?<platform>.+))?\z/)
   return nil unless m
 
-  [ m[:name], m[:version] ]
+  [ m[:name], m[:version], m[:platform] ]
 end
 
 phantom_paths = []
@@ -200,7 +205,7 @@ findings.each do |f|
   parsed = parse_gemspec_basename(File.basename(f[:path]))
   next unless parsed
 
-  _name, on_disk_version = parsed
+  _name, on_disk_version, _platform = parsed
   next if on_disk_version == f[:version]
 
   version_mismatches << { path: f[:path], reported: f[:version], on_disk: on_disk_version, id: f[:id] }
