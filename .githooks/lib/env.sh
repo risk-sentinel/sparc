@@ -24,14 +24,15 @@ cd "$SPARC_ROOT" || exit 1
 # sparc-27a — the order above can put a version manager's default Ruby ahead
 # of the one the contributor's terminal runs, and a hook then refuses a clean
 # commit under the wrong Ruby. So when the first ruby on PATH is not the
-# project's (.ruby-version), take the first one that is and put its directory
-# just ahead of that first ruby's. Everything ahead of every ruby keeps its
-# place (the pinned gitleaks in ~/.local/bin among it), so nothing beside the
-# chosen Ruby shadows it. When the first ruby already matches, or there is no
-# .ruby-version or no ruby that matches, PATH is not touched, and pre-commit
-# says what is missing.
+# project's (.ruby-version), take the first one that is and put a directory
+# holding one file, a `ruby` that starts it, at the front of PATH. Only the
+# ruby is promoted, never its directory: whatever sits beside the chosen Ruby
+# (another gitleaks, say) moves ahead of nothing, wherever the pinned one is.
+# The directory is kept in this work tree's git directory. When the first ruby
+# already matches, or there is no .ruby-version or no ruby that matches, PATH
+# is not touched, and pre-commit says what is missing.
 prefer_project_ruby() {
-  local want dir first= seen=: rest head tail
+  local want dir other= seen=: launcher
   want=$(sed -n '1{s/^ruby-//;s/[[:space:]]*$//;p;}' .ruby-version 2>/dev/null)
   [ -n "$want" ] || return 0
   # Split PATH on colons only, and never expand an entry as a glob (-f stays
@@ -40,23 +41,55 @@ prefer_project_ruby() {
   set -f
   for dir in $PATH; do
     [ -n "$dir" ] && [ -x "$dir/ruby" ] || continue
+    # A launcher, this work tree's or another's, on the PATH a hook was handed
+    # by a hook: it is not a Ruby to choose (written to start itself, it would
+    # never return). With anything after the name too: a trailing slash is
+    # the same directory.
+    case $dir in */sparc-hook-ruby | */sparc-hook-ruby/*) continue ;; *) ;; esac
     # The login PATH and the inherited one mostly repeat each other: start
     # each ruby once.
-    case $seen in *":$dir:"*) continue ;; esac
+    case $seen in *":$dir:"*) continue ;; *) ;; esac
     seen="$seen$dir:"
     # --disable=all: no RubyGems and no RUBYOPT, so the answer is quick and
     # is the interpreter's own.
     if [ "$("$dir/ruby" --disable=all -e 'print RUBY_VERSION' 2>/dev/null)" != "$want" ]; then
-      [ -n "$first" ] || first=$dir
+      other=1
       continue
     fi
-    [ -n "$first" ] || return 0
-    rest=":$PATH:"
-    head=${rest%%":$first:"*}
-    tail=${rest#*":$first:"}
-    PATH="${head#:}${head:+:}$dir:$first:${tail%:}"
+    [ -n "$other" ] || return 0
+    # cd and pwd: git may answer with a relative path, and PATH needs a whole
+    # one (CDPATH emptied: with one set, cd can go elsewhere and print where).
+    # A path holding a colon cannot be a PATH entry at all.
+    launcher=$(CDPATH= cd -- "$(git rev-parse --git-dir 2>/dev/null)" 2>/dev/null && pwd) || return 0
+    launcher=$launcher/sparc-hook-ruby
+    case $launcher in *:*) return 0 ;; *) ;; esac
+    write_ruby_launcher "$launcher/ruby" "$dir/ruby" || return 0
+    PATH="$launcher:$PATH"
     return 0
   done
+}
+
+# FILE becomes a script that starts RUBY with the arguments it was given.
+# A script and not a link: a version manager's ruby may go by the name it was
+# started under, and a link is a copy where links are not to be had. Left
+# alone when it already starts RUBY, and otherwise put in place whole, so a
+# hook running beside this one never finds half of it.
+write_ruby_launcher() {
+  local file=$1 rest=$2 quoted= line have=
+  # RUBY inside single quotes; each quote in it becomes '\''.
+  while [ "${rest#*\'}" != "$rest" ]; do
+    quoted="$quoted${rest%%\'*}'\\''"
+    rest=${rest#*\'}
+  done
+  line="exec '$quoted$rest' \"\$@\""
+  if [ -x "$file" ]; then
+    { IFS= read -r have && IFS= read -r have; } < "$file" 2>/dev/null
+    [ "$have" != "$line" ] || return 0
+  fi
+  mkdir -p "${file%/*}" 2>/dev/null || return 1
+  printf '#!/bin/sh\n%s\n' "$line" > "$file.$$" 2>/dev/null && chmod +x "$file.$$" && mv -f "$file.$$" "$file" && return 0
+  rm -f "$file.$$"
+  return 1
 }
 prefer_project_ruby
 
