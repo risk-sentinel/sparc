@@ -613,8 +613,9 @@ RSpec.describe ".githooks" do
       # sparc-27a — a hook runs the Ruby .ruby-version names, wherever that Ruby
       # is: a contributor whose terminal has it on PATH is not handed a version
       # manager's default instead, and a git GUI's bare PATH still finds it. The
-      # fakes print a version and nothing else, so only the choice is tested;
-      # the wanted version is one no real ruby on any machine reports.
+      # fakes answer the version question and otherwise print their own path,
+      # so only the choice is tested; the wanted version is one no real ruby on
+      # any machine reports.
       describe "ruby (.ruby-version decides which one a hook runs)" do
         let(:wanted) { "9.8.7" }
         let(:other) { "1.2.3" }
@@ -623,12 +624,20 @@ RSpec.describe ".githooks" do
         let(:terminal_ruby) { File.join(terminal_bin, "ruby") }
         let(:first_bin) { File.join(@tmp, "first-bin") }
         let(:rvm_default) { File.join(home, ".rvm/wrappers/default") }
+        let(:local_bin) { File.join(home, ".local/bin") }
+        # Where a hook keeps its one-file directory: in the git directory of
+        # the work tree it runs in (git reports the resolved path).
+        let(:launcher_dir) { File.join(File.realpath(repo), ".git/sparc-hook-ruby") }
+        let(:launcher) { File.join(launcher_dir, "ruby") }
 
         # rm_f first: install_fakes leaves a symlink to the real ruby in
         # rvm_default, and writing through it would overwrite that ruby.
         def fake_ruby(dir, version, extra = "")
           FileUtils.rm_f(File.join(dir, "ruby"))
-          write(File.join(dir, "ruby"), "#!/bin/sh\n#{extra}printf '%s' '#{version}'\n", mode: 0o755)
+          write(File.join(dir, "ruby"), <<~SH, mode: 0o755)
+            #!/bin/sh
+            #{extra}case "$1" in --disable=all) printf '%s' '#{version}' ;; *) printf '%s\\n' "$0" ;; esac
+          SH
         end
 
         def fake_gitleaks(dir)
@@ -638,16 +647,17 @@ RSpec.describe ".githooks" do
         # What a script prints once it has sourced env.sh, as a hook does.
         # `login` is the PATH the login shell reports, when not the default
         # fake's (which puts /usr/bin, and any system ruby in it, first).
-        def sourced(script, path: terminal_path, login: nil)
+        def sourced(script, path: terminal_path, login: nil, dir: repo)
           vars = { "PATH" => path }
           vars["SHELL"] = login_shell(login, name: "terminal-login-shell") if login
-          out, err, status = sh(hook_interpreter || "sh", "-c", ". .githooks/lib/env.sh && #{script}", vars: vars)
+          out, err, status = sh(hook_interpreter || "sh", "-c", ". .githooks/lib/env.sh && #{script}", dir: dir, vars: vars)
           expect([ status.success?, err ]).to eq([ true, "" ])
           out.lines.map(&:chomp)
         end
 
-        # What `ruby` and `gitleaks` resolve to in a hook.
-        def resolved(**) = sourced("command -v ruby && command -v gitleaks", **)
+        # The ruby a hook starts (the fake says which file it is), and what
+        # `gitleaks` resolves to.
+        def resolved(**) = sourced("ruby && command -v gitleaks", **)
 
         def path_in_hook(**) = sourced('printf "%s\n" "$PATH"', **).first
 
@@ -679,16 +689,23 @@ RSpec.describe ".githooks" do
         end
 
         it "puts the matching Ruby ahead of one of another version in ~/.local/bin" do
-          fake_ruby(File.join(home, ".local/bin"), other)
+          fake_ruby(local_bin, other)
           expect(resolved.first).to eq(terminal_ruby)
         end
 
-        # The Ruby's directory moves up only as far as the first ruby, so a
-        # tool ahead of every ruby stays ahead of whatever sits beside the
-        # chosen one.
+        # Only the ruby is promoted, never its directory: a tool that sits
+        # beside the chosen Ruby does not move ahead of anything.
         it "does not let a gitleaks beside the Ruby shadow the pinned one in ~/.local/bin" do
           fake_gitleaks(terminal_bin)
-          expect(resolved).to eq([ terminal_ruby, File.join(home, ".local/bin/gitleaks") ])
+          expect(resolved).to eq([ terminal_ruby, File.join(local_bin, "gitleaks") ])
+        end
+
+        # Where a contributor without sudo keeps tools: their own Ruby of
+        # another version, and the pinned gitleaks, both in ~/.local/bin.
+        it "does not let it shadow the pinned one when ~/.local/bin holds a ruby of another version too" do
+          fake_ruby(local_bin, other)
+          fake_gitleaks(terminal_bin)
+          expect(resolved).to eq([ terminal_ruby, File.join(local_bin, "gitleaks") ])
         end
 
         it "does not let it shadow one in any other directory ahead of every ruby either" do
@@ -713,11 +730,66 @@ RSpec.describe ".githooks" do
           expect(with_version).to eq(path_in_hook(path: path, login: path))
         end
 
-        it "adds no empty entry (the current directory) to PATH, even when it goes in at the very front" do
-          fake_ruby(File.join(home, ".local/bin"), other)
+        it "changes PATH only by putting one directory, holding nothing but ruby, at the front" do
+          fake_ruby(local_bin, other)
           path = path_in_hook
-          expect(path).to start_with("#{terminal_bin}:#{File.join(home, '.local/bin')}:")
+          File.delete(File.join(repo, ".ruby-version"))
+          expect(path).to eq("#{launcher_dir}:#{path_in_hook}")
+          expect(Dir.children(launcher_dir)).to eq([ "ruby" ])
+          # No empty entry: that would be the current directory.
           expect(path).not_to match(/::|:\z/)
+        end
+
+        it "runs a matching Ruby whose path holds a space and a quote" do
+          odd = File.join(@tmp, "it's here")
+          fake_ruby(terminal_bin, other)
+          fake_ruby(odd, wanted)
+          expect(resolved(path: "#{terminal_path}:#{odd}").first).to eq(File.join(odd, "ruby"))
+        end
+
+        it "hands the Ruby every argument as it was given" do
+          write(File.join(repo, ".ruby-version"), "ruby-#{RUBY_VERSION}\n")
+          path = "#{File.dirname(RbConfig.ruby)}:#{bare_path}"
+          out = sourced(%q(ruby -e 'p ARGV' 'a b' "c'd" '' '*'), path: path)
+          expect([ File.exist?(launcher), out ]).to eq([ true, [ %q(["a b", "c'd", "", "*"]) ] ])
+        end
+
+        it "writes the launcher once, and again only when the project's Ruby is another file" do
+          expect(resolved.first).to eq(terminal_ruby)
+          written = File.stat(launcher).ino
+          expect(resolved.first).to eq(terminal_ruby)
+          expect(File.stat(launcher).ino).to eq(written)
+
+          fake_ruby(terminal_bin, other)
+          fake_ruby(File.join(home, ".rbenv/shims"), wanted)
+          expect(resolved.first).to eq(File.join(home, ".rbenv/shims/ruby"))
+        end
+
+        # A hook that starts another one hands it a PATH with the launcher on
+        # it. Chosen as the project's Ruby, it would be written to start itself.
+        it "never takes a launcher for the project's Ruby" do
+          sourced("true")
+          sourced("true", path: "#{launcher_dir}:#{terminal_path}")
+          expect(File.read(launcher)).to include(terminal_ruby)
+          expect(resolved(path: "#{launcher_dir}:#{terminal_path}").first).to eq(terminal_ruby)
+        end
+
+        it "never takes one written with a trailing slash either" do
+          %w[/ // /.].each do |tail|
+            sourced("true")
+            sourced("true", path: "#{launcher_dir}#{tail}:#{terminal_path}")
+            # Read, not run: one that starts itself never returns.
+            expect(File.read(launcher)).to include("'#{terminal_ruby}'")
+          end
+        end
+
+        it "keeps a launcher for each work tree, in that work tree's own git directory" do
+          tree = File.join(@tmp, "tree")
+          git!("worktree", "add", "-q", tree, "-b", "tree")
+          write(File.join(tree, ".ruby-version"), "#{wanted}\n")
+          File.delete(File.join(repo, ".ruby-version"))
+          expect(resolved(dir: tree).first).to eq(terminal_ruby)
+          expect(Dir[File.join(repo, ".git/**/sparc-hook-ruby/ruby")]).to eq([ File.join(repo, ".git/worktrees/tree/sparc-hook-ruby/ruby") ])
         end
 
         it "keeps the order it had when no Ruby matches" do
@@ -789,7 +861,7 @@ RSpec.describe ".githooks" do
       expect(status.exitstatus).not_to eq(0)
       # git's wording differs from one version to the next: compare with what
       # this git says here, not with a quoted message.
-      _out, git_says, git_status = sh("git", "rev-parse", "--show-toplevel", dir: dir, vars: outside_git)
+      _out, git_says, git_status = sh("git", "rev-parse", "--show-prefix", dir: dir, vars: outside_git)
       expect([ git_status.success?, git_says.empty? ]).to eq([ false, false ])
       expect(err).to eq("bin/install-git-hooks: git cannot open this clone, so the hooks were not enabled.\n#{git_says}")
       expect(out).to eq("")
@@ -811,6 +883,60 @@ RSpec.describe ".githooks" do
       expect([ status.exitstatus, err ]).to eq([ 0, "" ])
       expect(out).to match(/\AGit hooks not enabled: .* is not the top of a git work tree/)
       expect(git!("config", "--get-all", "core.hooksPath").lines).to eq([ "their-hooks\n" ])
+    end
+
+    # A real clone is never told "not enabled" for a reason that is not true of
+    # it, with set-up then going on with the hooks off.
+    def own_clone(name)
+      copy_bins(File.join(@tmp, name), "install-git-hooks").tap { |dir| git!("init", "-q", dir: dir) }
+    end
+
+    def expect_hooks_enabled(dir, vars: {})
+      out, err, status = sh(RbConfig.ruby, "bin/install-git-hooks", dir: dir, vars: vars)
+      expect([ status.exitstatus, err ]).to eq([ 0, "" ])
+      expect(out).to start_with("Git hooks enabled: ")
+      expect(git!("config", "--get-all", "core.hooksPath", dir: dir)).to eq(".githooks\n")
+    end
+
+    it "enables the hooks in a clone whose core.worktree names a directory that has gone" do
+      dir = own_clone("moved")
+      git!("config", "core.worktree", File.join(@tmp, "gone"), dir: dir)
+      expect_hooks_enabled(dir)
+    end
+
+    it "enables the hooks in a clone whose core.worktree names another directory" do
+      dir = own_clone("elsewhere")
+      git!("config", "core.worktree", FileUtils.mkdir_p(File.join(@tmp, "other-tree")).first, dir: dir)
+      expect_hooks_enabled(dir)
+    end
+
+    # A bare repository has no work tree to commit from, and its own hooks
+    # run on a push to it: core.hooksPath would switch those off.
+    it "leaves a bare repository alone, with the copy at its top or below it" do
+      bare = File.join(@tmp, "bare.git")
+      git!("init", "-q", "--bare", bare)
+      [ bare, File.join(bare, "sub") ].each do |dir|
+        copy_bins(dir, "install-git-hooks")
+        out, err, status = sh(RbConfig.ruby, "bin/install-git-hooks", dir: dir)
+        expect([ status.exitstatus, err ]).to eq([ 0, "" ])
+        expect(out).to match(/\AGit hooks not enabled: .* is not the top of a git work tree/)
+        expect(sh("git", "config", "--get", "core.hooksPath", dir: bare).first).to eq("")
+      end
+    end
+
+    it "enables the hooks in a clone under a non-ASCII path, in a C locale too" do
+      expect_hooks_enabled(own_clone("Café"), vars: { "LANG" => "C", "LC_ALL" => "C" })
+    end
+
+    it "fails, with git's own error, where .git is a link to nothing" do
+      dir = plain_copy("install-git-hooks")
+      File.symlink(File.join(@tmp, "gone"), File.join(dir, ".git"))
+      out, err, status = sh(RbConfig.ruby, "bin/install-git-hooks", dir: dir, vars: outside_git)
+      expect(status.exitstatus).not_to eq(0)
+      _out, git_says, git_status = sh("git", "rev-parse", "--show-prefix", dir: dir, vars: outside_git)
+      expect([ git_status.success?, git_says.empty? ]).to eq([ false, false ])
+      expect(err).to eq("bin/install-git-hooks: git cannot open this clone, so the hooks were not enabled.\n#{git_says}")
+      expect(out).to eq("")
     end
 
     it "prints what it always printed when it enables the hooks" do

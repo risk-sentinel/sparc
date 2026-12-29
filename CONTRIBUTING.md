@@ -114,8 +114,10 @@ them (Gitleaks from `.github/workflows/security.yml`, Ruff from
   and asdf shims, on your login shell's `PATH`, or on the `PATH` it was started
   with. So a git client without a login shell finds it, and a version manager
   whose default is another version does not hide the one your terminal runs.
-  With no Ruby at that version it runs the first one it finds. Tools found
-  ahead of every Ruby (the pinned Gitleaks in `~/.local/bin`) stay ahead.
+  With no Ruby at that version it runs the first one it finds. Only the Ruby
+  is chosen this way: every other tool is found where it was before, so
+  nothing installed beside that Ruby gets ahead of the pinned Gitleaks in
+  `~/.local/bin`.
 
 A hook that cannot run a check refuses the commit and names the check; it
 never skips one silently. The reason it gives can be wrong, because a tool
