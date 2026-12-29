@@ -29,11 +29,14 @@ require "csv"
 # monitoring), RA-5, SI-10 (output validated against the pinned schema).
 class FedrampVdrProgressReportService
   DOCUMENT_TYPE = "vdr-migration-progress-report"
-  STATUS = { "Implemented" => "Fully Implemented", "Partially Implemented" => "Partially Implemented",
-             "Not Implemented" => "Not Implemented" }.freeze
   FULLY = "Fully Implemented"
+  PARTIALLY = "Partially Implemented"
+  NOT_IMPLEMENTED = "Not Implemented"
+  # SPARC's statement status -> FedRAMP's implementation status. The last two
+  # are spelled the same in both.
+  STATUS = { "Implemented" => FULLY, PARTIALLY => PARTIALLY, NOT_IMPLEMENTED => NOT_IMPLEMENTED }.freeze
   NOT_APPLICABLE = FedrampVdrMigrationSchema::NOT_APPLICABLE
-  WITH_RISKS = [ "Partially Implemented", "Not Implemented" ].freeze
+  WITH_RISKS = [ PARTIALLY, NOT_IMPLEMENTED ].freeze
   # The plan fields each plan status takes (FedRAMP's correctiveActionPlan).
   CAP_FIELDS = {
     "Planned" => %w[cap_target_date cap_explanation cap_confidence],

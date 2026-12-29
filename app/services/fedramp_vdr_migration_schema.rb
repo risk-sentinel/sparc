@@ -101,7 +101,7 @@ module FedrampVdrMigrationSchema
     end
 
     def pinned(file)
-      pin = pins.dig("files", file) or raise Error, "#{file} has no pin in #{PROVENANCE.basename}"
+      pin = pins.dig("files", file) || raise(Error, "#{file} has no pin in #{PROVENANCE.basename}")
       raw = File.binread(DIR.join(file))
       actual = Digest::SHA256.hexdigest(raw)
       raise Error, "#{file}: SHA-256 #{actual} does not match the pinned #{pin['sha256']}" unless actual == pin["sha256"]

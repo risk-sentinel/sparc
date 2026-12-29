@@ -40,6 +40,18 @@ RSpec.describe "vendored FedRAMP VDR/VER migration format (Mini-SDR)" do
     schema.reset!
   end
 
+  it "refuses a schema the sidecar does not pin" do
+    allow(File).to receive(:read).and_call_original
+    allow(File).to receive(:read).with(dir.join("implementation-status.provenance.json")).and_return('{"files": {}}')
+    schema.reset!
+    expect { schema.document }.to raise_error(
+      FedrampVdrMigrationSchema::Error,
+      "implementation-status.schema.json has no pin in implementation-status.provenance.json"
+    )
+  ensure
+    schema.reset!
+  end
+
   it "reads the 37 rules, in FedRAMP's order, every one of them in the vendored FedRAMP rules" do
     expect(schema.rule_ids.size).to eq(37)
     expect(schema.rule_ids.first(3)).to eq(%w[VDR-CSO-DET VDR-CSO-RES VDR-CSO-FAV])

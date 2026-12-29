@@ -7,7 +7,7 @@
 module FedrampCountedList
   SAMPLE = 10
 
-  module_function
+  extend self
 
   # `plural` names more than one when adding an s to `noun` does not
   # ("rules Partially Implemented", not "rule Partially Implementeds").
