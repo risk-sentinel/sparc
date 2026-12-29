@@ -70,6 +70,69 @@ RSpec.describe "scripts/ci/trivy_selfcheck.rb (#1080)" do
     expect(out).to include("reported 3.2.5, file says 3.2.7")
   end
 
+  # sparc-kvs — a platform gem's gemspec is named name-version-platform
+  # (nokogiri-1.19.7-x86_64-linux-gnu.gemspec), and Trivy reports its version
+  # alone (1.19.7). Comparing the full remainder rejected three real nokogiri
+  # advisories on #1496 (run 52313737686) as "VERSION DISAGREES".
+  def write_findings(pkg:, version:, path:, ids:)
+    vulns = ids.map do |id|
+      { "VulnerabilityID" => id, "PkgName" => pkg, "InstalledVersion" => version,
+        "Severity" => "HIGH", "PkgPath" => path }
+    end
+    file = File.join(@dir, "findings.json")
+    File.write(file, JSON.generate({ "Results" => [ { "Target" => "Ruby", "Type" => "gemspec",
+                                                      "Vulnerabilities" => vulns } ] }))
+    file
+  end
+
+  def specs_path(basename) = "usr/local/bundle/ruby/3.4.0/specifications/#{basename}"
+
+  it "passes a platform gem whose version matches, as in #1496's report" do
+    basename = "nokogiri-1.19.7-x86_64-linux-gnu.gemspec"
+    root = build_rootfs(basename)
+    report = write_findings(pkg: "nokogiri", version: "1.19.7", path: specs_path(basename),
+                            ids: %w[GHSA-6hw9-9f4r-6qjx GHSA-gqcm-cgjr-rj43 GHSA-m2m9-x8hc-cr69])
+    out, status = run(report, root)
+
+    expect(status).to be_success, "a platform gem at its reported version must pass:\n#{out}"
+    expect(out).to include("3 finding path(s) checked")
+    expect(out).to include("every reported path exists and every version matches")
+  end
+
+  it "FAILS a platform gem whose version really disagrees, naming the version on disk" do
+    basename = "nokogiri-1.19.7-x86_64-linux-gnu.gemspec"
+    root = build_rootfs(basename)
+    report = write_findings(pkg: "nokogiri", version: "1.19.6", path: specs_path(basename), ids: %w[GHSA-FAKE-0001])
+    out, status = run(report, root)
+
+    expect(status).not_to be_success, "a real version mismatch on a platform gem must fail:\n#{out}"
+    expect(out).to include("VERSION DISAGREES WITH THE FILE ON DISK (1)")
+    expect(out).to include("GHSA-FAKE-0001  reported 1.19.6, file says 1.19.7  (#{specs_path(basename)})")
+  end
+
+  # Each name is parsed by proving BOTH directions: the version in the name
+  # passes, and a wrong one fails naming exactly that version. A name the
+  # script could not parse would skip the check and pass both, so the failing
+  # half is what shows the parse.
+  {
+    "nokogiri-1.19.7-x86_64-linux-gnu.gemspec" => %w[nokogiri 1.19.7],
+    "nokogiri-1.19.1-aarch64-linux.gemspec" => %w[nokogiri 1.19.1],
+    "nokogiri-1.19.8-arm64-darwin.gemspec" => %w[nokogiri 1.19.8],
+    "erb-4.0.4.1.gemspec" => %w[erb 4.0.4.1],
+    "rails-html-sanitizer-1.7.0.gemspec" => %w[rails-html-sanitizer 1.7.0],
+    "foo-2.0.0.pre.1.gemspec" => %w[foo 2.0.0.pre.1]
+  }.each do |basename, (pkg, version)|
+    it "reads #{basename} as #{pkg} #{version}" do
+      root = build_rootfs(basename)
+      out, status = run(write_findings(pkg: pkg, version: version, path: specs_path(basename), ids: %w[CVE-FAKE-0003]), root)
+      expect(status).to be_success, "#{basename} at #{version} must pass:\n#{out}"
+
+      out, status = run(write_findings(pkg: pkg, version: "0.0.1", path: specs_path(basename), ids: %w[CVE-FAKE-0003]), root)
+      expect(status).not_to be_success, "#{basename} reported as 0.0.1 must fail:\n#{out}"
+      expect(out).to include("reported 0.0.1, file says #{version}  (")
+    end
+  end
+
   it "FAILS when a gobinary scan target does not exist" do
     root = build_rootfs("rack-3.2.7.gemspec")
     report = { "Results" => [ { "Target" => "usr/local/bundle/gems/thruster-0.1.19/exe/thrust",
