@@ -85,6 +85,10 @@ module AttributionCheck
     /^[\s#]*claude-session:/i
   ].freeze
 
+  # What is read of each commit; COMMIT_FIELDS counts git's own line as well.
+  COMMIT_FORMAT = "--format=%x00%H%x00%an%x00%ae%x00%cn%x00%ce%x00%B%x00"
+  COMMIT_FIELDS = 7
+
   module_function
 
   # Read as UTF-8 whatever the locale (a hook may run with no LANG at all),
@@ -115,12 +119,21 @@ module AttributionCheck
   end
 
   def commit_matches(range)
-    git("rev-list", "--reverse", range).split.flat_map do |sha|
+    # One git call for the range. Git never prints a NUL that a name, an
+    # address or a message holds, so a NUL separates them. (git commit refuses
+    # a message with one; what git leaves out of a commit object written by hand
+    # with one is not seen here.) rev-list and not log:
+    # log also prints what the user's own settings ask of it (log.showSignature
+    # puts the signer's name here), and --encoding overrides the one setting
+    # rev-list does read. Its own "commit <sha>" line opens each record, and
+    # only a newline follows the last: anything else was not read whole, and is
+    # an error, never a commit passed unread.
+    fields = utf8(git("rev-list", "--reverse", "--encoding=UTF-8", COMMIT_FORMAT, range)).split("\0", -1)
+    rest = fields.pop(fields.size % COMMIT_FIELDS).join
+    raise ArgumentError, "git rev-list answered in a form not known here" unless rest.strip.empty?
+
+    fields.each_slice(COMMIT_FIELDS).flat_map do |_line, sha, author, author_email, committer, committer_email, message|
       source = "commit #{sha[0, 12]}"
-      # One git call per commit; NUL cannot occur in a name, an address or a
-      # message, so it separates them whatever they hold.
-      author, author_email, committer, committer_email, message =
-        utf8(git("log", "-1", "--format=%an%x00%ae%x00%cn%x00%ce%x00%B", sha)).split("\0", 5)
       identity_matches("author", author, author_email, source) +
         identity_matches("committer", committer, committer_email, source) +
         matches(message, source)

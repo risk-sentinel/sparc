@@ -783,6 +783,34 @@ RSpec.describe ".githooks" do
           end
         end
 
+        # The other work tree's project may want another Ruby. Its launcher is
+        # ahead of every ruby the hook would find for itself, also where the
+        # first of those is the right one, or no version is asked for.
+        it "does not run the launcher of another work tree whose hook started this one" do
+          theirs = File.join(@tmp, "theirs/.git/sparc-hook-ruby")
+          fake_ruby(theirs, other)
+          File.delete(File.join(rvm_default, "ruby"))
+          handed = { path: "#{theirs}:#{terminal_path}", login: login_bin }
+          expect(resolved(**handed).first).to eq(terminal_ruby)
+
+          File.delete(File.join(repo, ".ruby-version"))
+          expect(resolved(**handed).first).to eq(terminal_ruby)
+        end
+
+        it "takes nothing else off the PATH it was handed with a launcher on it" do
+          expect(path_in_hook(path: "#{terminal_path}:#{launcher_dir}:#{first_bin}"))
+            .to eq(path_in_hook(path: "#{terminal_path}:#{first_bin}"))
+        end
+
+        # mise's shim installs a version it is asked for and does not have:
+        # asking a ruby for its version would build one in mid-commit.
+        it "tells mise not to install a Ruby, when it asks for the version and for the rest of the hook" do
+          asked = File.join(@tmp, "mise-setting")
+          fake_ruby(File.join(home, ".local/share/mise/shims"), other, "echo \"${MISE_AUTO_INSTALL-unset}\" >> '#{asked}'\n")
+          expect(sourced('echo "${MISE_AUTO_INSTALL-unset}"')).to eq([ "false" ])
+          expect(File.read(asked)).to eq("false\n")
+        end
+
         it "keeps a launcher for each work tree, in that work tree's own git directory" do
           tree = File.join(@tmp, "tree")
           git!("worktree", "add", "-q", tree, "-b", "tree")
@@ -854,9 +882,7 @@ RSpec.describe ".githooks" do
       expect(out).to match(/\AGit hooks not enabled: .* is not the top of a git work tree/)
     end
 
-    it "fails, with git's own error, in a clone git cannot open (never 'not enabled' and carry on)" do
-      dir = plain_copy("install-git-hooks")
-      write(File.join(dir, ".git"), "gitdir: #{File.join(@tmp, 'gone')}\n")
+    def expect_clone_refused(dir)
       out, err, status = sh(RbConfig.ruby, "bin/install-git-hooks", dir: dir, vars: outside_git)
       expect(status.exitstatus).not_to eq(0)
       # git's wording differs from one version to the next: compare with what
@@ -865,6 +891,12 @@ RSpec.describe ".githooks" do
       expect([ git_status.success?, git_says.empty? ]).to eq([ false, false ])
       expect(err).to eq("bin/install-git-hooks: git cannot open this clone, so the hooks were not enabled.\n#{git_says}")
       expect(out).to eq("")
+    end
+
+    it "fails, with git's own error, in a clone git cannot open (never 'not enabled' and carry on)" do
+      dir = plain_copy("install-git-hooks")
+      write(File.join(dir, ".git"), "gitdir: #{File.join(@tmp, 'gone')}\n")
+      expect_clone_refused(dir)
     end
 
     it "says the hooks were not enabled, and exits 0, when git is not on PATH" do
@@ -924,6 +956,28 @@ RSpec.describe ".githooks" do
       end
     end
 
+    # Git answers "not bare" and "at the top" inside a .git directory too.
+    it "leaves a clone's hooks alone when the copy sits inside its .git directory" do
+      git!("config", "core.hooksPath", "their-hooks")
+      nested = copy_bins(File.join(repo, ".git/app"), "install-git-hooks")
+
+      out, err, status = sh(RbConfig.ruby, "bin/install-git-hooks", dir: nested)
+      expect([ status.exitstatus, err ]).to eq([ 0, "" ])
+      expect(out).to match(/\AGit hooks not enabled: .* is not the top of a git work tree/)
+      expect(git!("config", "--get-all", "core.hooksPath").lines).to eq([ "their-hooks\n" ])
+    end
+
+    # Beside a .git that is a bare repository, git's other two answers are the
+    # ones it gives at the top of a work tree.
+    it "leaves a bare repository alone when it is the .git of the directory the copy sits in" do
+      dir = copy_bins(File.join(@tmp, "container"), "install-git-hooks")
+      git!("init", "-q", "--bare", File.join(dir, ".git"))
+      out, err, status = sh(RbConfig.ruby, "bin/install-git-hooks", dir: dir)
+      expect([ status.exitstatus, err ]).to eq([ 0, "" ])
+      expect(out).to match(/\AGit hooks not enabled: .* is not the top of a git work tree/)
+      expect(sh("git", "config", "--get", "core.hooksPath", dir: dir).first).to eq("")
+    end
+
     it "enables the hooks in a clone under a non-ASCII path, in a C locale too" do
       expect_hooks_enabled(own_clone("Café"), vars: { "LANG" => "C", "LC_ALL" => "C" })
     end
@@ -931,12 +985,7 @@ RSpec.describe ".githooks" do
     it "fails, with git's own error, where .git is a link to nothing" do
       dir = plain_copy("install-git-hooks")
       File.symlink(File.join(@tmp, "gone"), File.join(dir, ".git"))
-      out, err, status = sh(RbConfig.ruby, "bin/install-git-hooks", dir: dir, vars: outside_git)
-      expect(status.exitstatus).not_to eq(0)
-      _out, git_says, git_status = sh("git", "rev-parse", "--show-prefix", dir: dir, vars: outside_git)
-      expect([ git_status.success?, git_says.empty? ]).to eq([ false, false ])
-      expect(err).to eq("bin/install-git-hooks: git cannot open this clone, so the hooks were not enabled.\n#{git_says}")
-      expect(out).to eq("")
+      expect_clone_refused(dir)
     end
 
     it "prints what it always printed when it enables the hooks" do
