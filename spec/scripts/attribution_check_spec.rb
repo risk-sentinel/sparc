@@ -241,7 +241,7 @@ RSpec.describe "bin/attribution_check" do
       File.write(File.join(@repo, "f.txt"), "#{message}\n", mode: "a")
       git("add", "f.txt")
       git("-c", "user.name=#{committer[0]}", "-c", "user.email=#{committer[1]}", "-c", "core.hooksPath=/dev/null",
-          "-c", "maintenance.auto=false", "commit", "-q", "--author=#{author[0]} <#{author[1]}>", "-m", message)
+          "-c", "maintenance.auto=false", "commit", "-q", "--allow-empty-message", "--author=#{author[0]} <#{author[1]}>", "-m", message)
       git("rev-parse", "HEAD")
     end
 
@@ -570,7 +570,7 @@ RSpec.describe "bin/attribution_check" do
 
     it "reads a range of several commits whole, one with an empty message, and an empty range" do
       shas = build_pr("two\n\n#{trailer}")
-      git("commit", "-q", "--allow-empty", "--allow-empty-message", "-m", "")
+      commit("")
       last = commit("last\n\n#{trailer}")
       out, err, status = run_in_repo("--commits", "#{shas[:base]}..#{last}")
       expect([ status.exitstatus, err ]).to eq([ 1, "" ])
