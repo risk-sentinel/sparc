@@ -1000,8 +1000,15 @@ RSpec.describe ".githooks" do
       write(File.join(fake_bin, "bundle"), "#!/bin/sh\necho \"bundle $*\" >> \"#{log}\"\n", mode: 0o755)
       write(File.join(dir, "bin/rails"), "#!/bin/sh\necho \"rails $*\" >> \"#{log}\"\n", mode: 0o755)
       path = { "PATH" => "#{fake_bin}:#{File.dirname(RbConfig.ruby)}:#{bare_path}" }
+      # A fresh bin/setup runs outside Bundler. Under rspec, Bundler hands its
+      # environment to children (RUBYOPT=-rbundler/setup), and the child then
+      # puts the gem home's bin first on PATH; where that holds a real
+      # `bundle` (rvm, a user gem home) it shadows the fake one above and the
+      # example fails on that machine alone. Unset it, as a new shell would.
+      unbundled = %w[RUBYOPT BUNDLE_BIN_PATH BUNDLE_GEMFILE BUNDLER_SETUP BUNDLER_VERSION].index_with(nil)
 
-      out, err, status = sh(RbConfig.ruby, "bin/setup", "--skip-server", dir: dir, vars: outside_git.merge(path))
+      out, err, status = sh(RbConfig.ruby, "bin/setup", "--skip-server", dir: dir,
+                                                                          vars: outside_git.merge(path, unbundled))
       expect([ status.exitstatus, err ]).to eq([ 0, "" ])
       expect(out).to include("Git hooks not enabled: ")
       expect(tool_log.lines.map(&:chomp)).to eq([ "bundle check", "rails db:prepare", "rails log:clear tmp:clear" ])
