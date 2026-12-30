@@ -17,15 +17,24 @@
 # record # lines, so a commented trailer reaches history like any other, and a
 # second # does not hide it. Prose that names a trailer mid-line is not one.
 #
+# A commit made under an assistant's identity is attribution too, whatever its
+# message says (sparc-27a): --commits and --github-event also test the author
+# and the committer each commit records, the name for the word and the address
+# for the domain. A co-author trailer is tested for the same two, anywhere on
+# its line. The file and stdin modes test text only, so the commit-msg hook
+# does not see the identity a commit is about to record; the PR check does.
+#
 # Usage:
 #   bin/attribution_check [FILE...]              text from the files, or stdin
-#   bin/attribution_check --commits BASE..HEAD   every commit message in the range
+#   bin/attribution_check --commits BASE..HEAD   every commit in the range: its
+#                                                message, author and committer
 #   bin/attribution_check --github-event PATH    a pull_request event: its body, and
 #                                                every commit on the PR (base..head)
 #
 # Exit 0 = clean; 1 = attribution found (each match printed as
-# "<source>:<line>: <text>"; with --github-event, as a GitHub error annotation
-# "::error title=No AI attribution::<source>:<line>: <text>"); 2 = it could
+# "<source>:<line>: <text>", or "<source>: author: <name> <address>" and the
+# same for committer; with --github-event, as a GitHub error annotation
+# "::error title=No AI attribution::<match>"); 2 = it could
 # not check (usage, input, git, a StandardError raised during the check, or a
 # standard library that will not load). Ruby itself exits 1 on an uncaught
 # error, so those are caught and turned into 2, and the commit-msg hook can
@@ -60,9 +69,13 @@
 # bare CI runner, outside Bundler.
 
 module AttributionCheck
+  # Who counts as an assistant: the word in a name, or the address.
+  ASSISTANT_NAME = /\bclaude\b/i
+  ASSISTANT_EMAIL = /@anthropic\.com/i
+
   PATTERNS = [
     # A co-author trailer naming an AI assistant or an Anthropic address.
-    /^[\s#]*co-authored-by:.*(?:\bclaude\b|@anthropic\.com)/i,
+    /^[\s#]*co-authored-by:.*(?:#{ASSISTANT_NAME.source}|#{ASSISTANT_EMAIL.source})/i,
     # The assistant's "Generated with Claude Code" footer, with or without the
     # emoji, the link markup, or a particular casing.
     /generated\s+with\s+\[?claude\s+code/i,
@@ -72,14 +85,21 @@ module AttributionCheck
     /^[\s#]*claude-session:/i
   ].freeze
 
+  # What is read of each commit; COMMIT_FIELDS counts git's own line as well.
+  COMMIT_FORMAT = "--format=%x00%H%x00%an%x00%ae%x00%cn%x00%ce%x00%B%x00"
+  COMMIT_FIELDS = 7
+
   module_function
 
+  # Read as UTF-8 whatever the locale (a hook may run with no LANG at all),
+  # and replace invalid bytes rather than fail on them.
+  def utf8(text)
+    text.dup.force_encoding(Encoding::UTF_8).scrub
+  end
+
   def matches(text, source)
-    # Read as UTF-8 whatever the locale (a hook may run with no LANG at all),
-    # and replace invalid bytes rather than fail on them.
-    text = text.dup.force_encoding(Encoding::UTF_8).scrub
     # Plain each/select/map (no filter_map): see the Ruby note above.
-    text.each_line.with_index(1)
+    utf8(text).each_line.with_index(1)
         .select { |line, _number| PATTERNS.any? { |pattern| pattern.match?(line.chomp) } }
         .map { |line, number| "#{source}:#{number}: #{line.chomp}" }
   end
@@ -91,9 +111,32 @@ module AttributionCheck
     out
   end
 
+  # The identity is the one the commit records (%an, not the mailmapped %aN).
+  def identity_matches(role, name, email, source)
+    return [] unless ASSISTANT_NAME.match?(name) || ASSISTANT_EMAIL.match?(email)
+
+    [ "#{source}: #{role}: #{name} <#{email}>" ]
+  end
+
   def commit_matches(range)
-    git("rev-list", "--reverse", range).split.flat_map do |sha|
-      matches(git("log", "-1", "--format=%B", sha), "commit #{sha[0, 12]}")
+    # One git call for the range. Git never prints a NUL that a name, an
+    # address or a message holds, so a NUL separates them. (git commit refuses
+    # a message with one; what git leaves out of a commit object written by hand
+    # with one is not seen here.) rev-list and not log:
+    # log also prints what the user's own settings ask of it (log.showSignature
+    # puts the signer's name here), and --encoding overrides the one setting
+    # rev-list does read. Its own "commit <sha>" line opens each record, and
+    # only a newline follows the last: anything else was not read whole, and is
+    # an error, never a commit passed unread.
+    fields = utf8(git("rev-list", "--reverse", "--encoding=UTF-8", COMMIT_FORMAT, range)).split("\0", -1)
+    rest = fields.pop(fields.size % COMMIT_FIELDS).join
+    raise ArgumentError, "git rev-list answered in a form not known here" unless rest.strip.empty?
+
+    fields.each_slice(COMMIT_FIELDS).flat_map do |_line, sha, author, author_email, committer, committer_email, message|
+      source = "commit #{sha[0, 12]}"
+      identity_matches("author", author, author_email, source) +
+        identity_matches("committer", committer, committer_email, source) +
+        matches(message, source)
     end
   end
 
