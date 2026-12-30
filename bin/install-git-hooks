@@ -20,9 +20,10 @@
 # Git is asked one question, where the app root sits in its work tree, and its
 # answer is not compared with a path worked out here: a path comparison called
 # a real clone "not a work tree" where core.worktree names another directory,
-# or the clone's path is not ASCII and the locale is C. A bare repository also
-# answers "at the top", from anywhere in it, so git says in the same call
-# whether it is one: it has no work tree, and hooks of its own to keep.
+# or the clone's path is not ASCII and the locale is C. Git also answers "at
+# the top" from anywhere in a bare repository or in a clone's .git directory,
+# so it says in the same call whether this is either: neither is a work tree,
+# and each belongs to a repository with hooks of its own to keep.
 
 require "open3"
 
@@ -33,11 +34,12 @@ def skip(reason)
   exit 0
 end
 
-# Two lines: "true" in a bare repository, else "false"; then where the current
-# directory sits in its work tree, "" at the top and "sub/dir/" below it. Only
-# a git that cannot be started means "git is not on PATH".
+# Three lines: whether this is a bare repository, and whether it is inside a
+# .git directory ("true" or "false"); then where the current directory sits in
+# its work tree, "" at the top and "sub/dir/" below it. Only a git that cannot
+# be started means "git is not on PATH".
 def place_in_work_tree
-  Open3.capture3("git", "rev-parse", "--is-bare-repository", "--show-prefix")
+  Open3.capture3("git", "rev-parse", "--is-bare-repository", "--is-inside-git-dir", "--show-prefix")
 rescue Errno::ENOENT
   skip "git is not on PATH."
 end
@@ -45,10 +47,12 @@ end
 Dir.chdir(APP_ROOT) do
   place, err, status = place_in_work_tree
   # A .git that is a link to nothing does not "exist", and is still a clone.
-  abort "bin/install-git-hooks: git cannot open this clone, so the hooks were not enabled.\n#{err}" if
-    !status.success? && (File.exist?(".git") || File.symlink?(".git"))
-  skip "#{APP_ROOT} is not the top of a git work tree (nothing to commit from here)." unless
-    status.success? && place == "false\n\n"
+  if !status.success? && (File.exist?(".git") || File.symlink?(".git"))
+    abort "bin/install-git-hooks: git cannot open this clone, so the hooks were not enabled.\n#{err}"
+  end
+  unless status.success? && place == "false\nfalse\n\n"
+    skip "#{APP_ROOT} is not the top of a git work tree (nothing to commit from here)."
+  end
 
   system("git", "config", "core.hooksPath", ".githooks", exception: true)
 end
