@@ -325,7 +325,7 @@ jobs:
           # during install (githubactions:S8541). Verified semgrep publishes wheels:
           # `pip install --dry-run --only-binary :all: semgrep==1.177.0` exits 0.
           pip3 install --only-binary :all: semgrep==1.177.0
-          semgrep --config p/ruby --config p/rails --sarif --output semgrep-results.sarif ${{ env.RAILS_APP_PATH }}
+          semgrep --config p/ruby --config p/rails --sarif --output semgrep-results.sarif "${RAILS_APP_PATH}"
         continue-on-error: true
 
       - name: Upload Semgrep SARIF to Code Scanning
@@ -532,7 +532,7 @@ jobs:
           sudo cp $(which trivy) /usr/local/bin/trivy
 
       - name: Run Trivy container scan (SARIF)
-        run: trivy image --format sarif --output trivy-container-results.sarif --severity CRITICAL,HIGH --scanners vuln sparc:${{ github.sha }}
+        run: trivy image --format sarif --output trivy-container-results.sarif --severity CRITICAL,HIGH --scanners vuln "sparc:${GITHUB_SHA}"
         continue-on-error: true
 
       # Native JSON as well as the SARIF (#1075). SARIF carries the fixed
@@ -544,7 +544,7 @@ jobs:
       # Same scanner, same image, same severity filter as the SARIF above — this
       # is a second serialisation of one scan, not a second scan.
       - name: Run Trivy container scan (JSON, for fixability)
-        run: trivy image --format json --output trivy-container-results.json --severity CRITICAL,HIGH --scanners vuln sparc:${{ github.sha }}
+        run: trivy image --format json --output trivy-container-results.json --severity CRITICAL,HIGH --scanners vuln "sparc:${GITHUB_SHA}"
         continue-on-error: true
 
       # #1080 — a scan report is evidence only if it describes the artifact that
@@ -573,7 +573,7 @@ jobs:
           fi
           ruby scripts/ci/trivy_selfcheck.rb \
             --report trivy-container-results.json \
-            --image sparc:${{ github.sha }}
+            --image "sparc:${GITHUB_SHA}"
 
       - name: Upload Trivy container SARIF to GitHub Code Scanning
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
@@ -600,7 +600,7 @@ jobs:
         env:
           AWS_REGION: ${{ secrets.AWS_REGION }}
           AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
-        run: trivy image --format template --template "@contrib/asff.tpl" --output trivy-container-asff.json --scanners vuln sparc:${{ github.sha }}
+        run: trivy image --format template --template "@contrib/asff.tpl" --output trivy-container-asff.json --scanners vuln "sparc:${GITHUB_SHA}"
         continue-on-error: true
 
       - name: Run Trivy container scan (CycloneDX for SAF)
@@ -610,7 +610,7 @@ jobs:
         # #873 — this SBOM is retained for the SAF/HDF pipeline and the license
         # inventory, but it is NO LONGER what the Grype gate scans. See the
         # syft step below.
-        run: trivy image --format cyclonedx --output trivy-container-sbom.cdx.json --scanners vuln,license sparc:${{ github.sha }}
+        run: trivy image --format cyclonedx --output trivy-container-sbom.cdx.json --scanners vuln,license "sparc:${GITHUB_SHA}"
         continue-on-error: true
 
       # ── #873 — Syft SBOM for the Grype gate ──────────────────────────────
@@ -1060,7 +1060,7 @@ jobs:
             --out-json license-results/license-inventory.json \
             --out-md   license-results/license-inventory.md \
             --out-merged-sbom license-results/sparc-combined-sbom.cdx.json \
-            --git-sha "${{ github.sha }}"
+            --git-sha "${GITHUB_SHA}"
 
       - name: Append summary to GitHub Step Summary
         if: always()
@@ -1518,9 +1518,9 @@ jobs:
         if: always()
         run: |
           set -uo pipefail
-          COMMIT="${{ github.sha }}"
-          REF="${{ github.ref }}"
-          RUN_URL="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          COMMIT="${GITHUB_SHA}"
+          REF="${GITHUB_REF}"
+          RUN_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
 
           # hdf-name | scanner label | the input that proves it ran
           while IFS='|' read -r name label input; do
@@ -1551,7 +1551,7 @@ jobs:
       - name: Supplement HDF files with OSCAL metadata
         if: always()
         run: |
-          echo "Supplementing HDF files with OSCAL metadata from ${{ env.ORG_METADATA_FILE }}..."
+          echo "Supplementing HDF files with OSCAL metadata from ${ORG_METADATA_FILE}..."
           for hdf_file in hdf-results/*.hdf.json; do
             [ -f "$hdf_file" ] || continue
             echo "  Supplementing $(basename $hdf_file)..."
@@ -1560,7 +1560,7 @@ jobs:
             # and could pull a different version than the install step above.
             saf supplement passthrough write \
               -i "$hdf_file" \
-              -f "${{ env.ORG_METADATA_FILE }}" \
+              -f "${ORG_METADATA_FILE}" \
               -o "$hdf_file" 2>&1 || echo "  Warning: supplement failed for $(basename $hdf_file)"
           done
           echo "  Done. $(ls hdf-results/*.hdf.json 2>/dev/null | wc -l) HDF files processed."
@@ -1677,15 +1677,17 @@ jobs:
 
       - name: Write summary header
         if: always()
+        env:
+          SEMGREP_LABEL: ${{ env.RUN_SEMGREP == 'true' && ' + Semgrep' || '' }}
         run: |
           echo "## Security Scan Results" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "| Setting | Value |" >> $GITHUB_STEP_SUMMARY
           echo "|---------|-------|" >> $GITHUB_STEP_SUMMARY
-          echo "| **SAST Scanners** | Brakeman + CodeQL (always-on)${{ env.RUN_SEMGREP == 'true' && ' + Semgrep' || '' }} |" >> $GITHUB_STEP_SUMMARY
-          echo "| **Fail Severity** | ${{ env.FAIL_ON_SEVERITY }} |" >> $GITHUB_STEP_SUMMARY
-          echo "| **Run ID** | ${{ github.run_id }} |" >> $GITHUB_STEP_SUMMARY
-          echo "| **Git SHA** | ${{ github.sha }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| **SAST Scanners** | Brakeman + CodeQL (always-on)${SEMGREP_LABEL} |" >> $GITHUB_STEP_SUMMARY
+          echo "| **Fail Severity** | ${FAIL_ON_SEVERITY} |" >> $GITHUB_STEP_SUMMARY
+          echo "| **Run ID** | ${GITHUB_RUN_ID} |" >> $GITHUB_STEP_SUMMARY
+          echo "| **Git SHA** | ${GITHUB_SHA} |" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "### HDF Files Generated" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
@@ -2325,9 +2327,9 @@ jobs:
           jq -n \
             --arg sid "sparc-application" \
             --arg repo "risk-sentinel/sparc" \
-            --arg run_id "${{ github.run_id }}" \
-            --arg sha "${{ github.sha }}" \
-            --arg ref "${{ github.ref }}" \
+            --arg run_id "${GITHUB_RUN_ID}" \
+            --arg sha "${GITHUB_SHA}" \
+            --arg ref "${GITHUB_REF}" \
             --arg ts "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
             --argjson hdf "$HDF_FILES" \
             --argjson cdefs "$CDEF_FILES" \
@@ -2472,11 +2474,11 @@ jobs:
         run: |
           mkdir -p docs/ci
           DATE=$(date -u +%Y-%m-%d)
-          SHA="${{ github.sha }}"
+          SHA="${GITHUB_SHA}"
           SHORT_SHA=${SHA::7}
 
           # Find all completed workflow runs for this commit SHA
-          RUNS=$(gh api "repos/${{ github.repository }}/actions/runs?head_sha=${SHA}&status=completed&per_page=100" \
+          RUNS=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs?head_sha=${SHA}&status=completed&per_page=100" \
             --jq '.workflow_runs[] | "\(.id),\(.name),\(.run_started_at),\(.updated_at)"')
 
           MAX_TOTAL=0
