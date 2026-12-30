@@ -527,6 +527,68 @@ RSpec.describe "bin/attribution_check" do
       end
     end
 
+    # What the check reads is the commit, not how this user has git show one.
+    describe "under the user's own git settings" do
+      # Signs anything, and names the word when asked to verify, as the real
+      # gpg does for a signer whose name or address holds it.
+      def sign_commits
+        gpg = File.join(@repo, "fake-gpg")
+        File.write(gpg, <<~SH)
+          #!/bin/sh
+          case "$*" in
+            *--verify*) echo 'gpg: Good signature from "C. Monet <claude@example.com>"' >&2; echo '[GNUPG:] GOODSIG 0 C. Monet' ;;
+            *) echo '[GNUPG:] SIG_CREATED D' >&2; printf '%s\n' '-----BEGIN PGP SIGNATURE-----' '' 'eA==' '-----END PGP SIGNATURE-----' ;;
+          esac
+        SH
+        File.chmod(0o755, gpg)
+        { "gpg.format" => "openpgp", "gpg.program" => gpg, "user.signingkey" => "x", "commit.gpgsign" => "true" }.each { |k, v| git("config", k, v) }
+      end
+
+      it "accepts a clean signed commit when git log is set to show signatures" do
+        git("init", "-q", "-b", "main")
+        base = commit("base")
+        sign_commits
+        head = commit("a clean message", committer: [ "C. Monet", "claude@example.com" ])
+        git("config", "log.showSignature", "true")
+        expect(Open3.capture2e("git", "log", "-1", chdir: @repo).first).to include("Good signature")
+
+        out, err, status = run_in_repo("--commits", "#{base}..#{head}")
+        expect([ status.exitstatus, out, err ]).to eq([ 0, "", "" ])
+      end
+
+      it "reports a name that is not ASCII as it is when git log is set to another encoding" do
+        git("init", "-q", "-b", "main")
+        base = commit("base")
+        head = commit("a clean message", committer: [ "Spec", "spec@example.com" ], author: [ "José Claude", "jc@example.com" ])
+        git("config", "i18n.logOutputEncoding", "ISO-8859-1")
+        out, err, status = run_in_repo("--commits", "#{base}..#{head}")
+        expect([ status.exitstatus, err ]).to eq([ 1, "" ])
+        expect(out.dup.force_encoding("UTF-8")).to eq("commit #{head[0, 12]}: author: José Claude <jc@example.com>\n")
+      end
+    end
+
+    it "reads a range of several commits whole, one with an empty message, and an empty range" do
+      shas = build_pr("two\n\n#{trailer}")
+      git("commit", "-q", "--allow-empty", "--allow-empty-message", "-m", "")
+      last = commit("last\n\n#{trailer}")
+      out, err, status = run_in_repo("--commits", "#{shas[:base]}..#{last}")
+      expect([ status.exitstatus, err ]).to eq([ 1, "" ])
+      expect(out.lines.map(&:chomp)).to eq([ "commit #{shas[:second][0, 12]}:3: #{trailer}", "commit #{last[0, 12]}:3: #{trailer}" ])
+
+      out, err, status = run_in_repo("--commits", "#{last}..#{last}")
+      expect([ status.exitstatus, out, err ]).to eq([ 0, "", "" ])
+    end
+
+    it "exits 2, not 0, when git's answer is not in the form it reads" do
+      build_pr("two")
+      fake_bin = File.join(@repo, "fake-bin").tap { |d| Dir.mkdir(d) }
+      File.write(File.join(fake_bin, "git"), "#!/bin/sh\necho 'commit 0123456789ab'\n")
+      File.chmod(0o755, File.join(fake_bin, "git"))
+      out, err, status = run_in_repo("--commits", "main..feature", vars: { "PATH" => "#{fake_bin}:#{ENV.fetch('PATH')}" })
+      expect([ status.exitstatus, out ]).to eq([ 2, "" ])
+      expect(err).to include("git rev-list answered in a form not known here")
+    end
+
     it "exits 2, not 0, when the range cannot be read" do
       build_pr("two")
       _out, err, status = run_in_repo("--commits", "nosuchref..HEAD")

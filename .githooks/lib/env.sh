@@ -10,6 +10,10 @@
 # the user installed them (MacPorts' /opt/local/bin, a custom prefix) without
 # this file naming each location. Only a marked line is read, so a profile
 # that prints anything cannot pollute it; ~0.3 s.
+#
+# A mise shim installs the version it is asked for when mise does not have it.
+# No hook may build a Ruby in mid-commit, not even by asking one its version.
+export MISE_AUTO_INSTALL=false
 login_path=""
 if [ -n "${SHELL:-}" ] && [ -x "$SHELL" ]; then
   login_path=$("$SHELL" -lc 'printf "\nSPARC_LOGIN_PATH=%s\n" "$PATH"' </dev/null 2>/dev/null | sed -n 's/^SPARC_LOGIN_PATH=//p' | tail -n 1)
@@ -31,21 +35,34 @@ cd "$SPARC_ROOT" || exit 1
 # The directory is kept in this work tree's git directory. When the first ruby
 # already matches, or there is no .ruby-version or no ruby that matches, PATH
 # is not touched, and pre-commit says what is missing.
-prefer_project_ruby() {
-  local want dir other= seen=: launcher
-  want=$(sed -n '1{s/^ruby-//;s/[[:space:]]*$//;p;}' .ruby-version 2>/dev/null)
-  [ -n "$want" ] || return 0
+#
+# A launcher already on PATH was put there by a hook that started this one, in
+# this work tree or another (whose project may want another Ruby). It comes
+# off first, so the choice is made among the rubies this machine has: left on,
+# another tree's could stay in front, and this tree's own could be chosen and
+# written to start itself. A trailing slash still names the same directory.
+drop_ruby_launchers() {
+  local dir kept=
+  case $PATH in *sparc-hook-ruby*) ;; *) return 0 ;; esac
   # Split PATH on colons only, and never expand an entry as a glob (-f stays
   # on: every hook wants it, see below).
   local IFS=:
   set -f
   for dir in $PATH; do
+    case $dir in */sparc-hook-ruby | */sparc-hook-ruby/*) ;; *) kept="$kept:$dir" ;; esac
+  done
+  PATH=${kept#:}
+}
+
+prefer_project_ruby() {
+  local want dir other= seen=: launcher
+  want=$(sed -n '1{s/^ruby-//;s/[[:space:]]*$//;p;}' .ruby-version 2>/dev/null)
+  [ -n "$want" ] || return 0
+  # Split as above.
+  local IFS=:
+  set -f
+  for dir in $PATH; do
     [ -n "$dir" ] && [ -x "$dir/ruby" ] || continue
-    # A launcher, this work tree's or another's, on the PATH a hook was handed
-    # by a hook: it is not a Ruby to choose (written to start itself, it would
-    # never return). With anything after the name too: a trailing slash is
-    # the same directory.
-    case $dir in */sparc-hook-ruby | */sparc-hook-ruby/*) continue ;; *) ;; esac
     # The login PATH and the inherited one mostly repeat each other: start
     # each ruby once.
     case $seen in *":$dir:"*) continue ;; *) ;; esac
@@ -91,6 +108,7 @@ write_ruby_launcher() {
   rm -f "$file.$$"
   return 1
 }
+drop_ruby_launchers
 prefer_project_ruby
 
 # The tool versions CI pins, read from the workflow lines that pin them, so
