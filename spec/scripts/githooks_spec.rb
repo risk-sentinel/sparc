@@ -882,9 +882,7 @@ RSpec.describe ".githooks" do
       expect(out).to match(/\AGit hooks not enabled: .* is not the top of a git work tree/)
     end
 
-    it "fails, with git's own error, in a clone git cannot open (never 'not enabled' and carry on)" do
-      dir = plain_copy("install-git-hooks")
-      write(File.join(dir, ".git"), "gitdir: #{File.join(@tmp, 'gone')}\n")
+    def expect_clone_refused(dir)
       out, err, status = sh(RbConfig.ruby, "bin/install-git-hooks", dir: dir, vars: outside_git)
       expect(status.exitstatus).not_to eq(0)
       # git's wording differs from one version to the next: compare with what
@@ -893,6 +891,12 @@ RSpec.describe ".githooks" do
       expect([ git_status.success?, git_says.empty? ]).to eq([ false, false ])
       expect(err).to eq("bin/install-git-hooks: git cannot open this clone, so the hooks were not enabled.\n#{git_says}")
       expect(out).to eq("")
+    end
+
+    it "fails, with git's own error, in a clone git cannot open (never 'not enabled' and carry on)" do
+      dir = plain_copy("install-git-hooks")
+      write(File.join(dir, ".git"), "gitdir: #{File.join(@tmp, 'gone')}\n")
+      expect_clone_refused(dir)
     end
 
     it "says the hooks were not enabled, and exits 0, when git is not on PATH" do
@@ -970,12 +974,7 @@ RSpec.describe ".githooks" do
     it "fails, with git's own error, where .git is a link to nothing" do
       dir = plain_copy("install-git-hooks")
       File.symlink(File.join(@tmp, "gone"), File.join(dir, ".git"))
-      out, err, status = sh(RbConfig.ruby, "bin/install-git-hooks", dir: dir, vars: outside_git)
-      expect(status.exitstatus).not_to eq(0)
-      _out, git_says, git_status = sh("git", "rev-parse", "--show-prefix", dir: dir, vars: outside_git)
-      expect([ git_status.success?, git_says.empty? ]).to eq([ false, false ])
-      expect(err).to eq("bin/install-git-hooks: git cannot open this clone, so the hooks were not enabled.\n#{git_says}")
-      expect(out).to eq("")
+      expect_clone_refused(dir)
     end
 
     it "prints what it always printed when it enables the hooks" do

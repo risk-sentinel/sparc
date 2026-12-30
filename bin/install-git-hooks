@@ -47,10 +47,12 @@ end
 Dir.chdir(APP_ROOT) do
   place, err, status = place_in_work_tree
   # A .git that is a link to nothing does not "exist", and is still a clone.
-  abort "bin/install-git-hooks: git cannot open this clone, so the hooks were not enabled.\n#{err}" if
-    !status.success? && (File.exist?(".git") || File.symlink?(".git"))
-  skip "#{APP_ROOT} is not the top of a git work tree (nothing to commit from here)." unless
-    status.success? && place == "false\nfalse\n\n"
+  if !status.success? && (File.exist?(".git") || File.symlink?(".git"))
+    abort "bin/install-git-hooks: git cannot open this clone, so the hooks were not enabled.\n#{err}"
+  end
+  unless status.success? && place == "false\nfalse\n\n"
+    skip "#{APP_ROOT} is not the top of a git work tree (nothing to commit from here)."
+  end
 
   system("git", "config", "core.hooksPath", ".githooks", exception: true)
 end

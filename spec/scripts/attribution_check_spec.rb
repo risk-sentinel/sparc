@@ -15,6 +15,7 @@ require "json"
 # names CLAUDE.md, .claude/ paths and a claude/ branch, and those must pass.
 RSpec.describe "bin/attribution_check" do
   let(:script) { Rails.root.join("bin/attribution_check").to_s }
+  let(:c_locale) { { "LANG" => "C", "LC_ALL" => "C" } }
 
   def check(text, *args)
     Open3.capture3("ruby", script, *args, stdin_data: text)
@@ -83,8 +84,6 @@ RSpec.describe "bin/attribution_check" do
   end
 
   describe "inputs a git client really sends" do
-    let(:c_locale) { { "LANG" => "C", "LC_ALL" => "C" } }
-
     it "matches under a C locale, with an em dash and an invalid byte in the text" do
       text = "fix: ACME HR — SSP\n\xFF\nCo-Authored-By: Claude <noreply@anthropic.com>\n".b
       out, err, status = Open3.capture3(c_locale, "ruby", script, stdin_data: text, binmode: true)
@@ -432,9 +431,11 @@ RSpec.describe "bin/attribution_check" do
         { base: base_sha, head: commit(message, **who) }
       end
 
+      def check_pr(shas, **) = run_in_repo("--commits", "#{shas[:base]}..#{shas[:head]}", **)
+
       it "rejects a commit authored and committed as an assistant, naming each, with a clean message" do
         shas = one_commit_pr(committer: assistant)
-        out, _err, status = run_in_repo("--commits", "#{shas[:base]}..#{shas[:head]}")
+        out, _err, status = check_pr(shas)
         expect(status.exitstatus).to eq(1)
         expect(out.lines.map(&:chomp)).to eq([ "commit #{shas[:head][0, 12]}: author: Claude <noreply@anthropic.com>",
                                                "commit #{shas[:head][0, 12]}: committer: Claude <noreply@anthropic.com>" ])
@@ -442,14 +443,14 @@ RSpec.describe "bin/attribution_check" do
 
       it "rejects an author whose name holds the word, whatever the address, and names only the author" do
         shas = one_commit_pr(author: [ "claude opus 5 (1M context)", "dev@example.com" ])
-        out, _err, status = run_in_repo("--commits", "#{shas[:base]}..#{shas[:head]}")
+        out, _err, status = check_pr(shas)
         expect(status.exitstatus).to eq(1)
         expect(out.lines.map(&:chomp)).to eq([ "commit #{shas[:head][0, 12]}: author: claude opus 5 (1M context) <dev@example.com>" ])
       end
 
       it "rejects a committer at the assistant's address, whatever the name, and names only the committer" do
         shas = one_commit_pr(committer: [ "Build Agent", "Agent@Anthropic.com" ], author: person)
-        out, _err, status = run_in_repo("--commits", "#{shas[:base]}..#{shas[:head]}")
+        out, _err, status = check_pr(shas)
         expect(status.exitstatus).to eq(1)
         expect(out.lines.map(&:chomp)).to eq([ "commit #{shas[:head][0, 12]}: committer: Build Agent <Agent@Anthropic.com>" ])
       end
@@ -459,7 +460,7 @@ RSpec.describe "bin/attribution_check" do
       # trailer naming them already is.
       it "rejects a person whose name holds the word as a word, as the co-author test already does" do
         shas = one_commit_pr(author: [ "Jean-Claude Dupont", "jc@example.com" ])
-        out, _err, status = run_in_repo("--commits", "#{shas[:base]}..#{shas[:head]}")
+        out, _err, status = check_pr(shas)
         expect(status.exitstatus).to eq(1)
         expect(out.lines.map(&:chomp)).to eq([ "commit #{shas[:head][0, 12]}: author: Jean-Claude Dupont <jc@example.com>" ])
         _out, _err, trailer_status = check("fix\n\nCo-authored-by: Jean-Claude Dupont <jc@example.com>\n")
@@ -468,7 +469,7 @@ RSpec.describe "bin/attribution_check" do
 
       it "names the identity before the message lines of the same commit" do
         shas = one_commit_pr("two\n\n#{trailer}", author: assistant)
-        out, _err, status = run_in_repo("--commits", "#{shas[:base]}..#{shas[:head]}")
+        out, _err, status = check_pr(shas)
         expect(status.exitstatus).to eq(1)
         expect(out.lines.map(&:chomp)).to eq([ "commit #{shas[:head][0, 12]}: author: Claude <noreply@anthropic.com>",
                                                "commit #{shas[:head][0, 12]}:3: #{trailer}" ])
@@ -493,14 +494,14 @@ RSpec.describe "bin/attribution_check" do
       it "tests the identity the commit records, not the one a .mailmap shows in its place" do
         shas = one_commit_pr(author: assistant)
         File.write(File.join(@repo, ".mailmap"), "Spec <spec@example.com> Claude <noreply@anthropic.com>\n")
-        out, _err, status = run_in_repo("--commits", "#{shas[:base]}..#{shas[:head]}")
+        out, _err, status = check_pr(shas)
         expect(status.exitstatus).to eq(1)
         expect(out.lines.map(&:chomp)).to eq([ "commit #{shas[:head][0, 12]}: author: Claude <noreply@anthropic.com>" ])
       end
 
       it "reads a name that is not ASCII under a C locale, and still names an assistant beside it" do
         shas = one_commit_pr(committer: assistant, author: [ "José Müller", "jm@example.com" ])
-        out, err, status = run_in_repo("--commits", "#{shas[:base]}..#{shas[:head]}", vars: { "LANG" => "C", "LC_ALL" => "C" })
+        out, err, status = check_pr(shas, vars: c_locale)
         expect([ status.exitstatus, err ]).to eq([ 1, "" ])
         expect(out.lines.map(&:chomp)).to eq([ "commit #{shas[:head][0, 12]}: committer: Claude <noreply@anthropic.com>" ])
       end
@@ -521,7 +522,7 @@ RSpec.describe "bin/attribution_check" do
       }.each do |label, who|
         it "accepts #{label} as author and committer" do
           shas = one_commit_pr(committer: who)
-          out, _err, status = run_in_repo("--commits", "#{shas[:base]}..#{shas[:head]}")
+          out, _err, status = check_pr(shas)
           expect([ status.exitstatus, out ]).to eq([ 0, "" ])
         end
       end

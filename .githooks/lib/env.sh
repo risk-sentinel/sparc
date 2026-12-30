@@ -55,7 +55,7 @@ drop_ruby_launchers() {
 }
 
 prefer_project_ruby() {
-  local want dir other= seen=: launcher
+  local want dir seen=: launcher
   want=$(sed -n '1{s/^ruby-//;s/[[:space:]]*$//;p;}' .ruby-version 2>/dev/null)
   [ -n "$want" ] || return 0
   # Split as above.
@@ -69,11 +69,9 @@ prefer_project_ruby() {
     seen="$seen$dir:"
     # --disable=all: no RubyGems and no RUBYOPT, so the answer is quick and
     # is the interpreter's own.
-    if [ "$("$dir/ruby" --disable=all -e 'print RUBY_VERSION' 2>/dev/null)" != "$want" ]; then
-      other=1
-      continue
-    fi
-    [ -n "$other" ] || return 0
+    [ "$("$dir/ruby" --disable=all -e 'print RUBY_VERSION' 2>/dev/null)" = "$want" ] || continue
+    # The first ruby there is: PATH is right as it stands.
+    [ "$seen" != ":$dir:" ] || return 0
     # cd and pwd: git may answer with a relative path, and PATH needs a whole
     # one (CDPATH emptied: with one set, cd can go elsewhere and print where).
     # A path holding a colon cannot be a PATH entry at all.
