@@ -119,8 +119,10 @@ module AttributionCheck
   end
 
   def commit_matches(range)
-    # One git call for the range. NUL cannot occur in a name, an address or a
-    # message, so it separates them whatever they hold. rev-list and not log:
+    # One git call for the range. Git never prints a NUL that a name, an
+    # address or a message holds, so a NUL separates them. (git commit refuses
+    # a message with one; what git leaves out of a commit object written by hand
+    # with one is not seen here.) rev-list and not log:
     # log also prints what the user's own settings ask of it (log.showSignature
     # puts the signer's name here), and --encoding overrides the one setting
     # rev-list does read. Its own "commit <sha>" line opens each record, and

@@ -967,6 +967,17 @@ RSpec.describe ".githooks" do
       expect(git!("config", "--get-all", "core.hooksPath").lines).to eq([ "their-hooks\n" ])
     end
 
+    # Beside a .git that is a bare repository, git's other two answers are the
+    # ones it gives at the top of a work tree.
+    it "leaves a bare repository alone when it is the .git of the directory the copy sits in" do
+      dir = copy_bins(File.join(@tmp, "container"), "install-git-hooks")
+      git!("init", "-q", "--bare", File.join(dir, ".git"))
+      out, err, status = sh(RbConfig.ruby, "bin/install-git-hooks", dir: dir)
+      expect([ status.exitstatus, err ]).to eq([ 0, "" ])
+      expect(out).to match(/\AGit hooks not enabled: .* is not the top of a git work tree/)
+      expect(sh("git", "config", "--get", "core.hooksPath", dir: dir).first).to eq("")
+    end
+
     it "enables the hooks in a clone under a non-ASCII path, in a C locale too" do
       expect_hooks_enabled(own_clone("Café"), vars: { "LANG" => "C", "LC_ALL" => "C" })
     end
