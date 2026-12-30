@@ -115,18 +115,28 @@ RSpec.describe "Admin settings (#1303)", type: :request do
         expect(stamps).to include(%w[2026-11-05 15:20:42])
       end
 
-      it "counts users by status, narrows by tab and keeps the search" do
-        create(:user, email: "sam.active@example.com")
-        create(:user, email: "sam.suspended@example.com", status: "suspended")
-        create(:user, email: "other@example.com", status: "suspended")
-        get admin_users_path(q: "sam")
+      # The search reads email, display_name, first_name and last_name, which
+      # the factory fills from Faker. Every user here gets fixed values for all
+      # four, so only the two "sam." users can match (sparc-1vt: under seed 9283
+      # the admin's random email was samantha@…).
+      context "when searching" do
+        def unmatched_names = { display_name: "Pat Lee", first_name: "Pat", last_name: "Lee" }
 
-        expect([ tab_count("all"), tab_count("active"), tab_count("suspended") ]).to eq([ 2, 1, 1 ])
-        get page.at_css("[data-testid=status-tab][data-tab=suspended]")["href"]
-        # Read the cells' text: an email carries a <wbr> after its "@" (#1349).
-        listed = page.css(".sparc-list-card tbody td:first-child").map { _1.text.strip }
-        expect(listed).to eq([ "sam.suspended@example.com" ])
-        expect(page.css("[data-testid=filter-token]").map { _1.text.squish }).to eq([ "search: sam" ])
+        let(:admin) { create(:user, :admin, email: "admin@example.com", **unmatched_names) }
+
+        it "counts users by status, narrows by tab and keeps the search" do
+          create(:user, email: "sam.active@example.com", **unmatched_names)
+          create(:user, email: "sam.suspended@example.com", status: "suspended", **unmatched_names)
+          create(:user, email: "other@example.com", status: "suspended", **unmatched_names)
+          get admin_users_path(q: "sam")
+
+          expect([ tab_count("all"), tab_count("active"), tab_count("suspended") ]).to eq([ 2, 1, 1 ])
+          get page.at_css("[data-testid=status-tab][data-tab=suspended]")["href"]
+          # Read the cells' text: an email carries a <wbr> after its "@" (#1349).
+          listed = page.css(".sparc-list-card tbody td:first-child").map { _1.text.strip }
+          expect(listed).to eq([ "sam.suspended@example.com" ])
+          expect(page.css("[data-testid=filter-token]").map { _1.text.squish }).to eq([ "search: sam" ])
+        end
       end
 
       it "counts organizations by status" do
@@ -162,7 +172,9 @@ RSpec.describe "Admin settings (#1303)", type: :request do
 
       it "searches roles and boundaries" do
         create(:authorization_boundary, name: "Findable ATO", status: "active")
-        create(:authorization_boundary, name: "Hidden ATO")
+        # The search also reads the description, which the factory fills from
+        # Faker; a fixed one keeps "Hidden ATO" out on every seed (sparc-1vt).
+        create(:authorization_boundary, name: "Hidden ATO", description: "A draft boundary")
         get admin_authorization_boundaries_path(q: "Findable")
         # The table, not the page: the header's switcher lists every boundary.
         rows = page.css("tbody tr").map { _1.text.squish }.join(" ")
