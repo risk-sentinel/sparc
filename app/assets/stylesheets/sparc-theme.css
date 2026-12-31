@@ -1043,7 +1043,7 @@ code {
    the pairing was missing.
    Black works for both warning values this theme defines — #f39c12 (9.4:1) and
    the lighter #f6e05e — whereas white fails on both. `.badge.bg-warning` is
-   0,2,0 and this file loads after the Bootstrap CDN link, so no !important. */
+   0,2,0 and this file loads after Bootstrap's stylesheet, so no !important. */
 .badge.bg-warning {
   color: #000;
 }
@@ -2484,7 +2484,7 @@ button.sparc-heatmap-badge { border: 0; }
 /* ── Help Center / User Guides (#784) ──────────────────────────────────────
    In-app rendering of the wiki User Guides. Cards on the index; typographic
    polish for the rendered Markdown body (headings, lists, tables, images,
-   Mermaid) so guides match SPARC styling and stay readable in light + dark. */
+   diagram images) so guides match SPARC styling and stay readable in light + dark. */
 .sparc-guide-card:hover {
   box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.12);
 }

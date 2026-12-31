@@ -36,6 +36,23 @@ RSpec.describe "Vendored front-end libraries (sparc-1iq)" do
     expect(vendored_files.sort).to eq(files.map { _1["path"] }.sort)
   end
 
+  # MIT: the one condition is that the notice travels with the copies.
+  it "keeps each package's licence beside its files, byte-identical to the one recorded" do
+    provenance.fetch("packages").each do |pkg|
+      path = Rails.root.join(pkg.fetch("license_file"))
+      expect(Digest::SHA256.file(path).hexdigest).to eq(pkg.fetch("license_sha256")), path.to_s
+      expect(path.read).to start_with("The MIT License (MIT)")
+    end
+  end
+
+  it "lists each package in the third-party notices" do
+    notices = Rails.root.join("docs/compliance/THIRD_PARTY_NOTICES.md").read
+    provenance.fetch("packages").each do |pkg|
+      expect(notices).to include("`#{pkg['package']}`](https://www.npmjs.com/package/#{pkg['package']}) #{pkg['version']}")
+      expect(notices).to include("`#{pkg['license_file']}`")
+    end
+  end
+
   it "names each file's tarball, its integrity and the file it was copied from" do
     provenance.fetch("packages").each do |pkg|
       expect(pkg["tarball"]).to eq("https://registry.npmjs.org/#{pkg['package']}/-/#{pkg['package']}-#{pkg['version']}.tgz")
@@ -57,5 +74,6 @@ RSpec.describe "Vendored front-end libraries (sparc-1iq)" do
     sri.each do |path, hash|
       expect(Digest::SHA384.base64digest(Rails.root.join(path).binread)).to eq(hash), path
     end
+    expect(sri.keys.sort).to eq(files.map { _1["path"] }.sort)
   end
 end

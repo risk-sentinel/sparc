@@ -6,6 +6,7 @@
 #   bin/render_diagrams          draw each diagram whose source changed, or whose SVG is missing
 #   bin/render_diagrams --all    redraw every diagram
 #   bin/render_diagrams --check  exit 1 if any diagram needs drawing; draws nothing
+#   bin/render_diagrams --help   print this text
 #
 # SPARC's pages ship no Mermaid runtime. A diagram's source is a ```mermaid
 # block in wiki/User-Guide-*.md, or lib/data/diagrams/sources/<name>.mmd for
@@ -33,6 +34,17 @@
 # integrity from `https://registry.npmjs.org/mermaid/<version>`, and the sha256
 # of package/dist/mermaid.min.js), run with --all, look at every diagram on the
 # OSCAL overview and in the help guides, light and dark, and commit.
+
+# Before Rails loads: --help prints the header above, and an argument this
+# script does not know stops it rather than falling through to a redraw.
+OPTIONS = %w[--all --check --help -h].freeze
+unknown = ARGV - OPTIONS
+if unknown.any? || ARGV.intersect?(%w[--help -h])
+  usage = File.readlines(__FILE__).drop(2).drop_while { _1.strip.empty? }.take_while { _1.start_with?("#") }.map { _1.sub(/\A# ?/, "") }.join
+  warn "Unknown argument: #{unknown.join(' ')}\n\n" if unknown.any?
+  (unknown.any? ? $stderr : $stdout).puts(usage)
+  exit(unknown.any? ? 2 : 0)
+end
 
 require_relative "../config/environment"
 require "digest"

@@ -29,9 +29,9 @@
     <% end %>
 
     <%# #936 — without these a browser falls back to /favicon.ico, which did not
-        exist, so a saved SPARC URL showed the generic globe. All same-origin, so
-        the CSP is unchanged: `img_src :self, :data, :https` already covers these
-        files and the data URI inside icon.svg. %>
+        exist, so a saved SPARC URL showed the generic globe. All same-origin:
+        `img_src :self, :data` covers these files and the data URI inside
+        icon.svg. %>
     <%= render "shared/icon_links" %>
     <%= render "shared/link_preview" %>
 

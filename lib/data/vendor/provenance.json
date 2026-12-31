@@ -1,5 +1,5 @@
 {
-  "note": "Front-end libraries SPARC serves itself (sparc-1iq, ADR-0001 on the card): byte-for-byte copies of files from the npm packages below, at the versions the layouts loaded from cdn.jsdelivr.net before. spec/lib/vendored_libraries_spec.rb checks each file's sha256 and that nothing else is vendored. To move to another version: download the package's tarball from registry.npmjs.org, check it against the integrity its registry entry lists, copy each file below from the tarball unchanged, update version, tarball, integrity, license_sha256 and every sha256 here, then run the full suite and the Chrome ui-smoke gate. Each file is a {path, from, sha256} entry so no hash sits right after a name (a secret scanner reads that as a key).",
+  "note": "Front-end libraries SPARC serves itself (sparc-1iq, ADR-0001 on the card): byte-for-byte copies of files from the npm packages below, at the versions the layouts loaded from cdn.jsdelivr.net before. spec/lib/vendored_libraries_spec.rb checks each file's sha256 and that nothing else is vendored. To move to another version: download the package's tarball from registry.npmjs.org, check it against the integrity its registry entry lists, copy each file below from the tarball unchanged, copy its LICENSE unchanged to license_file, update version, tarball, integrity, license_sha256 and every sha256 here, then run the full suite and the Chrome ui-smoke gate. Each file is a {path, from, sha256} entry so no hash sits right after a name (a secret scanner reads that as a key).",
   "packages": [
     {
       "package": "bootstrap",
@@ -7,6 +7,7 @@
       "license": "MIT",
       "tarball": "https://registry.npmjs.org/bootstrap/-/bootstrap-5.3.3.tgz",
       "integrity": "sha512-8HLCdWgyoMguSO9o+aH+iuZ+aht+mzW0u3HIMzVu7Srrpv7EBBxTnrFlSCskwdY1+EOFQSm7uMJhNQHkdPcmjg==",
+      "license_file": "lib/data/vendor/licenses/bootstrap-LICENSE",
       "license_sha256": "8c14611ae41ac6fd543c13349f22188eb12c69b3e59105c5eca3925a8e4eca3e",
       "files": [
         {
@@ -27,6 +28,7 @@
       "license": "MIT",
       "tarball": "https://registry.npmjs.org/cropperjs/-/cropperjs-1.6.2.tgz",
       "integrity": "sha512-nhymn9GdnV3CqiEHJVai54TULFAE3VshJTXSqSJKa8yXAKyBKDWdhHarnlIPrshJ0WMFTGuFvG02YjLXfPiuOA==",
+      "license_file": "lib/data/vendor/licenses/cropperjs-LICENSE",
       "license_sha256": "eb917650781dcf06a60b97cba9b05bf583931ec2d311d8a5548a8dca90a57e0f",
       "files": [
         {

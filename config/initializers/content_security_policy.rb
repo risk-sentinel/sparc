@@ -12,10 +12,11 @@
 # no view or Stimulus-built markup carries a style= attribute, which the CSP
 # would now block. Styles are classes in sparc-theme.css; a style set through
 # the CSSOM (element.style) is not governed by style-src and still applies.
-# Responses that render self-styling content keep 'unsafe-inline' in style-src
-# only, through ONE definition, InlineStyleException: the pages with Mermaid
-# diagrams (the OSCAL overview, the help guides), whose SVGs carry a <style>,
-# and the help 404, a static file with its own <style>.
+# A response that renders self-styling content keeps 'unsafe-inline' in
+# style-src only, through ONE definition, InlineStyleException: today that is
+# the help 404, a static file with its own <style>. (The OSCAL overview and the
+# help guides needed it for Mermaid until sparc-1iq drew their diagrams ahead
+# of time as SVG images.)
 # spec/views/inline_style_ratchet_spec.rb holds views at zero (mailers exempt:
 # email is not rendered under this header).
 #

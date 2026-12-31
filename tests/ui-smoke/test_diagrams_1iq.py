@@ -70,9 +70,11 @@ def test_diagram_draws_on_a_full_load(authed_page, base_url, name, theme):
     shoot(page, f"{name}-{theme}-full")
 
 
+@pytest.mark.parametrize("theme", ["light", "dark"])
 @pytest.mark.parametrize("name", list(PAGES))
-def test_diagram_draws_after_a_turbo_visit(authed_page, base_url, name):
+def test_diagram_draws_after_a_turbo_visit(authed_page, base_url, name, theme):
     page = authed_page
+    use_theme(page, theme)
     record_csp(page)
     page.goto(f"{base_url}/")
     assert page.locator(DIAGRAM).count() == 0, "the starting page should have no diagram"
@@ -83,9 +85,9 @@ def test_diagram_draws_after_a_turbo_visit(authed_page, base_url, name):
     assert page.evaluate("window.__sparcBeforeVisit === true"), (
         f"{name} was reached by a full load, not Turbo"
     )
-    assert_diagram_drawn(page, f"{name} after a Turbo visit")
+    assert_diagram_drawn(page, f"{name} after a Turbo visit ({theme})")
     assert_no_csp_violations(page, during=f"a Turbo visit to {name}")
-    shoot(page, f"{name}-turbo")
+    shoot(page, f"{name}-{theme}-turbo")
 
 
 def test_help_drawer_shows_the_diagram(authed_page, base_url):

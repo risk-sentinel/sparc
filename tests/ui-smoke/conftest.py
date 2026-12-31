@@ -455,13 +455,17 @@ def _same_origin(a: str, b: str) -> bool:
 
 
 @pytest.fixture(autouse=True)
-def _no_third_party_requests(request):
-    """Fail a browser test if a SPARC page fetched anything from another origin."""
-    if "context" not in request.fixturenames:
+def _no_third_party_requests(request, monkeypatch):
+    """Fail a browser test if a SPARC page fetched anything from another origin.
+
+    Every context the test uses is watched: pytest-playwright's `context`, and
+    any other the test or a fixture opens with browser.new_context() (as
+    user_authed_page and test_password_recovery do), so no page escapes it.
+    """
+    if "browser" not in request.fixturenames:
         yield
         return
 
-    context = request.getfixturevalue("context")
     third_party: list[str] = []
 
     def _record(req):
@@ -474,7 +478,17 @@ def _no_third_party_requests(request):
         if _same_origin(document, BASE_URL) and not _same_origin(req.url, BASE_URL):
             third_party.append(f"{req.resource_type}: {req.url[:160]} (from {document[:100]})")
 
-    context.on("request", _record)
+    browser = request.getfixturevalue("browser")
+    open_context = browser.new_context
+
+    def _watched_context(*args, **kwargs):
+        ctx = open_context(*args, **kwargs)
+        ctx.on("request", _record)
+        return ctx
+
+    monkeypatch.setattr(browser, "new_context", _watched_context)
+    if "context" in request.fixturenames:
+        request.getfixturevalue("context").on("request", _record)
 
     yield
 

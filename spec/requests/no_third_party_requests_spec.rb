@@ -13,7 +13,9 @@ require "rails_helper"
 RSpec.describe "No third-party requests (sparc-1iq)", type: :request do
   # The link relations a browser fetches without being asked. A canonical or
   # alternate link is only a pointer and is not fetched.
-  def fetched_rels = %w[stylesheet modulepreload preload prefetch icon apple-touch-icon manifest]
+  # preconnect and dns-prefetch fetch nothing, but they open a connection to the
+  # origin they name, which is a request to a third party all the same.
+  def fetched_rels = %w[stylesheet modulepreload preload prefetch icon apple-touch-icon manifest preconnect dns-prefetch]
 
   def page
     Nokogiri::HTML(response.body)
@@ -23,7 +25,8 @@ RSpec.describe "No third-party requests (sparc-1iq)", type: :request do
   def fetched_urls(doc)
     urls = doc.css("script[src]").map { _1["src"] }
     urls += doc.css("link[href]").select { (_1["rel"].to_s.split & fetched_rels).any? }.map { _1["href"] }
-    urls += doc.css("img[src], source[src], iframe[src], embed[src], video[src], audio[src]").map { _1["src"] }
+    urls += doc.css("img[src], source[src], iframe[src], embed[src], video[src], audio[src], input[type=image][src], track[src]").map { _1["src"] }
+    urls += doc.xpath("//*[local-name()='image' or local-name()='use' or local-name()='feImage']").flat_map { [ _1["href"], _1["xlink:href"] ] }
     urls += doc.css("video[poster]").map { _1["poster"] }
     urls += doc.css("object[data]").map { _1["data"] }
     urls += doc.css("img[srcset], source[srcset]").flat_map { _1["srcset"].split(",").map { |c| c.strip.split(/\s+/).first } }
@@ -91,6 +94,31 @@ RSpec.describe "No third-party requests (sparc-1iq)", type: :request do
       include_examples "loads nothing from a third party"
     end
 
+    # sparc-1iq (owner, 2026-12-31): an avatar is served through SPARC's storage
+    # proxy. The redirect route would send the browser to the storage service,
+    # which on S3 is the bucket's own origin.
+    context "with an avatar" do
+      let(:avatar) { Rails.root.join("app/assets/images/sparc_admin.jpg") }
+
+      before do
+        user = create(:user)
+        user.avatar.attach(io: File.open(avatar), filename: "avatar.jpg", content_type: "image/jpeg")
+        sign_in_as(user)
+        get "/"
+      end
+
+      it "shows it from SPARC itself, answering with the image rather than a redirect" do
+        srcs = page.css("img").map { _1["src"] }.grep(%r{/rails/active_storage/})
+        expect(srcs).not_to be_empty, "the page shows no avatar, so this check would prove nothing"
+        expect(srcs).to all(start_with("/rails/active_storage/blobs/proxy/"))
+
+        get srcs.first
+        expect(response).to have_http_status(:ok)
+        expect(response.media_type).to eq("image/jpeg")
+        expect(response.body.b).to eq(File.binread(avatar))
+      end
+    end
+
     context "on a list page" do
       before { get ssp_documents_path }
 
@@ -113,6 +141,19 @@ RSpec.describe "No third-party requests (sparc-1iq)", type: :request do
       before { get help_guide_path(slug) }
 
       include_examples "loads nothing from a third party"
+    end
+
+    # Every guide, not one: a guide's Markdown may carry an image of its own,
+    # and the sanitiser lets an https: src through.
+    it "loads nothing from a third party in any guide's body" do
+      slugs = UserGuideLibrary.all.map(&:slug)
+      expect(slugs.size).to eq(16)
+      offenders = slugs.flat_map do |s|
+        get help_guide_path(s)
+        expect(response).to have_http_status(:ok)
+        fetched_urls(page).select { third_party?(_1) }.map { "#{s}: #{_1}" }
+      end
+      expect(offenders).to eq([])
     end
 
     context "in the help drawer" do
