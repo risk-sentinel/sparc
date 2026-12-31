@@ -159,6 +159,24 @@ RSpec.describe "Api::V1 control mapping export (#1154)", type: :request do
       expect(response).to have_http_status(:not_modified)
     end
 
+    it "answers 304 to the weak form of its ETag (#1416)" do
+      get path, headers: headers
+      get path, headers: headers.merge("If-None-Match" => "W/#{response.headers["ETag"]}")
+
+      expect(response).to have_http_status(:not_modified)
+    end
+
+    # Outside the exports the tag is Rack's own and already weak, and Rack
+    # compares it as text: a W/ dropped there would lose the 304 (#1416).
+    it "leaves the weak ETag of an ordinary endpoint working" do
+      get "/api/v1/control_mappings", headers: headers
+      etag = response.headers["ETag"]
+      expect(etag).to start_with("W/")
+
+      get "/api/v1/control_mappings", headers: headers.merge("If-None-Match" => etag)
+      expect(response).to have_http_status(:not_modified)
+    end
+
     it "answers 200 with a new ETag when an entry changes, even one that bypassed touch" do
       get path, headers: headers
       etag = response.headers["ETag"]
