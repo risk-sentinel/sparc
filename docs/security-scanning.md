@@ -11,6 +11,11 @@ SPARC uses a unified GitHub Actions workflow (`.github/workflows/security.yml`) 
 | `schedule` | Daily at 09:17 UTC, on `main` |
 | `workflow_dispatch` | Manual trigger with configurable inputs |
 
+`.github/workflows/scheduled-scans.yml` adds two things to the daily run:
+
+- It starts the same scan on `release-v1`, through 2027-02-01. GitHub runs a schedule on the default branch only.
+- Two hours later it looks at that day's scan of each branch. If the scan did not succeed, or never started, it opens a GitHub issue assigned to the owner, or comments on the one already open for that branch.
+
 ## Configurable Inputs (workflow_dispatch)
 
 | Input | Default | Description |

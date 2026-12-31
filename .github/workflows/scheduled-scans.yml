@@ -1,0 +1,91 @@
+# What security.yml's daily schedule does not do itself (sparc-svsm):
+#
+#   v1     start the same scan on release-v1. GitHub runs a schedule on the
+#          default branch only, and v1 is supported through 2027-02-01.
+#   alert  two hours later, look at today's scan of each branch. If it did not
+#          succeed, or there is none, open an issue assigned to the owner: one per
+#          branch, and a comment on it while it is open.
+#
+# The alert reads the runs instead of using `workflow_run`, which does not fire for
+# a run that GITHUB_TOKEN started, and never fires for a scan that did not start.
+#
+# NIST SP 800-53 Rev 5: RA-5 (vulnerability scanning), CA-7 (continuous
+# monitoring), SI-2 (flaw remediation).
+name: Scheduled scans
+
+on:
+  schedule:
+    - cron: '47 9 * * *'    # v1: half an hour after security.yml's own run on main
+    - cron: '47 11 * * *'   # alert
+
+permissions: {}
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+  V1_LAST_DAY: '2027-02-01'
+
+jobs:
+  v1:
+    if: github.event.schedule == '47 9 * * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write        # start security.yml on release-v1
+    steps:
+      - name: Start the scan of release-v1
+        run: |
+          if [[ "$(date -u +%F)" > "$V1_LAST_DAY" ]]; then
+            echo "::warning::v1 support ended on $V1_LAST_DAY; no scan started. Remove v1 from this workflow."
+            exit 0
+          fi
+          gh workflow run security.yml --ref release-v1
+
+  alert:
+    if: github.event.schedule == '47 11 * * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { branch: main, event: schedule }
+          - { branch: release-v1, event: workflow_dispatch }
+    permissions:
+      actions: read         # today's run and its job names
+      issues: write         # open the issue, or comment on it
+    steps:
+      - name: Check today's scan of ${{ matrix.branch }}
+        env:
+          BRANCH: ${{ matrix.branch }}
+          EVENT: ${{ matrix.event }}
+          OWNER: clem-field
+        run: |
+          set -euo pipefail
+          today=$(date -u +%F)
+          if [[ "$BRANCH" == release-v1 && "$today" > "$V1_LAST_DAY" ]]; then exit 0; fi
+
+          run=$(gh run list --workflow security.yml --branch "$BRANCH" --event "$EVENT" --limit 1 \
+            --json databaseId,createdAt,status,conclusion,url)
+          run=$(jq -c --arg today "$today" '[.[] | select(.createdAt | startswith($today))][0] // empty' <<< "$run")
+
+          if [ -z "$run" ]; then
+            body="No scan of $BRANCH started on $today."
+          else
+            result=$(jq -r 'if .status == "completed" then .conclusion else .status end' <<< "$run")
+            if [ "$result" = success ]; then echo "$BRANCH: success"; exit 0; fi
+            failed=$(gh run view "$(jq -r .databaseId <<< "$run")" --json jobs \
+              --jq '.jobs[] | select(.status != "completed" or (.conclusion | IN("success", "skipped", "neutral") | not)) | "- " + .name')
+            body=$(printf 'Run: %s\nResult: %s\n\nJobs that did not succeed:\n%s' \
+              "$(jq -r .url <<< "$run")" "$result" "${failed:-none listed; see the run}")
+          fi
+
+          title="Daily security scan failed on $BRANCH"
+          # `gh issue list --author app/github-actions` does not find the bot's issues.
+          open=$(gh api --paginate "repos/$GH_REPO/issues?state=open&per_page=100" \
+            | jq -rs --arg title "$title" '[add[] | select(.user.login == "github-actions[bot]" and .title == $title)][0].number // empty')
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body "$body"
+          else
+            gh issue create --title "$title" --assignee "$OWNER" --body "$body"
+          fi
