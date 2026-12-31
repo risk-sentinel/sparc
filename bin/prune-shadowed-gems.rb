@@ -36,9 +36,9 @@
 # Safety rule
 # -----------
 # A gem is removed only when the bundle contains the SAME gem at a version >=
-# the Ruby-shipped one. Anything with no bundle counterpart is left alone, and
-# KEEP_ALWAYS is an explicit backstop for gems the toolchain needs outside
-# Bundler.
+# the Ruby-shipped one. Anything with no bundle counterpart is left alone, except
+# the few named in PRUNE_UNUSED_GEMS below, and KEEP_ALWAYS is an explicit
+# backstop for gems the toolchain needs outside Bundler.
 
 require "rubygems"
 require "fileutils"
@@ -89,6 +89,17 @@ GEMSPEC_EXT = ".gemspec"
 # before allowlisting any further gem.
 PRUNE_DEFAULT_GEMS = %w[resolv].freeze
 
+# Bundled gems removed although the production bundle has no copy, by explicit
+# name. A name belongs here only if nothing at runtime loads the gem.
+#
+# debug: Ruby 3.4.13 ships 1.11.0, which GHSA-7r39-x8rp-x2hf and
+# GHSA-wg5r-4h8f-3w25 (critical, fixed in 1.11.2) affect. The Gemfile has debug
+# for development and test only, and config/initializers/debug.rb requires it only
+# if the bundle loaded it. A debugger has no use in this image, so it stays out
+# whatever version Ruby ships. The cost: `rdbg`, and `debug` inside irb, do not
+# work in the container.
+PRUNE_UNUSED_GEMS = %w[debug].freeze
+
 spec_dirs = Dir.glob("/usr/local/lib/ruby/gems/*/specifications")
 abort "prune-shadowed-gems: no Ruby gem specifications directory found" if spec_dirs.empty?
 
@@ -125,6 +136,17 @@ spec_dirs.each do |spec_dir|
     begin
       shipped = Gem::Version.new(version)
     rescue ArgumentError
+      next
+    end
+
+    if PRUNE_UNUSED_GEMS.include?(name)
+      # Nothing replaces this one, so its compiled extension and commands go too.
+      commands = Gem::Specification.load(spec).executables
+      FileUtils.rm_rf(Dir.glob(File.join(File.dirname(spec_dir), "extensions", "*", "*", base)))
+      FileUtils.rm_f(commands.map { |command| File.join("/usr/local/bin", command) })
+      FileUtils.rm_rf(File.join(gem_root, base))
+      FileUtils.rm_f(spec)
+      removed << "#{base} (not used at runtime, #{commands.join(', ')} removed too)"
       next
     end
 
@@ -200,7 +222,7 @@ spec_dirs.each do |spec_dir|
   end
 end
 
-puts "prune-shadowed-gems: removed #{removed.size} shadowed gem(s)"
+puts "prune-shadowed-gems: removed #{removed.size} gem(s)"
 removed.each { |r| puts "  - #{r}" }
 puts "prune-shadowed-gems: cleared #{kept.size} cached .gem archive(s)"
 
