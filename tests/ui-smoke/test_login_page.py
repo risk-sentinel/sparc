@@ -11,7 +11,7 @@ None of these require authentication.
 
 from __future__ import annotations
 
-from helpers import csp_violations, record_csp, same_origin
+from helpers import accept_consent_banner, csp_violations, record_csp, same_origin
 
 
 def test_login_page_loads(page):
@@ -46,6 +46,11 @@ def test_sso_submit_not_blocked_by_csp_form_action(page, context, base_url):
     )
     record_csp(page)
     page.goto("/login")
+    # A configured consent banner hides the sign-in card until Proceed, as it
+    # does for a real user. sparc-1iq: until Bootstrap was served by SPARC, the
+    # route above aborted it (a CDN request), so neither the banner nor the
+    # card was styled and the buttons were reachable without Proceed.
+    accept_consent_banner(page)
 
     sso = page.get_by_role("button", name="Sign in with GitHub")
     if sso.count() == 0:
