@@ -437,8 +437,8 @@ findings:
         That image is three base
         updates older; those moved package versions and added no package
     - description: SPARC opens no SQLite database, so no user can supply one; its database is PostgreSQL, no
-        code in app/, lib/ or bin/ and no gem in Gemfile.lock references sqlite, and config/ mentions it
-        once, in a comment in config/deploy.yml (checked 2026-12-31)
+        code in app/, lib/ or bin/ references sqlite, Gemfile.lock has no sqlite gem, which the SQLite
+        adapter that activerecord ships would need, and config/ mentions it once, in a comment in config/deploy.yml (checked 2026-12-31)
     kev_checked: '2026-12-31'
     kev_listed: false
 - cve_id: rb/csrf-protection-disabled
