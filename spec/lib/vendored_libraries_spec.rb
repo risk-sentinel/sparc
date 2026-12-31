@@ -80,7 +80,7 @@ RSpec.describe "Vendored front-end libraries (sparc-1iq)" do
 
   # The CDN tags carried these sha384s as their integrity attributes; the
   # vendored files are the very bytes those tags accepted.
-  it "serves the bytes the CDN tags' integrity hashes accepted" do
+  it "vendors the bytes the CDN tags' integrity hashes accepted" do
     sri = {
       "vendor/assets/stylesheets/bootstrap.min.css" => "QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH",
       "vendor/assets/javascripts/bootstrap.bundle.min.js" => "YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz",
