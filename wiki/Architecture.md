@@ -8,6 +8,18 @@ SPARC follows a Rails monolith architecture with Hotwire (Turbo + Stimulus) for 
 
 ---
 
+## Front-end delivery
+
+SPARC's pages make **no automatic third-party requests**. Every script, stylesheet, font and image a page loads comes from the SPARC server itself, so a browser never contacts a CDN, and a deployment with no outbound internet access serves complete pages.
+
+- **Libraries.** JavaScript is loaded through importmap, with no Node build step. Bootstrap 5.3.3 and Cropper.js 1.6.2 are served by SPARC as unchanged copies of their published npm packages. The checksum of each file is recorded in `lib/data/vendor/provenance.json` and checked by the test suite.
+- **Diagrams.** The relationship map on the OSCAL overview and the diagrams in the in-app User Guides are SVG images drawn ahead of time from their Mermaid source, by `bin/render_diagrams`. No diagram library runs in the browser. Each image's alt text comes from the diagram's `accTitle` and `accDescr` lines. To change a guide's diagram, edit its ```` ```mermaid ```` block, then run `bin/render_diagrams` and commit the result. A test fails if a diagram's source and image disagree.
+- **Content-Security-Policy.** Script, style, font and image sources are limited to SPARC's own origin; images may also be `data:` URIs. See [Core Functions](Core-Functions#content-security-policy).
+
+A link the user chooses to follow, such as a link out to this wiki, is not an automatic request. Neither is the redirect to an identity provider to sign in. Requests the server makes, such as OIDC discovery or an operator-configured connection, are covered by their own settings.
+
+---
+
 ## Core Model Hierarchy
 
 Each document type follows a consistent three-level `*Document → *Control → *ControlField` hierarchy. POA&M is the exception: it decomposes into items, risks, observations, and findings.
