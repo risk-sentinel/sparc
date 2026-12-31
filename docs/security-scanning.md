@@ -8,7 +8,7 @@ SPARC uses a unified GitHub Actions workflow (`.github/workflows/security.yml`) 
 |---------|------|
 | `pull_request` | Every PR |
 | `push` to `main` | Every merge to main |
-| `schedule` | Weekly — Mondays at 06:00 UTC |
+| `schedule` | Daily at 09:17 UTC, on `main` |
 | `workflow_dispatch` | Manual trigger with configurable inputs |
 
 ## Configurable Inputs (workflow_dispatch)

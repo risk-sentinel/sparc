@@ -6,7 +6,9 @@ on:
     # Owner 2026-12-12: `main` is v2 and `release-v1` is v1 (until 2027-02-01).
     branches: [ main, release-v1 ]
   schedule:
-    - cron: '0 6 * * 1'  # Every Monday at 06:00 UTC
+    # Daily, so an advisory published against an unchanged image shows up here
+    # before the next PR. After Grype's own daily database build (about 06:20 UTC).
+    - cron: '17 9 * * *'
   workflow_dispatch:
     inputs:
       run_semgrep:
@@ -392,7 +394,7 @@ jobs:
   # evidence with an issue_rules review cadence, but nothing machine-checked it,
   # so it drifted silently — the v1.12.2 audit (#770) found 31 overdue
   # next_review_dates, none flagged by CI. Runs on every trigger (incl. the
-  # weekly schedule) so time-based lapse is caught even without a code change.
+  # daily schedule) so time-based lapse is caught even without a code change.
   # Stdlib-only Ruby; no bundle install needed.
   findings_freshness:
     runs-on: ubuntu-latest
@@ -1735,7 +1737,7 @@ jobs:
       #
       #   * `if: env.FAIL_ON_SEVERITY != 'none'` with FAIL_ON_SEVERITY
       #     defaulting to 'none' (see the env block), so it was inert on push,
-      #     pull_request and the weekly cron — every trigger except a manual
+      #     pull_request and the daily cron — every trigger except a manual
       #     dispatch that overrode it.
       #   * When it did run it ignored threshold.yml entirely and failed on ANY
       #     failed control at any severity, bypassing the sparc-findings.yml
