@@ -6,10 +6,10 @@ require "rails_helper"
 #
 # Until sparc-1iq, Bootstrap, cropperjs and Mermaid came from cdn.jsdelivr.net
 # with an integrity hash on each tag, so the browser refused a file that a
-# compromised CDN served. SPARC now serves the same bytes itself
-# (lib/data/vendor/provenance.json; spec/lib/vendored_libraries_spec.rb checks
-# each sha256), so integrity is checked before the file ships rather than in
-# the browser. What this spec pins is that the page actually uses those copies:
+# compromised CDN served. SPARC now serves its own vendored copies of those
+# files (lib/data/vendor/provenance.json; spec/lib/vendored_libraries_spec.rb
+# checks each sha256, and what is served), so integrity is checked before the
+# file ships rather than in the browser. What this spec pins is that the page actually uses those copies:
 # no tag and no importmap entry points off-site, and each library resolves to
 # SPARC's own fingerprinted asset. Read from the page as rendered, on the
 # sign-in layout and the signed-in one. NIST SI-7, SR-11.

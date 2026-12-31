@@ -62,8 +62,24 @@ RSpec.describe "Vendored front-end libraries (sparc-1iq)" do
     end
   end
 
+  # What the browser receives. The files are npm's bytes; Propshaft serves
+  # them unchanged except one thing: Bootstrap's two files end with a
+  # sourceMappingURL comment naming a .map that is not vendored, and Propshaft
+  # drops the dangling reference (leaving the empty comment), so no browser
+  # asks for a map that is not there. Nothing else may differ.
+  it "serves each file as vendored, less only a dangling source-map reference" do
+    assets = Rails.application.assets.load_path
+    files.each do |f|
+      vendored = Rails.root.join(f["path"]).binread
+      served = assets.find(File.basename(f["path"])).compiled_content.b
+      expect(served).to eq(vendored.sub(/#\s?sourceMappingURL=\S+/, "")), f["path"]
+    end
+    changed = files.reject { assets.find(File.basename(_1["path"])).compiled_content.b == Rails.root.join(_1["path"]).binread }
+    expect(changed.map { _1["path"] }).to eq(%w[vendor/assets/stylesheets/bootstrap.min.css vendor/assets/javascripts/bootstrap.bundle.min.js])
+  end
+
   # The CDN tags carried these sha384s as their integrity attributes; the
-  # copies are the very bytes those tags accepted.
+  # vendored files are the very bytes those tags accepted.
   it "serves the bytes the CDN tags' integrity hashes accepted" do
     sri = {
       "vendor/assets/stylesheets/bootstrap.min.css" => "QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH",

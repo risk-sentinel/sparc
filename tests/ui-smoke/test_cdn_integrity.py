@@ -1,8 +1,9 @@
 """UI smoke: Chrome loads SPARC's own front-end libraries (sparc-1iq).
 
 Until sparc-1iq, Bootstrap and cropperjs came from cdn.jsdelivr.net with an
-integrity hash on each tag. SPARC now serves the same bytes itself
-(lib/data/vendor/provenance.json, checked by spec/lib/vendored_libraries_spec.rb).
+integrity hash on each tag. SPARC now serves its own vendored copies of those
+files (lib/data/vendor/provenance.json, checked by
+spec/lib/vendored_libraries_spec.rb).
 This opens the profile page, where the avatar cropper runs, and has Chrome
 import the cropperjs module through the page's own importmap: the module must
 resolve to SPARC's origin and load. It also checks that Bootstrap's script ran,
