@@ -53,13 +53,32 @@ RSpec.describe UserGuideLibrary do
       expect(html).to include("img-fluid")
     end
 
-    it "converts Mermaid fences to .mermaid divs for the app-wide runtime" do
-      # Find whichever guide ships a mermaid diagram and assert the conversion.
-      mermaid_guide = described_class.all.map { |g| described_class.find(g.slug) }
-                                     .find { |g| g.html.include?('class="mermaid"') }
+    # sparc-1iq — no Mermaid runtime ships: each fence becomes the SVG drawn
+    # ahead of time by bin/render_diagrams, with its accTitle/accDescr as alt.
+    it "replaces each Mermaid fence with its pre-drawn SVG image" do
+      html = described_class.find("administration").html
+      doc = Nokogiri::HTML5.fragment(html)
+      diagram = DiagramLibrary.sources.find { _1.name == "guide-administration-1" }
 
-      expect(mermaid_guide).not_to be_nil, "expected at least one guide with a mermaid diagram"
-      expect(mermaid_guide.html).not_to include("language-mermaid")
+      img = doc.at_css("div.sparc-diagram-frame > img.sparc-diagram")
+      expect(img["src"]).to eq(ActionController::Base.helpers.image_path("diagrams/guide-administration-1.svg"))
+      expect(img["alt"]).to eq(DiagramLibrary.alt_text(diagram.text))
+      expect(img["class"]).to eq("sparc-diagram")
+      expect(html).not_to include("mermaid")
+    end
+
+    it "draws every guide's diagrams as images, none left as Mermaid" do
+      guides = described_class.all.map { described_class.find(_1.slug) }
+      images = guides.sum { Nokogiri::HTML5.fragment(_1.html).css("img.sparc-diagram").size }
+      expect(images).to eq(DiagramLibrary.sources.count { _1.name.start_with?("guide-") })
+      expect(guides.select { _1.html.include?("mermaid") }.map(&:slug)).to eq([])
+    end
+
+    it "shows a fence that was never drawn as its text, rather than an empty image" do
+      html = described_class.send(:markdown_to_html, "```mermaid\nflowchart LR\n  A --> B\n```\n")
+      doc = Nokogiri::HTML5.fragment(html)
+      expect(doc.css("img")).to be_empty
+      expect(doc.at_css("pre.sparc-diagram-undrawn").text).to eq("flowchart LR\n  A --> B")
     end
 
     it "gives tables Bootstrap classes wrapped for responsiveness" do

@@ -1,0 +1,64 @@
+flowchart TB
+    accTitle: OSCAL document relationship map
+    accDescr: A control catalog is imported and tailored by a profile, or baseline. Optional control mappings relate controls from other standards and frameworks to catalogs and profiles. The profile's controls are imported by the SSP and feed component definitions and the assessment plan, and component implementations auto-fill the SSP. The SSP is assessed by the assessment plan, which produces the assessment results, and their unsatisfied findings generate the POA&M. An organization contains authorization boundaries, and each boundary links to its SSP, assessment plan, assessment results and POA&M.
+    subgraph CL["Control Layer"]
+        direction TB
+        Catalog["Control Catalog<br/>(e.g., NIST SP 800-53)"]
+        Profile["Profile / Baseline<br/>(Tailored control selection<br/>+ parameter values)"]
+    end
+
+    subgraph ML["Control Mapping (optional)"]
+        direction TB
+        Sources["Disparate Sources<br/>(Standards, regulations,<br/>frameworks, guidelines)"]
+        ControlMapping["Control Mapping<br/>(Relationships: equivalent,<br/>subset, superset, intersects)"]
+    end
+
+    subgraph IL["Implementation Layer"]
+        direction TB
+        CDEF["Component Definition<br/>(Reusable security<br/>implementations)"]
+        SSP["System Security Plan<br/>(System characteristics,<br/>control implementations)"]
+    end
+
+    subgraph AL["Assessment Layer"]
+        direction TB
+        SAP["Assessment Plan<br/>(Scope, methods, schedule)"]
+        SAR["Assessment Results<br/>(Findings, observations,<br/>risks, evidence)"]
+        POAM["Plan of Action & Milestones<br/>(Remediation tracking)"]
+    end
+
+    subgraph EL["Enterprise"]
+        direction TB
+        Org["Organization"]
+        AB["Authorization Boundary<br/>(ATO Package root)"]
+    end
+
+    Catalog -- "Imported &<br/>tailored by" --> Profile
+    Sources -. "Source & target<br/>catalogs/profiles" .-> ControlMapping
+    ControlMapping -. "Maps relationships<br/>between controls" .-> Catalog
+    ControlMapping -. "Maps relationships<br/>between controls" .-> Profile
+    Profile -- "Baseline controls<br/>imported by" --> SSP
+    Profile -- "Controls feed into" --> CDEF
+    Profile -- "Controls feed into" --> SAP
+    CDEF -- "Component implementations<br/>auto-fill" --> SSP
+    SSP -- "Assessed by" --> SAP
+    SAP -- "Produces" --> SAR
+    SAR -- "Unsatisfied findings<br/>generate" --> POAM
+    Org -- "Contains" --> AB
+    AB -- "Links to" --> SSP
+    AB -- "Links to" --> SAP
+    AB -- "Links to" --> SAR
+    AB -- "Links to" --> POAM
+
+    classDef control fill:#1a3348,stroke:#3498db,stroke-width:1px,color:#85c1e9
+    classDef impl fill:#1a3a2a,stroke:#27ae60,stroke-width:1px,color:#82e0aa
+    classDef assess fill:#3a2510,stroke:#e67e22,stroke-width:1px,color:#f0b27a
+    classDef enterprise fill:#2a1a3a,stroke:#8e44ad,stroke-width:1px,color:#bb8fce
+    classDef mapping fill:#2c3340,stroke:#f39c12,stroke-width:1px,color:#f9e79f
+    classDef sources fill:#2c3e50,stroke:#5d6d7e,stroke-width:1px,color:#aab7b8
+
+    class Catalog,Profile control
+    class CDEF,SSP impl
+    class SAP,SAR,POAM assess
+    class Org,AB enterprise
+    class ControlMapping mapping
+    class Sources sources

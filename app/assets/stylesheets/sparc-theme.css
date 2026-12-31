@@ -2534,9 +2534,15 @@ button.sparc-heatmap-badge { border: 0; }
   max-width: 100%;
   margin: 1rem auto;
 }
-.sparc-guide-content .mermaid {
+/* sparc-1iq — a diagram is an SVG image drawn ahead of time (DiagramLibrary).
+   It keeps its drawn size and shrinks to fit a narrower column. */
+.sparc-diagram-frame {
   text-align: center;
   margin: 1.5rem 0;
+}
+.sparc-diagram {
+  max-width: 100%;
+  height: auto;
 }
 .sparc-guide-content .table-responsive { margin-bottom: 1rem; }
 
@@ -2570,8 +2576,7 @@ button.sparc-heatmap-badge { border: 0; }
   overflow-x: auto;
 }
 
-.sparc-help-drawer .sparc-guide-content img,
-.sparc-help-drawer .sparc-guide-content .mermaid svg {
+.sparc-help-drawer .sparc-guide-content img {
   max-width: 100%;
   height: auto;
 }
@@ -5585,6 +5590,3 @@ table.sparc-viewer-changes, table.sparc-viewer-errors { table-layout: fixed; wid
 
 /* An empty baseline cell's dash. */
 .sparc-color-ddd { color: #ddd; }
-
-/* The help drawer's stand-in for a Mermaid diagram (#1109, HelpHelper). */
-.sparc-guide-diagram-link { margin: 0.75rem 0; font-size: 0.9rem; }

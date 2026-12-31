@@ -3,14 +3,13 @@
 # #1109 — the ONE definition of "this response may use inline <style>".
 #
 # style-src carries no 'unsafe-inline' (config/initializers/content_security_policy.rb).
-# A few responses render content that styles itself and cannot carry the page
-# nonce:
+# One response renders content that styles itself and cannot carry the page
+# nonce: public/404.html, a static file with its own <style> block, which
+# HelpController serves for an unknown guide. (The Mermaid diagrams on the OSCAL
+# overview and the help guides needed it too, until sparc-1iq drew them ahead of
+# time as SVG images.)
 #
-#   * Mermaid diagrams (the OSCAL overview, the help guides): Mermaid writes a
-#     <style> into each SVG it renders and offers no nonce for it;
-#   * public/404.html, a static file with its own <style> block.
-#
-# For those, style-src gains 'unsafe-inline' and LOSES its nonce, because a
+# For it, style-src gains 'unsafe-inline' and LOSES its nonce, because a
 # browser ignores 'unsafe-inline' whenever the directive also carries a nonce.
 # script-src is untouched and keeps its nonce, so scripts stay as strict as on
 # every other page. None of these responses renders user-supplied content.

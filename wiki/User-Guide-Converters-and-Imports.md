@@ -28,6 +28,8 @@ SPARC. Viewing converters is public on most instances; mutations require the
 
 ```mermaid
 flowchart LR
+    accTitle: How converters map rules to controls
+    accDescr: Upstream sources (CCI, AWS Config, Security Hub), DISA STIG XCCDF through the STIG parser, and imported converter definition files all feed the converter registry, which maps rule IDs to NIST control IDs.
     UP[Upstream source: CCI / AWS Config / Security Hub] --> CV[Converter registry]
     STIG[DISA STIG XCCDF] --> PARSE[STIG parser] --> CV
     FILE[Converter definition file] --> IMP[Import] --> CV

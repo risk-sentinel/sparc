@@ -39,6 +39,8 @@ the full permission model.
 
 ```mermaid
 flowchart TD
+    accTitle: Administration areas
+    accDescr: The instance admin manages users, roles and permissions, organizations, service accounts and API tokens, and the audit log. Users and roles meet where an admin assigns instance and boundary roles.
     ADMIN[Instance Admin] --> USERS[Users]
     ADMIN --> ROLES[Roles + permissions]
     ADMIN --> ORGS[Organizations]

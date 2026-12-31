@@ -36,6 +36,8 @@ permissions — see [RBAC](RBAC).
 
 ```mermaid
 flowchart TD
+    accTitle: What a POA&M holds
+    accDescr: SAR findings feed a POA&M document, which holds items, risks, remediations with their milestones, observations, findings and local components, and is published and exported.
     SAR[SAR findings] --> POAM["POA&M document"]
     POAM --> ITEM[Items]
     POAM --> RISK[Risks]

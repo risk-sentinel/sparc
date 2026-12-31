@@ -32,6 +32,8 @@ also see [Administration](User-Guide-Administration).
 
 ```mermaid
 flowchart LR
+    accTitle: Setting up a security key
+    accDescr: Sign in once the usual way and enroll your security key. Next time, tap the key and enter its PIN to sign in.
     A[Sign in once<br/>the usual way] --> B[Enroll your<br/>security key]
     B --> C[Next time: tap key<br/>+ PIN = signed in]
 ```

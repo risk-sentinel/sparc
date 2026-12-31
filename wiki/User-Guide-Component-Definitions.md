@@ -49,6 +49,8 @@ with CDEF permissions — see [RBAC](RBAC).
 
 ```mermaid
 flowchart LR
+    accTitle: Component definition flow
+    accDescr: You create a CDEF and fill its controls by family, or a converter applies controls in bulk. The controls can be attached to an SSP or seed one, and exported as OSCAL or JSON.
     NEW[Create CDEF] --> CTRL[Controls by family]
     CV[Converter] -. bulk apply .-> CTRL
     CTRL --> SSP[Attach to / seed an SSP]

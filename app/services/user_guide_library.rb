@@ -12,8 +12,8 @@ require "kramdown-parser-gfm"
 # never drift from what's published on the wiki.
 #
 # Rendering is deliberately faithful to the rest of the app:
-#   - Mermaid fenced blocks become `<div class="mermaid">` so the app-wide
-#     Mermaid runtime (loaded in the layout) renders them, same as any diagram.
+#   - Mermaid fenced blocks become the SVG image drawn ahead of time from them
+#     (DiagramLibrary, sparc-1iq): SPARC ships no Mermaid runtime.
 #   - Guide image references (`images/foo.png`) are rewritten to `/help/images/foo.png`,
 #     served by HelpController#image straight from wiki/images (CSP img-src :self).
 #   - Cross-guide links (`User-Guide-Something`) become `/help/something`.
@@ -49,6 +49,19 @@ class UserGuideLibrary
 
     def exists?(slug)
       guide_files.any? { |p| slug_for(p) == slug }
+    end
+
+    # sparc-1iq — every ```mermaid block in the guides, as DiagramLibrary
+    # sources named guide-<slug>-<n>. The text is read the same way
+    # convert_mermaid reads it, so both hash the same bytes.
+    def diagram_sources
+      guide_files.flat_map do |path|
+        mermaid_blocks(parse_fragment(kramdown_html(File.read(path)))).each_with_index.map do |code, i|
+          DiagramLibrary::Source.new(name: "guide-#{slug_for(path)}-#{i + 1}",
+                                     location: Pathname.new(path).relative_path_from(Rails.root).to_s,
+                                     text: code.text)
+        end
+      end
     end
 
     # Resolve a guide screenshot by name.
@@ -157,7 +170,7 @@ class UserGuideLibrary
     end
 
     # Tags and attributes the shipped guides actually use. An explicit allowlist
-    # rather than Rails' default set, because the guides need `div.mermaid` and
+    # rather than Rails' default set, because the guides need diagram images and
     # table classes that the default list does not guarantee.
     GUIDE_TAGS = %w[
       h1 h2 h3 h4 h5 h6 p br hr ul ol li dl dt dd strong em b i u s del sup sub
@@ -175,9 +188,16 @@ class UserGuideLibrary
       href src alt title class id colspan rowspan align loading target rel tabindex role aria-label
     ].freeze
 
+    def kramdown_html(md)
+      Kramdown::Document.new(md, input: "GFM", hard_wrap: false).to_html
+    end
+
+    def mermaid_blocks(frag)
+      frag.css("pre > code.language-mermaid")
+    end
+
     def markdown_to_html(md)
-      html = Kramdown::Document.new(md, input: "GFM", hard_wrap: false).to_html
-      frag = parse_fragment(html)
+      frag = parse_fragment(kramdown_html(md))
       convert_mermaid(frag)
       rewrite_images(frag)
       rewrite_links(frag)
@@ -211,19 +231,36 @@ class UserGuideLibrary
       Nokogiri::HTML.fragment(html)
     end
 
-    # ```mermaid fences render as <pre><code class="language-mermaid">…; the
-    # app-wide Mermaid runtime renders <div class="mermaid"> — convert them.
+    # ```mermaid fences render as <pre><code class="language-mermaid">….
+    # sparc-1iq: no Mermaid runtime ships, so each one becomes the SVG that
+    # bin/render_diagrams drew from it (DiagramLibrary). A fence that was never
+    # drawn stays readable as its text, and is logged: the diagram manifest
+    # spec fails on it, so it can only reach a running app by skipping that.
     def convert_mermaid(frag)
-      frag.css("pre > code.language-mermaid").each do |code|
-        div = code.document.create_element("div", class: "mermaid")
-        div.content = code.text
-        code.parent.replace(div)
+      mermaid_blocks(frag).each do |code|
+        diagram = DiagramLibrary.find(code.text)
+        code.parent.replace(diagram ? diagram_node(frag, diagram) : undrawn_node(frag, code.text))
       end
     end
 
-    # images/foo.png -> /help/images/foo.png, responsive + framed.
+    def diagram_node(frag, diagram)
+      div = frag.document.create_element("div", class: "sparc-diagram-frame")
+      div.add_child(frag.document.create_element("img", DiagramLibrary.image_attributes(diagram).transform_keys(&:to_s)))
+      div
+    end
+
+    def undrawn_node(frag, text)
+      Rails.logger.error("[UserGuideLibrary] a Mermaid diagram has no drawn SVG (sha256 " \
+                         "#{DiagramLibrary.digest(text)}); run bin/render_diagrams")
+      pre = frag.document.create_element("pre", class: "sparc-diagram-undrawn")
+      pre.content = text.strip
+      pre
+    end
+
+    # images/foo.png -> /help/images/foo.png, responsive + framed. A diagram's
+    # image already carries its own attributes (convert_mermaid).
     def rewrite_images(frag)
-      frag.css("img").each do |img|
+      frag.css("img:not(.sparc-diagram)").each do |img|
         src = img["src"].to_s
         img["src"] = "#{IMAGE_ROUTE}/#{File.basename(src)}" if src.start_with?("images/")
         img["class"] = "#{img['class']} img-fluid rounded border sparc-guide-img".strip

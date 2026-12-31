@@ -48,6 +48,8 @@ see [RBAC](RBAC). Instance Admins can also manage boundaries under
 
 ```mermaid
 flowchart TD
+    accTitle: What an authorization boundary holds
+    accDescr: A boundary holds environments, team members and their roles, leveraged authorizations, and its SSP, SAP, SAR, POA&M and evidence. Those documents feed the ATO package wizard, which builds a downloadable ATO archive.
     AB[Authorization Boundary] --> ENV[Environments]
     AB --> MEM[Team members + roles]
     AB --> LEV[Leveraged authorizations]

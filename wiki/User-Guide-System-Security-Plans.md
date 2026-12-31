@@ -36,6 +36,8 @@ requires authentication and a role with SSP permissions — see [RBAC](RBAC).
 
 ```mermaid
 stateDiagram-v2
+    accTitle: System security plan lifecycle
+    accDescr: An SSP starts as a draft, from the wizard, an upload or an import. It is enriched with system characteristics, components and users, in progress while you set a status and narrative per control, complete when every control is addressed, and then exported as OSCAL or JSON.
     [*] --> Draft: Wizard / Upload / Import
     Draft --> Enriched: Add system characteristics, components, users
     Enriched --> InProgress: Set status + narrative per control
