@@ -66,13 +66,40 @@ RSpec.describe "bin/attribution_check" do
       "a Claude-Session trailer behind three #" =>
         "fix: a thing\n\n### Claude-Session: 3f0c2a\n",
       "a co-author trailer behind # #" =>
-        "fix: a thing\n\n# # Co-authored-by: Claude <noreply@anthropic.com>\n"
+        "fix: a thing\n\n# # Co-authored-by: Claude <noreply@anthropic.com>\n",
+      "a Claude-Session trailer behind # #" =>
+        "fix: a thing\n\n# # Claude-Session: 3f0c2a\n",
+      "a co-author trailer behind a # and a tab" =>
+        "fix: a thing\n\n#\tCo-authored-by: Claude <noreply@anthropic.com>\n",
+      "a Claude-Session trailer behind a # and a tab" =>
+        "fix: a thing\n\n#\tClaude-Session: 3f0c2a\n"
     }.each do |label, text|
       it "rejects #{label}" do
         out, _err, status = check(text)
         expect(status.exitstatus).to eq(1)
         offending = text.lines.map(&:chomp).reject(&:empty?).last
         expect(out).to include(offending)
+      end
+    end
+
+    # sparc-27a (owner decision 2026-12-25): a character that looks like a
+    # space, like nothing or like a # does not hide a trailer either.
+    {
+      "a Unicode space" =>
+        [ 0x00A0, 0x1680, *0x2000..0x200A, 0x202F, 0x205F, 0x3000 ],
+      "a zero-width space or joiner" =>
+        [ 0x200B, 0x200C, 0x200D, 0x2060, 0xFEFF ],
+      "a fullwidth or small number sign" =>
+        [ 0xFF03, 0xFE5F ]
+    }.each do |label, codepoints|
+      it "rejects both trailers behind #{label}, alone or after a #" do
+        trailers = [ "Co-authored-by: Claude <a@example.com>", "Claude-Session: 3f0c2a" ]
+        lines = codepoints.pack("U*").chars.flat_map do |character|
+          trailers.flat_map { |trailer| [ "#{character}#{trailer}", "# #{character}#{trailer}" ] }
+        end
+        out, _err, status = check(lines.join("\n"))
+        expect(status.exitstatus).to eq(1)
+        expect(out.b.scan(/^stdin:(\d+):/).flatten.map(&:to_i)).to eq((1..lines.size).to_a)
       end
     end
 
@@ -201,6 +228,15 @@ RSpec.describe "bin/attribution_check" do
         "bump rack\n\n# Co-authored-by: dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>\n",
       "prose naming a ## Co-authored-by: Claude trailer mid-line" =>
         "docs: the hook refuses a ## Co-authored-by: Claude trailer\n",
+      # sparc-27a: behind any other character, the line is a quotation or text.
+      "a co-author trailer behind #>" =>
+        "docs: a thing\n\n#> Co-authored-by: Claude <noreply@anthropic.com>\n",
+      "a Claude-Session trailer behind #-" =>
+        "docs: a thing\n\n#- Claude-Session: 3f0c2a\n",
+      "a co-author trailer behind an accented letter" =>
+        "docs: a thing\n\né Co-authored-by: Claude <noreply@anthropic.com>\n",
+      "a human co-author with an accented name, behind a non-breaking space" =>
+        "fix: a thing\n\n\u00A0Co-authored-by: José Núñez <jose@example.com>\n",
       "a Markdown heading naming CLAUDE.md" =>
         "## CLAUDE.md\n",
       "a # line starting with a claude-session- name" =>
