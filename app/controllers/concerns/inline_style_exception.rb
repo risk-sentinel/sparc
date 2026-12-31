@@ -18,7 +18,7 @@
 module InlineStyleException
   extend ActiveSupport::Concern
 
-  STYLE_SOURCES = [ :self, :unsafe_inline, "https://cdn.jsdelivr.net" ].freeze
+  STYLE_SOURCES = [ :self, :unsafe_inline ].freeze
 
   class_methods do
     # Declares the exception for the given actions, with before_action options

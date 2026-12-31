@@ -31,13 +31,17 @@
 
 Rails.application.configure do
   config.content_security_policy do |policy|
-    cdn = "https://cdn.jsdelivr.net"
+    # sparc-1iq (ADR-0001) — a page loads scripts, styles, fonts and images
+    # from SPARC alone: no CDN, and no https: wildcard for images. NIST 800-53
+    # SC-7, SR-11. data: stays only where measured: Bootstrap's and cropper's
+    # stylesheets draw images from data: URIs, and the avatar crop previews a
+    # photo as one. No stylesheet declares an @font-face, so fonts need none.
     policy.default_src :self
-    policy.script_src  :self, cdn
+    policy.script_src  :self
     # NIST 800-53 SI-10 / SC-18 — no inline style attribute is honoured (#1109).
-    policy.style_src   :self, cdn
-    policy.font_src    :self, :data, cdn
-    policy.img_src     :self, :data, :https
+    policy.style_src   :self
+    policy.font_src    :self
+    policy.img_src     :self, :data
     policy.connect_src :self
     policy.object_src  :none
     policy.frame_ancestors :self
