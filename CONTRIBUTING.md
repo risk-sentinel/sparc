@@ -129,14 +129,13 @@ still refused either way. The full test suite is not run from a hook; it stays
 the gate before a PR.
 
 `--no-verify` is not a workaround. The **No AI attribution** check reads the PR
-body and every commit on every PR. The hook is still the only check for some
-commits:
-- CI's RuboCop and Ruff jobs run only when a PR changes the paths their
-  filters in `ci.yml` name, and RuboCop's filter misses `Rakefile` and
-  `config.ru`.
-- CI's gitleaks step does not fail a build (it runs with
-  `continue-on-error`), so `pre-commit` is the only check that refuses a
-  staged secret.
+body and every commit on every PR. CI's RuboCop and Ruff jobs run only
+when a PR changes a path their filters in `ci.yml` name.
+`spec/scripts/ci_filter_coverage_spec.rb` fails if a filter misses a file its
+check inspects, but it runs behind RuboCop's filter: run it locally when you add
+a Ruby file without a `.rb` extension, or a gap may first fail on `main`. Only
+`pre-commit` refuses a staged secret: CI's gitleaks step runs with
+`continue-on-error`.
 
 ## Tests, lint, security
 
