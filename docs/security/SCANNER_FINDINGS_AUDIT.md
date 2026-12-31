@@ -1,8 +1,29 @@
 # Scanner Findings Audit
 
-**Last reviewed:** 2026-12-23 (UBI 10 base 1797938795: glibc and sqlite fixed, one krb5 deferral; see below)
+**Last reviewed:** 2026-12-31 (Ruby's debug gem removed, one sqlite deferral; see below)
 **Cadence:** every major SPARC release (enforced by `docs/dev/issue_rules.md`),
 or whenever a new suppression is added.
+
+> **Ruby's `debug` gem removed; one new sqlite deferral (2026-12-31,
+> sparc-tamg).** The security gate failed on PRs #1507, #1508, #1509 and #1511:
+> trivy-container and grype-container breached. No code change introduced a
+> finding; main's scan of 2026-12-30 had passed.
+>
+> - **Removed:** debug 1.11.0, which Ruby 3.4.13 ships, GHSA-7r39-x8rp-x2hf
+>   (CVE-2026-162279) and GHSA-wg5r-4h8f-3w25 (CVE-2026-162280), both
+>   CRITICAL. Nothing in the image loads it, so
+>   `bin/prune-shadowed-gems.rb` now deletes it, code and gemspec together.
+> - **Deferred, requested for the owner's `/approve-deviation`:** sqlite-libs
+>   3.46.1-8.el10_3 CVE-2026-159452 (HIGH, FTS5 heap overflow). Red Hat rates
+>   it Important and has no RHEL 10 package to take. It is a risk_adjustment
+>   deviation, adjusted to LOW, next review 2027-01-30. No file in the image
+>   links libsqlite3, and there is no sqlite3 CLI. Not in CISA KEV (catalog
+>   2026.12.31).
+>
+> Read from CI's container scan of PR #1507 (security run 52981631045, grype
+> 0.115.0, DB built 2026-12-31 06:20 UTC), which is without the removal: 2
+> Critical, 1 High, 73 Medium, 41 Low. The library check was made on the files
+> of the published `risksentinel/sparc:v2.0.1` (amd64, `38e8448e6bfc`).
 
 > **UBI 10 base 1797938795; one new krb5 deferral (2026-12-23, sparc-85b).**
 > The security gate on #1479 (the rubyzip 3.9.0 fix) failed: grype-container
