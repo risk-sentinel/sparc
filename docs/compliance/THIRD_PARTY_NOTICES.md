@@ -106,6 +106,34 @@ and not itemized individually in the license inventory (the relevant
 | **Used by** | `app/views/shared/_icon_sprite.html.erb` (generated, carries a one-line notice) and `IconHelper#icon` — the navigation icons (1.18.0-rf #1289) |
 | **NIST control alignment** | SR-3 Supply Chain Controls (pinned version, recorded checksums, no runtime CDN) |
 
+### Bootstrap (vendored front-end library)
+
+| Field | Value |
+| --- | --- |
+| **Source** | [`bootstrap`](https://www.npmjs.com/package/bootstrap) 5.3.3, from `https://registry.npmjs.org/bootstrap/-/bootstrap-5.3.3.tgz` |
+| **Source files** | `package/dist/css/bootstrap.min.css`, `package/dist/js/bootstrap.bundle.min.js` (which bundles Popper, MIT), and `package/LICENSE` |
+| **Copyright** | The Bootstrap Authors |
+| **License** | MIT, on the policy allowlist (`license-policy.yml`); the one condition is that the notice travels with the copies |
+| **License text** | `lib/data/vendor/licenses/bootstrap-LICENSE`, verbatim |
+| **Vendored as** | `vendor/assets/stylesheets/bootstrap.min.css` and `vendor/assets/javascripts/bootstrap.bundle.min.js`, byte-for-byte, with provenance (tarball, integrity, sha256 per file and for the licence) in `lib/data/vendor/provenance.json` |
+| **Re-vendor task** | The provenance file's note; `spec/lib/vendored_libraries_spec.rb` pins each sha256 |
+| **Used by** | Both layouts, served by SPARC (sparc-1iq; it loaded from cdn.jsdelivr.net before) |
+| **NIST control alignment** | SC-7, SI-7, SR-11 (pinned version, recorded checksums, no runtime CDN) |
+
+### Cropper.js (vendored front-end library)
+
+| Field | Value |
+| --- | --- |
+| **Source** | [`cropperjs`](https://www.npmjs.com/package/cropperjs) 1.6.2, from `https://registry.npmjs.org/cropperjs/-/cropperjs-1.6.2.tgz` |
+| **Source files** | `package/dist/cropper.esm.js`, `package/dist/cropper.min.css`, and `package/LICENSE` |
+| **Copyright** | Chen Fengyuan |
+| **License** | MIT, on the policy allowlist (`license-policy.yml`); the one condition is that the notice travels with the copies |
+| **License text** | `lib/data/vendor/licenses/cropperjs-LICENSE`, verbatim |
+| **Vendored as** | `vendor/javascript/cropperjs.js` and `vendor/assets/stylesheets/cropper.min.css`, byte-for-byte, with provenance in `lib/data/vendor/provenance.json` |
+| **Re-vendor task** | The provenance file's note; `spec/lib/vendored_libraries_spec.rb` pins each sha256 |
+| **Used by** | The avatar crop on the profile page (`app/javascript/controllers/avatar_crop_controller.js`, #234), served by SPARC (sparc-1iq) |
+| **NIST control alignment** | SC-7, SI-7, SR-11 (pinned version, recorded checksums, no runtime CDN) |
+
 ### FedRAMP consolidated rules — FedRAMP 20x KSI catalog (vendored data)
 
 | Field | Value |

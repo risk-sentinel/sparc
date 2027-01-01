@@ -2,16 +2,18 @@
 
 require "rails_helper"
 
-# #1109 — style-src carries no 'unsafe-inline', with one page excepted.
+# #1109 — style-src carries no 'unsafe-inline', with one static file excepted.
 #
 # The inline-style sweep (#1047, #1109) moved every style= attribute into a
 # class so this directive could lose 'unsafe-inline'. Two halves are checked,
 # in both directions:
 #
-#   * every ordinary page: no 'unsafe-inline' in style-src, and a nonce there
-#     that matches script-src's (Turbo's progress-bar <style> reads it from
-#     csp_meta_tag);
-#   * the OSCAL overview, whose Mermaid diagram writes a <style> into its SVG:
+#   * every page: no 'unsafe-inline' in style-src, and a nonce there that
+#     matches script-src's (Turbo's progress-bar <style> reads it from
+#     csp_meta_tag). This includes the pages that show diagrams (the OSCAL
+#     overview, the help guides, the help drawer) since sparc-1iq: their
+#     diagrams are pre-drawn SVG images, so no Mermaid <style> reaches the page;
+#   * the static help 404 alone keeps the exception (InlineStyleException):
 #     'unsafe-inline' and NO style-src nonce, because a browser ignores
 #     'unsafe-inline' whenever the directive also carries a nonce.
 #
@@ -57,41 +59,39 @@ RSpec.describe "CSP style-src without 'unsafe-inline' (#1109)", type: :request d
     it_behaves_like "a strict style-src"
   end
 
-  describe "the OSCAL overview (Mermaid)" do
+  # sparc-1iq — its relationship map is a pre-drawn SVG image.
+  describe "the OSCAL overview" do
     before do
       sign_in_as(admin)
       get oscal_overview_path
     end
 
-    it "keeps 'unsafe-inline' in style-src and drops the style-src nonce" do
-      style = directive("style-src")
-      expect(style).to include("'unsafe-inline'")
-      expect(nonce_in(style)).to be_nil
+    it "answers and shows its diagram as an image" do
+      expect(response).to have_http_status(:ok)
+      expect(Nokogiri::HTML(response.body).css("img.sparc-diagram").size).to eq(1)
     end
 
-    it "keeps the script-src nonce" do
-      expect(nonce_in(directive("script-src"))).to be_present
-    end
+    it_behaves_like "a strict style-src"
   end
 
-  # Mermaid pages: the help guides draw their diagrams with Mermaid too.
-  describe "a help guide page (Mermaid)" do
+  # sparc-1iq — the help guides show their diagrams as images too.
+  describe "a help guide page" do
     before do
       sign_in_as(admin)
       get help_guide_path("system-security-plans")
     end
 
-    it "keeps 'unsafe-inline' in style-src, drops the style-src nonce, keeps the script-src nonce" do
+    it "answers and shows its diagram as an image" do
       expect(response).to have_http_status(:ok)
-      expect(directive("style-src")).to include("'unsafe-inline'")
-      expect(nonce_in(directive("style-src"))).to be_nil
-      expect(nonce_in(directive("script-src"))).to be_present
+      expect(Nokogiri::HTML(response.body).css("img.sparc-diagram").size).to eq(1)
     end
+
+    it_behaves_like "a strict style-src"
   end
 
   # The drawer is inserted into the page that opened it and runs under THAT
-  # page's CSP, so its own response carries no exception, and its diagrams are
-  # links to the full guide instead (HelpHelper#drawer_guide_html).
+  # page's CSP. Its diagrams are images, which img-src allows, so the drawer
+  # shows them as the full guide does.
   describe "the help drawer variant" do
     before do
       sign_in_as(admin)
@@ -105,9 +105,9 @@ RSpec.describe "CSP style-src without 'unsafe-inline' (#1109)", type: :request d
       expect(nonce_in(directive("style-src"))).to be_present
     end
 
-    it "replaces each Mermaid diagram with a link to the full guide" do
-      expect(response.body).not_to include('class="mermaid"')
-      expect(response.body).to include(HelpHelper::DRAWER_DIAGRAM_LINK_TEXT)
+    it "shows each diagram as its image" do
+      expect(response.body).not_to include("mermaid")
+      expect(Nokogiri::HTML(response.body).css("img.sparc-diagram").size).to eq(1)
     end
   end
 
@@ -120,39 +120,40 @@ RSpec.describe "CSP style-src without 'unsafe-inline' (#1109)", type: :request d
     it_behaves_like "a strict style-src"
   end
 
+  # The static help 404 is the one response that keeps the exception.
+  describe "the help 404" do
+    before do
+      sign_in_as(admin)
+      get help_guide_path("no-such-guide")
+    end
+
+    it "keeps 'unsafe-inline' in style-src, drops the style-src nonce, keeps the script-src nonce" do
+      expect(response).to have_http_status(:not_found)
+      expect(directive("style-src")).to include("'unsafe-inline'")
+      expect(nonce_in(directive("style-src"))).to be_nil
+      expect(nonce_in(directive("script-src"))).to be_present
+    end
+  end
+
   # A Turbo Drive visit swaps the body but keeps the previous document's CSP,
-  # so an exception page is reached, and left, by a full page load.
-  describe "Turbo Drive around an exception page" do
+  # so a page with an exception would have to be reached, and left, by a full
+  # page load. Since sparc-1iq no layout-rendered page has one.
+  describe "Turbo Drive" do
     before { sign_in_as(admin) }
 
     def reload_meta? = response.body.include?('<meta name="turbo-visit-control" content="reload">')
     def drive_off?   = response.body.match?(/<body[^>]*data-turbo="false"/)
 
-    it "loads the OSCAL overview and the guide pages in full, and leaves them in full" do
-      [ oscal_overview_path, help_guide_path("system-security-plans") ].each do |path|
+    it "stays on for the OSCAL overview, the guide pages and the home page" do
+      [ oscal_overview_path, help_guide_path("system-security-plans"), root_path ].each do |path|
         get path
-        expect(reload_meta?).to be(true), "#{path} lacks the turbo-visit-control reload meta"
-        expect(drive_off?).to be(true), "#{path} lacks data-turbo=\"false\" on <body>"
+        expect(reload_meta?).to be(false), "#{path} forces a full reload"
+        expect(drive_off?).to be(false), "#{path} turns Turbo Drive off"
       end
-    end
-
-    it "leaves Turbo Drive on for a strict page" do
-      get root_path
-      expect(reload_meta?).to be(false)
-      expect(drive_off?).to be(false)
     end
 
     it "reloads the static 404 page in full when Turbo renders it" do
       expect(Rails.public_path.join("404.html").read).to include('<meta name="turbo-visit-control" content="reload">')
-    end
-  end
-
-  describe "the overview's exception does not leak" do
-    it "leaves the next request's style-src strict" do
-      sign_in_as(admin)
-      get oscal_overview_path
-      get root_path
-      expect(directive("style-src")).not_to include("'unsafe-inline'")
     end
   end
 end

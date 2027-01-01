@@ -80,9 +80,9 @@ def test_clicking_it_reaches_the_enrich_screen_cleanly(authed_page, base_url):
     # PENDING .../enrich".
     #
     # `networkidle` is the wrong wait here too. The enrich screen is ~31,000 css
-    # px with 150 findings, and per #1087 every page's `load` waits on
-    # cdn.jsdelivr.net, so idle may never arrive. The harness's own `_settle`
-    # treats it as best-effort for the same reason.
+    # px with 150 findings, and idle may never arrive on a page that size (per
+    # #1087 its `load` also waited on cdn.jsdelivr.net until sparc-1iq). The
+    # harness's own `_settle` treats it as best-effort for the same reason.
     page.wait_for_url("**/enrich", timeout=60000)
 
     assert page.url.endswith("/enrich"), f"expected the enrich screen, landed on {page.url}"

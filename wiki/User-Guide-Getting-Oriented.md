@@ -339,6 +339,8 @@ see some documents and not others.
 
 ```mermaid
 flowchart TD
+    accTitle: How SPARC is organized
+    accDescr: An organization holds authorization boundaries. Each boundary holds its environments, its SSP, SAP, SAR and POA&M, its evidence, and its team members with their roles.
     ORG[Organization] --> AB[Authorization Boundary]
     AB --> ENV[Environments]
     AB --> SSP["SSP / SAP / SAR / POA&M"]

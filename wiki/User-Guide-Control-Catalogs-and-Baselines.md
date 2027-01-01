@@ -33,6 +33,8 @@ requires the appropriate role — see [RBAC](RBAC).
 
 ```mermaid
 flowchart LR
+    accTitle: Catalogs and baselines
+    accDescr: The NIST Rev 4 and Rev 5 seed and JSON or XML imports create control catalogs. A catalog feeds baselines (profiles) and can be related to others through control mappings. Baselines feed SSPs, CDEFs and SAPs.
     SEED[NIST Rev 4 / Rev 5 seed] --> CAT[Control Catalog]
     IMP[Import JSON/XML] --> CAT
     CAT --> BASE[Baseline / Profile]

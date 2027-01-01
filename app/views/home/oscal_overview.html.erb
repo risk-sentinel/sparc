@@ -77,7 +77,7 @@
   </div>
 </div>
 
-<%# ── Mermaid Diagram ── %>
+<%# ── Relationship diagram ── %>
 <div class="card">
   <div class="card-body">
     <h5 class="mb-3">Document Relationship Map</h5>
@@ -85,69 +85,7 @@
       Arrows indicate import and traceability relationships between OSCAL document types.
     </p>
 
-    <div class="mermaid">
-flowchart TB
-    subgraph CL["Control Layer"]
-        direction TB
-        Catalog["Control Catalog<br/><small>(e.g., NIST SP 800-53)</small>"]
-        Profile["Profile / Baseline<br/><small>(Tailored control selection<br/>+ parameter values)</small>"]
-    end
-
-    subgraph ML["Control Mapping (optional)"]
-        direction TB
-        Sources["Disparate Sources<br/><small>(Standards, regulations,<br/>frameworks, guidelines)</small>"]
-        ControlMapping["Control Mapping<br/><small>(Relationships: equivalent,<br/>subset, superset, intersects)</small>"]
-    end
-
-    subgraph IL["Implementation Layer"]
-        direction TB
-        CDEF["Component Definition<br/><small>(Reusable security<br/>implementations)</small>"]
-        SSP["System Security Plan<br/><small>(System characteristics,<br/>control implementations)</small>"]
-    end
-
-    subgraph AL["Assessment Layer"]
-        direction TB
-        SAP["Assessment Plan<br/><small>(Scope, methods, schedule)</small>"]
-        SAR["Assessment Results<br/><small>(Findings, observations,<br/>risks, evidence)</small>"]
-        POAM["Plan of Action &amp; Milestones<br/><small>(Remediation tracking)</small>"]
-    end
-
-    subgraph EL["Enterprise"]
-        direction TB
-        Org["Organization"]
-        AB["Authorization Boundary<br/><small>(ATO Package root)</small>"]
-    end
-
-    Catalog -- "Imported &amp;<br/>tailored by" --> Profile
-    Sources -. "Source &amp; target<br/>catalogs/profiles" .-> ControlMapping
-    ControlMapping -. "Maps relationships<br/>between controls" .-> Catalog
-    ControlMapping -. "Maps relationships<br/>between controls" .-> Profile
-    Profile -- "Baseline controls<br/>imported by" --> SSP
-    Profile -- "Controls feed into" --> CDEF
-    Profile -- "Controls feed into" --> SAP
-    CDEF -- "Component implementations<br/>auto-fill" --> SSP
-    SSP -- "Assessed by" --> SAP
-    SAP -- "Produces" --> SAR
-    SAR -- "Unsatisfied findings<br/>generate" --> POAM
-    Org -- "Contains" --> AB
-    AB -- "Links to" --> SSP
-    AB -- "Links to" --> SAP
-    AB -- "Links to" --> SAR
-    AB -- "Links to" --> POAM
-
-    classDef control fill:#1a3348,stroke:#3498db,stroke-width:1px,color:#85c1e9
-    classDef impl fill:#1a3a2a,stroke:#27ae60,stroke-width:1px,color:#82e0aa
-    classDef assess fill:#3a2510,stroke:#e67e22,stroke-width:1px,color:#f0b27a
-    classDef enterprise fill:#2a1a3a,stroke:#8e44ad,stroke-width:1px,color:#bb8fce
-    classDef mapping fill:#2c3340,stroke:#f39c12,stroke-width:1px,color:#f9e79f
-    classDef sources fill:#2c3e50,stroke:#5d6d7e,stroke-width:1px,color:#aab7b8
-
-    class Catalog,Profile control
-    class CDEF,SSP impl
-    class SAP,SAR,POAM assess
-    class Org,AB enterprise
-    class ControlMapping mapping
-    class Sources sources
-    </div>
+    <%# sparc-1iq — drawn ahead of time from lib/data/diagrams/sources/oscal-overview.mmd. %>
+    <div class="sparc-diagram-frame"><%= diagram_image("oscal-overview") %></div>
   </div>
 </div>

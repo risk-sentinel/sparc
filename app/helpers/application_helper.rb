@@ -558,7 +558,10 @@ module ApplicationHelper
     return content_tag(:span, user.initials) unless avatar_file_present?(user)
 
     begin
-      image_tag user.avatar, **options
+      # sparc-1iq — through SPARC's storage proxy, not the redirect route: on
+      # S3 the redirect sends the browser to the bucket's origin, which the CSP
+      # (img-src 'self' data:) blocks, and which is a third-party request.
+      image_tag rails_storage_proxy_path(user.avatar), **options
     rescue StandardError
       content_tag(:span, user.initials)
     end

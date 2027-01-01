@@ -36,6 +36,8 @@ managing federation require specific permissions — see [RBAC](RBAC).
 
 ```mermaid
 flowchart LR
+    accTitle: How sources become authoritative
+    accDescr: A source added at organization or boundary scope goes to the promotion queue; once approved it is an instance-wide authoritative source, which can sync to a federation peer instance. A catalog, baseline or CDEF goes through the review queue and, once approved, is published.
     ADD[Add source: org/boundary scope] --> PQ[Promotion Queue]
     PQ -->|approve| INST[Instance-wide authoritative source]
     DOC[Catalog / Baseline / CDEF] --> RQ[Review Queue] -->|approve| PUB[Published]

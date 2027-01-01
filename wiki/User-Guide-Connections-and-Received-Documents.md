@@ -39,6 +39,8 @@ detail is on [RBAC](RBAC).
 
 ```mermaid
 flowchart LR
+    accTitle: How a received document is handled
+    accDescr: A document arrives when a provider pushes a signed change that SPARC pulls fresh, when SPARC pulls from a connection, or when someone uploads it into a boundary. It is validated for schema and completeness, and one that fails is stored as invalid with its errors shown. One with the same bytes as a version on record is not stored again and is reported as unchanged. Any other is stored, compared with the version in effect, and waits for review, where it is accepted and in effect, responded to and waiting for the provider, or rejected and on record but never in effect. An accepted version is superseded when a later one is accepted.
     H[Provider pushes a signed change] -->|SPARC pulls it fresh| P
     P[Pull from a connection] --> V[Validate: schema + completeness]
     U[Upload into a boundary] --> V

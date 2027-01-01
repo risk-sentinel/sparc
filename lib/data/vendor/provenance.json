@@ -1,0 +1,47 @@
+{
+  "note": "Front-end libraries SPARC serves itself (sparc-1iq, ADR-0001 on the card): byte-for-byte copies of files from the npm packages below, at the versions the layouts loaded from cdn.jsdelivr.net before. Propshaft serves them unchanged except that it drops the sourceMappingURL reference at the end of Bootstrap's two files (their .map files are not vendored). spec/lib/vendored_libraries_spec.rb checks each file's sha256, that nothing else is vendored, and that nothing else differs in what is served. To move to another version: download the package's tarball from registry.npmjs.org, check it against the integrity its registry entry lists, copy each file below from the tarball unchanged, copy its LICENSE unchanged to license_file, update version, tarball, integrity, license_sha256 and every sha256 here, then run the full suite and the Chrome ui-smoke gate. Each file is a {path, from, sha256} entry so no hash sits right after a name (a secret scanner reads that as a key).",
+  "packages": [
+    {
+      "package": "bootstrap",
+      "version": "5.3.3",
+      "license": "MIT",
+      "tarball": "https://registry.npmjs.org/bootstrap/-/bootstrap-5.3.3.tgz",
+      "integrity": "sha512-8HLCdWgyoMguSO9o+aH+iuZ+aht+mzW0u3HIMzVu7Srrpv7EBBxTnrFlSCskwdY1+EOFQSm7uMJhNQHkdPcmjg==",
+      "license_file": "lib/data/vendor/licenses/bootstrap-LICENSE",
+      "license_sha256": "8c14611ae41ac6fd543c13349f22188eb12c69b3e59105c5eca3925a8e4eca3e",
+      "files": [
+        {
+          "path": "vendor/assets/stylesheets/bootstrap.min.css",
+          "from": "package/dist/css/bootstrap.min.css",
+          "sha256": "3c8f27e6009ccfd710a905e6dcf12d0ee3c6f2ac7da05b0572d3e0d12e736fc8"
+        },
+        {
+          "path": "vendor/assets/javascripts/bootstrap.bundle.min.js",
+          "from": "package/dist/js/bootstrap.bundle.min.js",
+          "sha256": "0833b2e9c3a26c258476c46266e6877fc75218625162e0460be9a3a098a61c6c"
+        }
+      ]
+    },
+    {
+      "package": "cropperjs",
+      "version": "1.6.2",
+      "license": "MIT",
+      "tarball": "https://registry.npmjs.org/cropperjs/-/cropperjs-1.6.2.tgz",
+      "integrity": "sha512-nhymn9GdnV3CqiEHJVai54TULFAE3VshJTXSqSJKa8yXAKyBKDWdhHarnlIPrshJ0WMFTGuFvG02YjLXfPiuOA==",
+      "license_file": "lib/data/vendor/licenses/cropperjs-LICENSE",
+      "license_sha256": "eb917650781dcf06a60b97cba9b05bf583931ec2d311d8a5548a8dca90a57e0f",
+      "files": [
+        {
+          "path": "vendor/assets/stylesheets/cropper.min.css",
+          "from": "package/dist/cropper.min.css",
+          "sha256": "23679f552ce73499f817de22b5dcdd9e1e5a1e50cd9d77e34bbd31bf65a85186"
+        },
+        {
+          "path": "vendor/javascript/cropperjs.js",
+          "from": "package/dist/cropper.esm.js",
+          "sha256": "e72099d275b7e4becb14eac76cc22f596f24292b7d3bbf54b8d7a53c9d7fcc73"
+        }
+      ]
+    }
+  ]
+}

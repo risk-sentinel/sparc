@@ -4,17 +4,12 @@
 # Content is the wiki User Guides shipped in the image, so it is offline-capable
 # and versioned with the deployment.
 #
-# NIST SP 800-53: SC-18 — the guide pages relax style-src for Mermaid
-# (InlineStyleException); otherwise informational, no security-critical logic.
+# NIST SP 800-53: SC-18 — only the static help 404 relaxes style-src
+# (InlineStyleException). The guides' diagrams are pre-drawn SVG images since
+# sparc-1iq, so the guide pages and the drawer keep the strict CSP. Otherwise
+# informational, no security-critical logic.
 class HelpController < ApplicationController
   include InlineStyleException
-
-  # #1109 — 14 of the 16 guides carry Mermaid diagrams, which style their SVG
-  # with an inline <style>; see InlineStyleException. Full guide pages only: the
-  # drawer variant is inserted into whatever page opened it and gets THAT page's
-  # CSP, so it swaps each diagram for a link here instead (drawer.html.erb).
-  # NIST 800-53: SC-18.
-  allow_inline_styles only: :show, unless: -> { params[:drawer] == "1" }
 
   # Guide images are static doc assets; skip the password-reset gate so a
   # freshly-seeded admin can still load screenshots (they render inside pages

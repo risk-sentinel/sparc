@@ -955,9 +955,7 @@ Set `FORCE_SSL=false` to disable (e.g., behind a proxy that already handles HTTP
 
 ### Content Security Policy
 
-`config/initializers/content_security_policy.rb` configures CSP in **report-only** mode. Violations appear in the browser console but do not block content. The Bootstrap 5.3 CDN (`cdn.jsdelivr.net`) is allowlisted for scripts, styles, and fonts.
-
-To switch to enforcing mode set `config.content_security_policy_report_only = false`.
+`config/initializers/content_security_policy.rb` configures an **enforcing** CSP: a violation is blocked, and reported to `/security/csp-violations`. Scripts, styles, fonts and images load from SPARC's own origin only; images may also be `data:` URIs. Scripts and styles carry a fresh nonce per request. No CDN is allowlisted, because SPARC serves its front-end libraries itself (see [Architecture](Architecture#front-end-delivery)).
 
 ### Local Development
 

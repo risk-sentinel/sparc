@@ -30,6 +30,8 @@ evidence permissions — see [RBAC](RBAC).
 
 ```mermaid
 flowchart LR
+    accTitle: Evidence and attestations
+    accDescr: An uploaded file becomes an evidence record, which links to controls, carries attestations (an attester and a statement), and supports SSP and SAR narratives.
     UP[Upload evidence file] --> EV[Evidence record]
     EV --> LINK[Link to controls]
     EV --> ATT[Attestation: attester + statement]
