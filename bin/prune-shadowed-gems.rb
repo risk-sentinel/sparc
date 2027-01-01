@@ -36,9 +36,9 @@
 # Safety rule
 # -----------
 # A gem is removed only when the bundle contains the SAME gem at a version >=
-# the Ruby-shipped one. Anything with no bundle counterpart is left alone, and
-# KEEP_ALWAYS is an explicit backstop for gems the toolchain needs outside
-# Bundler.
+# the Ruby-shipped one. Anything with no bundle counterpart is left alone, except
+# the few named in PRUNE_UNUSED_GEMS below, and KEEP_ALWAYS is an explicit
+# backstop for gems the toolchain needs outside Bundler.
 
 require "rubygems"
 require "fileutils"
@@ -89,129 +89,148 @@ GEMSPEC_EXT = ".gemspec"
 # before allowlisting any further gem.
 PRUNE_DEFAULT_GEMS = %w[resolv].freeze
 
-spec_dirs = Dir.glob("/usr/local/lib/ruby/gems/*/specifications")
-abort "prune-shadowed-gems: no Ruby gem specifications directory found" if spec_dirs.empty?
+# Bundled gems removed although the production bundle has no copy, by explicit
+# name. A name belongs here only if nothing at runtime loads the gem.
+#
+# debug: Ruby 3.4.13 ships 1.11.0, which GHSA-7r39-x8rp-x2hf and
+# GHSA-wg5r-4h8f-3w25 (critical, fixed in 1.11.2) affect. The Gemfile has debug
+# for development and test only, and config/initializers/debug.rb requires it only
+# if the bundle loaded it. A debugger has no use in this image, so it stays out
+# whatever version Ruby ships. The cost: `rdbg`, and `debug` inside irb, do not
+# work in the container.
+PRUNE_UNUSED_GEMS = %w[debug].freeze
 
-bundle_specs = Dir.glob("/usr/local/bundle/ruby/*/specifications/*.gemspec").each_with_object({}) do |path, acc|
-  base = File.basename(path, GEMSPEC_EXT)
-  name, version = base.match(/\A(.+)-([0-9][^-]*)\z/)&.captures
-  next unless name && version
+module PruneShadowedGems
+  module_function
 
-  begin
-    v = Gem::Version.new(version)
-  rescue ArgumentError
-    next
-  end
-  acc[name] = v if acc[name].nil? || v > acc[name]
-end
+  def run(prefix = "/usr/local")
+    spec_dirs = Dir.glob("#{prefix}/lib/ruby/gems/*/specifications")
+    abort "prune-shadowed-gems: no Ruby gem specifications directory found" if spec_dirs.empty?
 
-if bundle_specs.empty?
-  abort "prune-shadowed-gems: no bundled gems found under /usr/local/bundle — refusing to run"
-end
+    bundle_specs = newest_in_bundle(prefix)
+    abort "prune-shadowed-gems: no bundled gems found under #{prefix}/bundle — refusing to run" if bundle_specs.empty?
 
-removed = []
-kept    = []
-
-spec_dirs.each do |spec_dir|
-  gem_root = File.join(File.dirname(spec_dir), "gems")
-  cache_dir = File.join(File.dirname(spec_dir), "cache")
-
-  Dir.glob(File.join(spec_dir, "*.gemspec")).sort.each do |spec|
-    base = File.basename(spec, GEMSPEC_EXT)
-    name, version = base.match(/\A(.+)-([0-9][^-]*)\z/)&.captures
-    next unless name && version
-    next if KEEP_ALWAYS.include?(name)
-
-    begin
-      shipped = Gem::Version.new(version)
-    rescue ArgumentError
-      next
+    removed = spec_dirs.flat_map do |spec_dir|
+      prune_bundled_gems(spec_dir, bundle_specs, File.join(prefix, "bin")) + prune_default_gems(spec_dir, bundle_specs)
     end
+    cleared = spec_dirs.sum { |spec_dir| clear_cached_archives(spec_dir) }
 
-    bundled = bundle_specs[name]
-    next if bundled.nil?          # no counterpart — the Ruby copy is the only copy
-    next if bundled < shipped     # bundle is older — do not strand the newer code
-
-    FileUtils.rm_rf(File.join(gem_root, base))
-    FileUtils.rm_f(spec)
-    FileUtils.rm_f(File.join(cache_dir, "#{base}.gem"))
-    removed << "#{base} (shadowed by #{name}-#{bundled})"
+    puts "prune-shadowed-gems: removed #{removed.size} gem(s)"
+    removed.each { |line| puts "  - #{line}" }
+    puts "prune-shadowed-gems: cleared #{cleared} cached .gem archive(s)"
   end
 
-  # Second pass — the allowlisted DEFAULT gems. Same safety rule as above: a
-  # bundle counterpart at an equal-or-newer version, or the copy stays.
-  default_dir = File.join(spec_dir, "default")
-
-  # The stdlib lives at /usr/local/lib/ruby/<abi>, NOT at /usr/local/lib/ruby.
-  # Deriving it by stripping "/gems/<abi>" drops the abi segment and every path
-  # resolves to a file that does not exist — the prune would then remove nothing
-  # and still report success, which is the failure mode this whole script exists
-  # to avoid. Verified against the image: spec_dir
-  # /usr/local/lib/ruby/gems/3.4.0/specifications -> /usr/local/lib/ruby/3.4.0.
-  abi         = File.basename(File.dirname(spec_dir))
-  stdlib_root = File.join(File.dirname(spec_dir).sub(%r{/gems/#{Regexp.escape(abi)}\z}, ""), abi)
-
-  Dir.glob(File.join(default_dir, "*.gemspec")).sort.each do |spec|
-    base = File.basename(spec, GEMSPEC_EXT)
-    name, version = base.match(/\A(.+)-([0-9][^-]*)\z/)&.captures
-    next unless name && version
-    next unless PRUNE_DEFAULT_GEMS.include?(name)
-
-    begin
-      shipped = Gem::Version.new(version)
-    rescue ArgumentError
-      next
+  # [ gemspec path, "name-version", name, version ] for each gemspec in a directory.
+  def gemspecs(dir)
+    Dir.glob(File.join(dir, "*#{GEMSPEC_EXT}")).sort.filter_map do |path|
+      base = File.basename(path, GEMSPEC_EXT)
+      name, version = base.match(/\A(.+)-([0-9][^-]*)\z/)&.captures
+      [ path, base, name, Gem::Version.new(version) ] if name && Gem::Version.correct?(version)
     end
+  end
 
-    bundled = bundle_specs[name]
-    next if bundled.nil?
-    next if bundled < shipped
+  def newest_in_bundle(prefix)
+    Dir.glob("#{prefix}/bundle/ruby/*/specifications").flat_map { |dir| gemspecs(dir) }
+       .group_by { |_path, _base, name, _version| name }
+       .transform_values { |specs| specs.map(&:last).max }
+  end
 
-    # Remove the FILES the gemspec declares, then the gemspec. Paths are
-    # relative to the stdlib root; entries that do not exist on this platform
-    # (the win32 ext) are simply absent and skipped.
+  # False when the bundle has no counterpart (the Ruby copy is the only copy) or
+  # an older one (do not strand the newer code).
+  def shadowed?(name, shipped, bundle_specs)
+    bundle_specs.key?(name) && bundle_specs[name] >= shipped
+  end
+
+  def prune_bundled_gems(spec_dir, bundle_specs, bin_dir)
+    gemspecs(spec_dir).filter_map do |spec, base, name, shipped|
+      next if KEEP_ALWAYS.include?(name)
+
+      if PRUNE_UNUSED_GEMS.include?(name)
+        remove_extension_and_commands(spec, base, bin_dir)
+        reason = "not used at runtime"
+      elsif shadowed?(name, shipped, bundle_specs)
+        reason = "shadowed by #{name}-#{bundle_specs[name]}"
+      else
+        next
+      end
+
+      FileUtils.rm_rf(File.join(File.dirname(spec_dir), "gems", base))
+      FileUtils.rm_f(spec)
+      "#{base} (#{reason})"
+    end
+  end
+
+  # Nothing replaces an unused gem, so its compiled extension and commands go too.
+  def remove_extension_and_commands(spec, base, bin_dir)
+    gemspec = Gem::Specification.load(spec)
+    abort "prune-shadowed-gems: cannot read #{spec}, so its commands are unknown" if gemspec.nil?
+
+    FileUtils.rm_f(gemspec.executables.map { |command| File.join(bin_dir, command) })
+    FileUtils.rm_rf(Dir.glob(File.join(File.dirname(spec, 2), "extensions", "*", "*", base)))
+  end
+
+  # The allowlisted DEFAULT gems. Same safety rule: a bundle counterpart at an
+  # equal-or-newer version, or the copy stays.
+  def prune_default_gems(spec_dir, bundle_specs)
+    # The stdlib lives at /usr/local/lib/ruby/<abi>, NOT at /usr/local/lib/ruby.
+    # Dropping the abi segment makes every path resolve to a file that does not
+    # exist — the prune would then remove nothing and still report success, which
+    # is the failure mode this whole script exists to avoid. Verified against the
+    # image: spec_dir /usr/local/lib/ruby/gems/3.4.0/specifications ->
+    # /usr/local/lib/ruby/3.4.0.
+    abi         = File.basename(File.dirname(spec_dir))
+    stdlib_root = File.join(File.dirname(spec_dir, 3), abi)
+
+    gemspecs(File.join(spec_dir, "default")).filter_map do |spec, base, name, shipped|
+      next unless PRUNE_DEFAULT_GEMS.include?(name) && shadowed?(name, shipped, bundle_specs)
+
+      deleted = remove_stdlib_files(spec, base, stdlib_root)
+      FileUtils.rm_f(spec)
+      "#{base} (DEFAULT gem, shadowed by #{name}-#{bundle_specs[name]}, #{deleted} file(s) removed)"
+    end
+  end
+
+  # Remove the FILES the gemspec declares. Paths are relative to the stdlib root;
+  # entries that do not exist on this platform (the win32 ext) are simply absent
+  # and skipped.
+  def remove_stdlib_files(spec, base, stdlib_root)
     owned   = Array(Gem::Specification.load(spec)&.files)
-    deleted = owned.count do |rel|
-      target = File.join(stdlib_root, rel)
-      next false unless File.file?(target)
-
-      FileUtils.rm_f(target)
-      true
-    end
+    present = owned.map { |rel| File.join(stdlib_root, rel) }.select { |path| File.file?(path) }
 
     # Removing the gemspec while leaving the code would hide the package from
     # scanners and leave the flaw running — the one outcome this must never
-    # produce. If nothing was deleted, the paths are wrong; fail the build.
-    if deleted.zero?
+    # produce. If nothing is there to delete, the paths are wrong; fail the build.
+    if present.empty?
       abort "prune-shadowed-gems: #{base} declared #{owned.size} file(s) but none " \
             "resolved under #{stdlib_root} — refusing to remove the gemspec and " \
             "leave the code behind"
     end
 
-    FileUtils.rm_f(spec)
-    removed << "#{base} (DEFAULT gem, shadowed by #{name}-#{bundled}, #{deleted} file(s) removed)"
+    FileUtils.rm_f(present)
+    present.size
   end
 
-  # Cached .gem archives of gems we kept are build residue: they are never
-  # loaded, and scanners inventory them as installed packages.
-  Dir.glob(File.join(cache_dir, "*.gem")).each do |archive|
-    FileUtils.rm_f(archive)
-    kept << File.basename(archive)
+  # Cached .gem archives are build residue: they are never loaded, and scanners
+  # inventory them as installed packages.
+  def clear_cached_archives(spec_dir)
+    archives = Dir.glob(File.join(File.dirname(spec_dir), "cache", "*.gem"))
+    FileUtils.rm_f(archives)
+    archives.size
   end
 end
 
-puts "prune-shadowed-gems: removed #{removed.size} shadowed gem(s)"
-removed.each { |r| puts "  - #{r}" }
-puts "prune-shadowed-gems: cleared #{kept.size} cached .gem archive(s)"
+if __FILE__ == $PROGRAM_NAME
+  PruneShadowedGems.run
 
-# Prove the gem index still parses after the deletions. A broken index here is a
-# build failure, not a runtime surprise.
-#
-# Deliberately NOT `require`-ing any pruned gem: outside Bundler, /usr/local/bundle
-# is not on GEM_PATH, so a bare require would raise LoadError purely because the
-# bundle is not activated — a false alarm that says nothing about the prune. The
-# real end-to-end check is `bundle check` in the Dockerfile, which resolves the
-# lockfile against the bundle the application actually runs with.
-Gem::Specification.reset
-Gem::Specification.to_a
-puts "prune-shadowed-gems: gem index intact"
+  # Prove the gem index still parses after the deletions. A broken index here is a
+  # build failure, not a runtime surprise.
+  #
+  # Deliberately NOT `require`-ing any pruned gem: outside Bundler, /usr/local/bundle
+  # is not on GEM_PATH, so a bare require would raise LoadError purely because the
+  # bundle is not activated — a false alarm that says nothing about the prune. The
+  # real end-to-end check is `bundle check` in the Dockerfile, which resolves the
+  # lockfile against the bundle the application actually runs with.
+  Gem::Specification.reset
+  Gem::Specification.to_a
+  puts "prune-shadowed-gems: gem index intact"
+end
