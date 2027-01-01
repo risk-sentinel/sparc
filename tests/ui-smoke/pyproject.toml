@@ -42,6 +42,12 @@ dev = [
 visual = [
     "pillow>=10",
 ]
+# sparc-1iq — coverage for script/render_mermaid.py, which runs in this
+# project's environment. ci.yml's Sonar job runs tests/render_diagrams with it:
+#   uv run --project tests/ui-smoke --extra coverage pytest tests/render_diagrams --cov=script
+coverage = [
+    "pytest-cov>=5.0",
+]
 
 [build-system]
 requires = ["setuptools>=68", "wheel"]
