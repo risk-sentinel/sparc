@@ -181,6 +181,31 @@ RSpec.describe "Api::V1 OSCAL document export (#1181)", type: :request do
           expect(response.body).to be_empty
         end
 
+        # #1416: the form a compressing proxy turns the tag into.
+        it "answers 304 to the weak form of its ETag, alone or in a list, and does not re-audit it" do
+          get path, params: { format: "oscal" }, headers: admin_headers
+          weak = "W/#{response.headers["ETag"]}"
+
+          [ weak, %("another", #{weak}), %(W/"another",#{weak}) ].each do |validators|
+            expect {
+              get path, params: { format: "oscal" }, headers: admin_headers.merge("If-None-Match" => validators)
+            }.not_to change { AuditEvent.where(action: cfg[:audit]).count }
+
+            expect(response).to have_http_status(:not_modified), validators
+            expect(response.body).to be_empty
+          end
+        end
+
+        it "answers 200 to the weak form of an ETag the document no longer has" do
+          get path, params: { format: "oscal" }, headers: admin_headers
+          weak = "W/#{response.headers["ETag"]}"
+
+          document.touch(time: 1.minute.from_now)
+          get path, params: { format: "oscal" }, headers: admin_headers.merge("If-None-Match" => weak)
+
+          expect(response).to have_http_status(:ok)
+        end
+
         it "answers 304 on the fields default too" do
           get path, headers: admin_headers
           get path, headers: admin_headers.merge("If-None-Match" => response.headers["ETag"])
@@ -283,6 +308,15 @@ RSpec.describe "Api::V1 OSCAL document export (#1181)", type: :request do
       get path, params: { format: "oscal" }, headers: admin_headers.merge("If-None-Match" => etag)
 
       expect(response).to have_http_status(:not_modified)
+    end
+
+    it "answers 304 to the weak form of its ETag, on the fields default and as OSCAL (#1416)" do
+      [ {}, { format: "oscal" } ].each do |params|
+        get path, params: params, headers: admin_headers
+        get path, params: params, headers: admin_headers.merge("If-None-Match" => "W/#{response.headers["ETag"]}")
+
+        expect(response).to have_http_status(:not_modified), params.inspect
+      end
     end
 
     it "answers 200 with a new ETag once the document changes" do
