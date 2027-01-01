@@ -62,6 +62,9 @@ unchanged document answers **`304 Not Modified`** with an empty body. The tag
 changes when anything in the document changes — including child records such as
 an SSP control or a POA&M item, which do not move the parent's `updated_at`.
 
+The weak form (`W/"…"`) that a compressing proxy turns the tag into matches
+too, as RFC 9110 §13.1.2 requires.
+
 A 304 saves the transfer, not the work: SPARC still builds the document to
 compare. One known exception: a SAR with no assessment end date writes the
 current time into its export, so its bytes — and its ETag — change on every

@@ -31,6 +31,8 @@
 # NIST 800-53: IA-2 (token auth), AC-3/AC-6 (boundary-scoped RBAC, both
 # permissions), CM-8 (component inventory), AU-12 (hdf_system_exported).
 class Api::V1::HdfSystemsController < Api::V1::BaseController
+  include WeakIfNoneMatch
+
   UUID_FORMAT = /\A\h{8}-\h{4}-\h{4}-\h{4}-\h{12}\z/
 
   before_action :set_boundary
@@ -58,6 +60,7 @@ class Api::V1::HdfSystemsController < Api::V1::BaseController
     body = JSON.generate(doc)
 
     response.headers["ETag"] = %("#{Digest::SHA256.hexdigest(body)}")
+    compare_if_none_match_weakly
     return head(:not_modified) if request.fresh?(response)
 
     audit_log("hdf_system_exported", subject: @boundary,

@@ -124,6 +124,14 @@ RSpec.describe "Api::V1::HdfSystems", type: :request do
       expect(response.body).to be_empty
     end
 
+    it "answers 304 to the weak form of its tag, which a compressing proxy sends on (#1416)" do
+      get path, headers: admin_headers
+      get path, headers: admin_headers.merge("If-None-Match" => "W/#{response.headers["ETag"]}")
+
+      expect(response).to have_http_status(:not_modified)
+      expect(response.body).to be_empty
+    end
+
     it "answers 200 with a new tag after the boundary changes" do
       get path, headers: admin_headers
       etag = response.headers["ETag"]

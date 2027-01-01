@@ -113,6 +113,10 @@ class TestExport:
         assert again.status_code == 304, again.text
         assert again.content == b""
 
+        # #1416: the form a compressing proxy turns the tag into.
+        weak = admin_client.get(_path(boundary["id"]), headers={"If-None-Match": f"W/{etag}"})
+        assert weak.status_code == 304, weak.text
+
 
 @pytest.mark.validation
 class TestRefusals:
