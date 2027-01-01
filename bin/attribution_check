@@ -15,7 +15,9 @@
 # The two trailer forms (co-author, session) are matched at the start of a
 # line, after any run of spaces and "#" (sparc-jg4): `git commit -m` and `-F`
 # record # lines, so a commented trailer reaches history like any other, and a
-# second # does not hide it. Prose that names a trailer mid-line is not one.
+# second # does not hide it. Nor does a character that only looks like a space,
+# like nothing or like a # (sparc-27a). Prose that names a trailer mid-line is
+# not one, and neither is a line behind any other character, such as > or -.
 #
 # A commit made under an assistant's identity is attribution too, whatever its
 # message says (sparc-27a): --commits and --github-event also test the author
@@ -73,16 +75,21 @@ module AttributionCheck
   ASSISTANT_NAME = /\bclaude\b/i
   ASSISTANT_EMAIL = /@anthropic\.com/i
 
+  # What may stand in front of a trailer: whitespace, every Unicode space, the
+  # zero-width space and joiners (U+FEFF is the old no-break one), and # with
+  # its fullwidth and small forms.
+  TRAILER_START = /^[\s\p{Zs}\u200B-\u200D\u2060\uFEFF#\uFF03\uFE5F]*/
+
   PATTERNS = [
     # A co-author trailer naming an AI assistant or an Anthropic address.
-    /^[\s#]*co-authored-by:.*(?:#{ASSISTANT_NAME.source}|#{ASSISTANT_EMAIL.source})/i,
+    /#{TRAILER_START.source}co-authored-by:.*(?:#{ASSISTANT_NAME.source}|#{ASSISTANT_EMAIL.source})/i,
     # The assistant's "Generated with Claude Code" footer, with or without the
     # emoji, the link markup, or a particular casing.
     /generated\s+with\s+\[?claude\s+code/i,
     # A Claude Code session or artifact link.
     %r{claude\.ai/code/(?:session_|artifact/)}i,
     # A session trailer.
-    /^[\s#]*claude-session:/i
+    /#{TRAILER_START.source}claude-session:/i
   ].freeze
 
   # What is read of each commit; COMMIT_FIELDS counts git's own line as well.
