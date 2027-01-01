@@ -51,15 +51,17 @@ RSpec.describe "ci.yml path filters" do
     expect(missed_by("app_code", hooks)).to eq([])
   end
 
-  it "runs Ruff for every directory it checks, and for a change to its pinned version" do
+  it "runs Ruff for every path it checks, and for a change to its pinned version" do
     commands = ci.dig("jobs", "python_lint", "steps").filter_map { |step| step["run"] }
     expect(commands).to include(a_string_matching(/ruff==/))
-    # Any argument that exists on disk is a path Ruff checks.
+    # Any argument that exists on disk is a path Ruff checks: a file as itself,
+    # a directory for the Python files in it.
     arguments = commands.flat_map(&:lines).grep(/\bruff check\b/).flat_map(&:split)
-    directories = arguments.select { |argument| root.join(argument).exist? }
-    expect(directories).not_to be_empty
+    checked = arguments.select { |argument| root.join(argument).exist? }
+    expect(checked).not_to be_empty
+    paths = checked.map { |path| root.join(path).directory? ? Pathname(path).join("any.py").to_s : path }
 
-    expect(missed_by("python", directories.map { |dir| "#{dir}/any.py" } + [ ".github/workflows/ci.yml" ])).to eq([])
+    expect(missed_by("python", paths + [ ".github/workflows/ci.yml" ])).to eq([])
   end
 
   # validate-required-checks-sync.yml only warns when a path is in the filter
