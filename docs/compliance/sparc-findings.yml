@@ -404,6 +404,48 @@ findings:
         release-v1 tree and image 2026-12-24 with the same result)
     kev_checked: '2026-12-23'
     kev_listed: false
+- cve_id: CVE-2026-159452
+  package: sqlite-libs
+  installed_version: 3.46.1-8.el10_3
+  fixed_version: none available upstream (not-fixed)
+  severity: HIGH
+  disposition: deferred
+  rationale: 'NEW 2026-12-31 (sparc-tamg): reported by the grype 0.115.0 (DB v6.1.11 built 2026-12-31 06:20 UTC) container scan in CI
+    (security run 52981631045, PR #1507, UBI 10 base release 1797938795), in sqlite-libs 3.46.1-8.el10_3.
+    In SQLite before 3.55.0 built with FTS5, a column-filtered MATCH query over a malformed FTS5 position
+    list writes past a heap buffer in fts5PoslistFilterCallback(), which can run code in the host process;
+    the attacker supplies a crafted database or writes its FTS5 shadow tables (CWE-787; CVSS 3.1 7.8,
+    AV:L/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H). Red Hat, read 2026-12-31: Important, sqlite Affected on RHEL 10,
+    no package to take (the only fix, RHSA-2026:120213, is for Red Hat Hardened Images); UBI 10 baseos
+    serves nothing newer than 3.46.1-8.el10_3 (x86_64 and aarch64 repo metadata read 2026-12-31). Not in
+    CISA KEV (catalog 2026.12.31). NOT INTRODUCED BY A CODE CHANGE: Red Hat published it 2026-12-24 and
+    main''s last scan, on 2026-12-30, passed. Deferred as a POA&M with a risk_adjustment deviation until
+    Red Hat ships a fix, which the next image build then takes; requested for the owner''s approval.'
+  nist_control: si-2
+  reviewed_by: '@clem-field'
+  discovery_date: '2026-12-31'
+  next_review_date: '2027-01-30'
+  deviation:
+    type: risk_adjustment
+    risk_status: deviation-requested
+    adjusted_severity: LOW
+    adjustment_rationale: HIGH grades a process that opens an attacker-supplied SQLite database. Nothing in
+      the image uses SQLite (measured 2026-12-31, below). No fix exists to apply, so the residual is what
+      is being accepted until Red Hat ships one.
+    mitigating_factors:
+    - description: no file in the image links libsqlite3 - the ELF dependency lists of all 342 ELF files name
+        it nowhere (control - they show the pg extension needing libpq), and the name appears only in the
+        library itself, the linker caches, the rpm database and the text of one spec; there is no sqlite3
+        CLI and no sqlite gem (published risksentinel/sparc:v2.0.1, amd64 38e8448e6bfc, measured 2026-12-31).
+        That image is three base
+        updates older; those moved package versions and added no package. Same result on release-v1's
+        published risksentinel/sparc:v1.17.12, built on the same base (344 ELF files, amd64 d7368f28ba7f,
+        measured 2026-12-31)
+    - description: SPARC opens no SQLite database, so no user can supply one; its database is PostgreSQL, no
+        code in app/, lib/ or bin/ references sqlite, Gemfile.lock has no sqlite gem, which the SQLite
+        adapter that activerecord ships would need, and config/ mentions it once, in a comment in config/deploy.yml (checked 2026-12-31)
+    kev_checked: '2026-12-31'
+    kev_listed: false
 - cve_id: rb/csrf-protection-disabled
   package: sparc (application code — CodeQL rb/csrf-protection-disabled)
   installed_version: n/a

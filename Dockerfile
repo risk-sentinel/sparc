@@ -456,6 +456,9 @@ COPY --from=builder /rails /rails
 # the gemspec would falsify the scan rather than harden the image. See the
 # script header and docs/compliance/sparc-findings.yml.
 #
+# The script also removes debug, which nothing at runtime loads; see
+# PRUNE_UNUSED_GEMS there.
+#
 # `bundle check` + a real `bundle exec require` gate the build: a prune that
 # strands the bundle fails here rather than at runtime. Merged with the user
 # setup and the runtime strip below into a single layer (sonar docker:S7031).
