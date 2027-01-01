@@ -471,7 +471,7 @@ COPY --from=builder /rails /rails
 #   * the package manager and what only it uses — microdnf, libdnf, librepo,
 #     libsolv, libmodulemd, librhsm, dnf-data, glib2, gobject-introspection,
 #     json-glib, libpeas1, and rpm itself (rpm, rpm-libs, rpm-sequoia,
-#     lua-libs). An immutable runtime needs none of it: a container that cannot
+#     lua-libs, sqlite-libs). An immutable runtime needs none of it: a container that cannot
 #     install packages cannot have packages installed into it.
 #   * util-linux's libblkid/libmount/libsmartcols/libuuid — their only consumer
 #     is glib2.
@@ -482,7 +482,8 @@ COPY --from=builder /rails /rails
 #
 # `rpm -e --nodeps` because a depsolve refuses (rpm needs the curl binary,
 # librepo needs libcurl); the removal is ONE transaction, so rpm removing itself
-# is its last act. pcre2 STAYS: libselinux and grep load it.
+# is its last act. It still records the removal with sqlite-libs in the same
+# transaction (measured 2027-01-01). pcre2 STAYS: libselinux and grep load it.
 #
 # REMOVING RPM DOES NOT BLIND THE SCANNERS — proven for #1200, reversing the
 # #1001 assumption that it would. Grype and Trivy read the rpm DATABASE file,
@@ -507,7 +508,7 @@ RUN ruby /rails/bin/prune-shadowed-gems.rb \
       curl libcurl-minimal microdnf libdnf librepo libsolv libmodulemd librhsm dnf-data \
       glib2 gobject-introspection json-glib libpeas1 \
       libblkid libmount libsmartcols libuuid \
-      rpm rpm-libs rpm-sequoia lua-libs \
+      rpm rpm-libs rpm-sequoia lua-libs sqlite-libs \
     && rm -rf /var/cache/dnf /var/cache/yum /var/lib/dnf \
     && { test -s /usr/lib/sysimage/rpm/rpmdb.sqlite \
          || { echo "::error::the rpm database is gone — scanners could not inventory this image"; \
@@ -515,7 +516,8 @@ RUN ruby /rails/bin/prune-shadowed-gems.rb \
     && for f in /usr/bin/curl /usr/bin/microdnf /usr/bin/rpm \
                 /usr/lib64/libcurl.so.4 /usr/lib64/libglib-2.0.so.0 \
                 /usr/lib64/libmount.so.1 /usr/lib64/libblkid.so.1 \
-                /usr/lib64/librpm.so.10 /usr/lib64/librpm_sequoia.so.1; do \
+                /usr/lib64/librpm.so.10 /usr/lib64/librpm_sequoia.so.1 \
+                /usr/lib64/libsqlite3.so.0; do \
          [ ! -e "$f" ] || { echo "::error::$f survived the strip"; exit 1; }; \
        done \
     && unresolved=$( { ldd /usr/local/bin/ruby /usr/local/bin/hdf \

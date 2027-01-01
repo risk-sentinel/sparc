@@ -1,8 +1,23 @@
 # Scanner Findings Audit
 
-**Last reviewed:** 2026-12-31 (Ruby's debug gem removed, one sqlite deferral; see below)
+**Last reviewed:** 2027-01-01 (sqlite-libs removed from the image; see below)
 **Cadence:** every major SPARC release (enforced by `docs/dev/issue_rules.md`),
 or whenever a new suppression is added.
+
+> **`sqlite-libs` removed from the image; two deferrals retired (2027-01-01,
+> sparc-9iwm).** Only the package manager links libsqlite3 (rpm, rpm-libs,
+> microdnf, libdnf, libsolv), and the runtime strip already removes that, so
+> the strip now removes sqlite-libs too. CVE-2026-159452 (HIGH) and
+> CVE-2025-70873 (LOW) move to sparc-findings.retired.yml as remediated.
+>
+> Image scans with grype 0.115.0 (DB built 2027-01-01 06:21 UTC) of two arm64
+> builds of main `897a1db8`: 20 sqlite-libs findings without the change
+> (`9d1e5c91d6cb`: 1 High, 18 Medium, 1 Low), 0 with it (`d1421167d23e`).
+> Every other rpm finding is the same on both. The rpm database stays
+> readable: on the pinned base, the same strip leaves 86 packages without the
+> change and 85 with it, and sqlite-libs is the only difference. Trivy lists
+> no finding for sqlite-libs either way, so its evidence is the package list
+> in CI's `trivy-container-sbom.cdx.json`.
 
 > **Ruby's `debug` gem removed; one new sqlite deferral (2026-12-31,
 > sparc-tamg).** The security gate failed on PRs #1507, #1508, #1509 and #1511:

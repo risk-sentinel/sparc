@@ -3926,3 +3926,89 @@ findings:
     kev_listed: false
   verified_absent_on: '2026-12-23'
   verified_by: grype 0.115.0 (DB v6.1.11 built 2026-12-23 06:20 UTC) and Trivy 0.74.0, image scan of sparc:v2.0.2 cde57a5e3d05 (arm64, RHEL 10.3, UBI 10 base release 1797938795), sqlite-libs 3.46.1-8.el10_3
+- cve_id: CVE-2025-70873
+  package: sqlite-libs
+  installed_version: 3.46.1-7.el10_3
+  fixed_version: none available upstream (not-fixed)
+  severity: LOW
+  disposition: remediated
+  rationale: 'REMEDIATED (sparc-9iwm, 2027-01-01). The runtime strip in the Dockerfile removes sqlite-libs: only the package manager linked it, and the strip already removed that. RE-VERIFIED ON UBI 10 (#1200, 2026-09-29). Present as sqlite-libs 3.46.1-6.el10_2 in the UBI 10 image and still not-fixed upstream (grype, Red Hat el10 data); the UBI9 detail below is history. PRESENT IN THE SHIPPING UBI9 IMAGE (RHEL 9.8): sqlite-libs 3.34.1-11.el9_8 [rpm]. No fix is
+    available upstream (not-fixed), so this is a POA&M deferral rather than a waiver; LOW is grype''s grading
+    of these RPMs. Presence re-measured 2026-09-27 (a measurement, not a review): `rpm -q` in a UBI9 image
+    built from PR #1188 reports exactly these versions, and main''s security scan (run 36055248647) still
+    reports the CVE in both trivy and grype. REVIEW RECORD (owner): deferred 2026-08-20 under #1001,
+    release-blocking until fixed or documented as having no upstream fix; re-reviewed 2026-09-04 (accepted to
+    2026-09-25), 2026-09-21 (accepted to 2026-10-19) and 2026-10-20 (accepted to 2026-11-16), each on a grype 0.114.0 scan of the IMAGE, not an
+    SBOM (#862; vulnerability DBs built 2026-09-03, 2026-09-21T06:39:24Z and 2026-10-20T06:29:49Z, the last on sparc:v1.17.2), which found it still present,
+    still not-fixed and unchanged in severity. Re-reviewed 2026-11-16 (accepted to 2026-12-16, inside the 120-day LOW window from discovery) on a grype 0.114.0 scan of the published IMAGE risksentinel/sparc:v1.17.8, amd64 (sha256:2a7cadd6) and arm64 (sha256:5c26674d), not an SBOM (#862; vulnerability DB v6.1.10 built 2026-11-15T06:19:39Z), cross-checked against the grype-container scan in main''s security run 43797398548 the same day, which found sqlite-libs 3.46.1-6.el10_2 still present and still not-fixed, severity unchanged; Red Hat lists sqlite "Fix deferred" on RHEL 10. Not in CISA KEV (catalog 2026.11.13). Re-reviewed 2026-12-15 (sparc-3c9) on a grype 0.115.0 (DB v6.1.10 built 2026-12-15 06:25 UTC) image scan of sparc:v2.0.2 3cc117e5d2fe (arm64, RHEL 10.3, UBI 10 base release 1797228972), not an SBOM (#862): sqlite-libs 3.46.1-7.el10_3 (the build the 2026-12-02 base brought for four other sqlite HIGHs) still reported, still not-fixed, severity unchanged; Red Hat lists sqlite "Fix deferred" on RHEL 10. Not in CISA KEV (catalog of 2026-12-11). The 120-day LOW window from discovery ends 2026-12-18, so continued deferral is a deviation: an operational_requirement deviation is requested for the owner''s approval, to 2027-04-14. DEBIAN HISTORY, for the audit trail only: before the UBI9
+    migration this entry described the Debian package ''libsqlite3-0 3.40.1-2+deb12u2'' and was marked
+    remediated when that package left the image. It was re-verified against the UBI9 image on 2026-08-20,
+    found present in the RPM above, and rewritten; discovery_date is that date.'
+  nist_control: si-2
+  reviewed_by: '@clem-field'
+  discovery_date: '2026-08-20'
+  next_review_date: '2027-04-14'
+  deviation:
+    type: operational_requirement
+    risk_status: deviation-approved
+    approved_by: "@clem-field"
+    approved_in: "risk-sentinel/sparc#1467"
+    approved_at: "2026-12-15"
+    approval_mechanism: approve-deviation-comment
+    operational_justification: 'sqlite-libs ships with the UBI 10 base image and Red Hat publishes no fix
+      (grype 0.115.0 on sparc:v2.0.2 3cc117e5d2fe, vulnerability DB built 2026-12-15 06:25 UTC: present,
+      not-fixed, severity unchanged). The finding stays open in the POA&M and is re-reviewed each window until
+      Red Hat ships a fix, which the next image build then takes. The 120-day LOW window from discovery
+      (2026-08-20) ends 2026-12-18, so continued deferral is a deviation; same basis as the systemd-libs and
+      openldap deviations approved 2026-10-20 (#1231).'
+    kev_checked: '2026-12-15'
+    kev_listed: false
+  superseded_debian_finding: libsqlite3-0 3.40.1-2+deb12u2 (removed with the Debian base image)
+  verified_absent_on: '2027-01-01'
+  verified_by: grype 0.115.0 (DB v6.1.11 built 2027-01-01 06:21 UTC), image scan of the image built for sparc-9iwm, d1421167d23e (arm64, RHEL 10.3, UBI 10 base release 1797938795), which has no sqlite-libs finding and no /usr/lib64/libsqlite3*
+- cve_id: CVE-2026-159452
+  package: sqlite-libs
+  installed_version: 3.46.1-8.el10_3
+  fixed_version: none available upstream (not-fixed)
+  severity: HIGH
+  disposition: remediated
+  rationale: 'REMEDIATED (sparc-9iwm, 2027-01-01). The runtime strip in the Dockerfile removes sqlite-libs: only the package manager linked it, and the strip already removed that. NEW 2026-12-31 (sparc-tamg): reported by the grype 0.115.0 (DB v6.1.11 built 2026-12-31 06:20 UTC) container scan in CI
+    (security run 52981631045, PR #1507, UBI 10 base release 1797938795), in sqlite-libs 3.46.1-8.el10_3.
+    In SQLite before 3.55.0 built with FTS5, a column-filtered MATCH query over a malformed FTS5 position
+    list writes past a heap buffer in fts5PoslistFilterCallback(), which can run code in the host process;
+    the attacker supplies a crafted database or writes its FTS5 shadow tables (CWE-787; CVSS 3.1 7.8,
+    AV:L/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H). Red Hat, read 2026-12-31: Important, sqlite Affected on RHEL 10,
+    no package to take (the only fix, RHSA-2026:120213, is for Red Hat Hardened Images); UBI 10 baseos
+    serves nothing newer than 3.46.1-8.el10_3 (x86_64 and aarch64 repo metadata read 2026-12-31). Not in
+    CISA KEV (catalog 2026.12.31). NOT INTRODUCED BY A CODE CHANGE: Red Hat published it 2026-12-24 and
+    main''s last scan, on 2026-12-30, passed. Deferred as a POA&M with a risk_adjustment deviation until
+    Red Hat ships a fix, which the next image build then takes; requested for the owner''s approval.'
+  nist_control: si-2
+  reviewed_by: '@clem-field'
+  discovery_date: '2026-12-31'
+  next_review_date: '2027-01-30'
+  deviation:
+    type: risk_adjustment
+    risk_status: deviation-approved
+    approved_by: "@clem-field"
+    approved_in: "risk-sentinel/sparc#1512"
+    approved_at: "2027-01-01"
+    approval_mechanism: approve-deviation-comment
+    adjusted_severity: LOW
+    adjustment_rationale: HIGH grades a process that opens an attacker-supplied SQLite database. Nothing in
+      the image uses SQLite (measured 2026-12-31, below). No fix exists to apply, so the residual is what
+      is being accepted until Red Hat ships one.
+    mitigating_factors:
+    - description: no file in the image links libsqlite3 - the ELF dependency lists of all 342 ELF files name
+        it nowhere (control - they show the pg extension needing libpq), and the name appears only in the
+        library itself, the linker caches, the rpm database and the text of one spec; there is no sqlite3
+        CLI and no sqlite gem (published risksentinel/sparc:v2.0.1, amd64 38e8448e6bfc, measured 2026-12-31).
+        That image is three base
+        updates older; those moved package versions and added no package
+    - description: SPARC opens no SQLite database, so no user can supply one; its database is PostgreSQL, no
+        code in app/, lib/ or bin/ references sqlite, Gemfile.lock has no sqlite gem, which the SQLite
+        adapter that activerecord ships would need, and config/ mentions it once, in a comment in config/deploy.yml (checked 2026-12-31)
+    kev_checked: '2026-12-31'
+    kev_listed: false
+  verified_absent_on: '2027-01-01'
+  verified_by: grype 0.115.0 (DB v6.1.11 built 2027-01-01 06:21 UTC), image scan of the image built for sparc-9iwm, d1421167d23e (arm64, RHEL 10.3, UBI 10 base release 1797938795), which has no sqlite-libs finding and no /usr/lib64/libsqlite3*
