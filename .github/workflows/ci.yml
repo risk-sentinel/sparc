@@ -44,6 +44,10 @@ jobs:
             app_code:
               - '**.rb'
               - 'Gemfile*'
+              - 'Rakefile'
+              - 'config.ru'
+              - '.rubocop.yml'
+              - '.githooks/**'
               - '.github/workflows/ci.yml'
               - 'config/**'
               - 'app/**'
@@ -58,6 +62,7 @@ jobs:
             python:
               - 'tests/api/**'
               - 'tests/ui-smoke/**'
+              - '.github/workflows/ci.yml'
             # #1050 — anything that can change the API surface or its three
             # contract inputs (docs page, Postman entry, pytest module). Keep
             # in sync with the api_contract rule in .github/required-checks.json;
