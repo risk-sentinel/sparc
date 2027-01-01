@@ -1,0 +1,187 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Draws SPARC's diagrams ahead of time as SVG (sparc-1iq, ADR-0001 on the card).
+#
+#   bin/render_diagrams          draw each diagram whose source changed, or whose SVG is missing
+#   bin/render_diagrams --all    redraw every diagram
+#   bin/render_diagrams --check  exit 1 if any diagram needs drawing; draws nothing
+#   bin/render_diagrams --help   print this text
+#
+# SPARC's pages ship no Mermaid runtime. A diagram's source is a ```mermaid
+# block in wiki/User-Guide-*.md, or lib/data/diagrams/sources/<name>.mmd for
+# the app's own diagrams. Each one needs an `accTitle:` line and an `accDescr:`
+# line, which become its alt text. This script draws each source into
+# app/assets/images/diagrams/<name>.svg and records it in
+# lib/data/diagrams/manifest.json, under the sha256 of its source.
+# spec/lib/diagram_manifest_spec.rb fails while any source and its SVG
+# disagree.
+#
+# To change a diagram: edit its source, run this script, and commit the source,
+# the SVG and the manifest together. Only the diagrams whose source changed are
+# redrawn, because another machine's fonts can move a label by a pixel.
+#
+# How it draws: the Mermaid npm tarball at the version and sha512 pinned below
+# (the version the layouts loaded from the CDN before sparc-1iq) is downloaded
+# to tmp/diagrams/ and checked, then script/render_mermaid.py draws each
+# diagram in the Chromium that tests/ui-smoke pins. Setup, once:
+#
+#   cd tests/ui-smoke && uv sync && uv run playwright install chromium
+#
+# Nothing here runs at boot, at request time or in the image build.
+#
+# To move to another Mermaid version: change MERMAID below (version, tarball,
+# integrity from `https://registry.npmjs.org/mermaid/<version>`, and the sha256
+# of package/dist/mermaid.min.js), run with --all, look at every diagram on the
+# OSCAL overview and in the help guides, light and dark, and commit.
+
+# Before Rails loads: --help prints the header above, and an argument this
+# script does not know stops it rather than falling through to a redraw.
+OPTIONS = %w[--all --check --help -h].freeze
+unknown = ARGV - OPTIONS
+if unknown.any? || ARGV.intersect?(%w[--help -h])
+  usage = File.readlines(__FILE__).drop(2).drop_while { _1.strip.empty? }.take_while { _1.start_with?("#") }.map { _1.sub(/\A# ?/, "") }.join
+  warn "Unknown argument: #{unknown.join(' ')}\n\n" if unknown.any?
+  (unknown.any? ? $stderr : $stdout).puts(usage)
+  exit(unknown.any? ? 2 : 0)
+end
+
+require_relative "../config/environment"
+require "digest"
+require "fileutils"
+require "json"
+require "net/http"
+require "open3"
+
+MERMAID = {
+  "package" => "mermaid",
+  "version" => "11.16.0",
+  "license" => "MIT",
+  "tarball" => "https://registry.npmjs.org/mermaid/-/mermaid-11.16.0.tgz",
+  "integrity" => "sha512-Zvm3kbstgdpvIJPPItlL7fppIZ3kibvc1oZIGxdvk9t6UFz6flv+Jw7FtRGKwfcI8OckmH04LqG6LlS6X4B1pA==",
+  "file" => "package/dist/mermaid.min.js",
+  "file_sha256" => "74d7c46dabca328c2294733910a8aa1ed0c37451776e8d5295da38a2b758fb9b"
+}.freeze
+
+# Bootstrap's own sans-serif stack, so a label is measured and shown in the
+# font the rest of the page uses.
+FONT_FAMILY = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", ' \
+              '"Liberation Sans", Arial, sans-serif'
+
+# The options the layout gave Mermaid before sparc-1iq, so the diagrams keep
+# their look, with these changes for an <img>:
+#   * labels are SVG text rather than HTML (an image draws no foreignObject
+#     reliably);
+#   * the font is named rather than inherited (an image inherits nothing from
+#     the page);
+#   * edgeLabelBackground is black, which Mermaid draws at 50% opacity: the
+#     rgba(0,0,0,0.5) box the HTML labels had, so a label reads on a light page
+#     and a dark one;
+#   * useMaxWidth is off, so an image keeps its drawn size (a page can still
+#     shrink it with max-width: 100%) instead of stretching to its container.
+CONFIG = {
+  "startOnLoad" => false,
+  "securityLevel" => "strict",
+  "theme" => "base",
+  "htmlLabels" => false,
+  "flowchart" => { "htmlLabels" => false, "padding" => 16, "useMaxWidth" => false },
+  "state" => { "useMaxWidth" => false },
+  "fontFamily" => FONT_FAMILY,
+  "themeVariables" => {
+    "primaryColor" => "#2c3e50", "primaryTextColor" => "#ecf0f1", "primaryBorderColor" => "#3498db",
+    "lineColor" => "#5d6d7e", "secondaryColor" => "#2c3e50", "tertiaryColor" => "#2c3e50",
+    "background" => "transparent", "mainBkg" => "#2c3e50", "nodeBorder" => "#5d6d7e",
+    "clusterBkg" => "rgba(255,255,255,0.03)", "clusterBorder" => "rgba(255,255,255,0.12)",
+    "titleColor" => "rgba(255,255,255,0.6)", "edgeLabelBackground" => "#000000",
+    "fontFamily" => FONT_FAMILY
+  }
+}.freeze
+
+ROOT = Rails.root
+WORK = ROOT.join("tmp/diagrams")
+
+def fetch_mermaid
+  FileUtils.mkdir_p(WORK)
+  tgz = WORK.join(File.basename(MERMAID["tarball"]))
+  tgz.binwrite(Net::HTTP.get(URI(MERMAID["tarball"]))) unless tgz.file?
+  got = "sha512-#{[ Digest::SHA512.file(tgz).digest ].pack('m0')}"
+  abort "#{tgz}: integrity #{got}, expected #{MERMAID['integrity']}. Delete it and retry." unless got == MERMAID["integrity"]
+
+  out = WORK.join("mermaid-#{MERMAID['version']}")
+  FileUtils.mkdir_p(out)
+  system("tar", "-xzf", tgz.to_s, "-C", out.to_s, MERMAID["file"], exception: true)
+  js = out.join(MERMAID["file"])
+  abort "#{js}: sha256 does not match the pinned file_sha256" unless Digest::SHA256.file(js).hexdigest == MERMAID["file_sha256"]
+  js
+end
+
+def manifest_entries
+  return {} unless DiagramLibrary::MANIFEST_PATH.file?
+
+  JSON.parse(DiagramLibrary::MANIFEST_PATH.read).fetch("diagrams").to_h { [ _1["name"], _1 ] }
+end
+
+def svg_path(name) = DiagramLibrary::IMAGE_DIR.join("#{name}.svg")
+
+def stale?(source, entry)
+  entry.nil? || entry["source_sha256"] != DiagramLibrary.digest(source.text) || !svg_path(source.name).file? ||
+    Digest::SHA256.file(svg_path(source.name)).hexdigest != entry["svg_sha256"]
+end
+
+def draw(diagrams)
+  return if diagrams.empty?
+
+  # script/render_mermaid.py takes no arguments: it reads these two files at
+  # fixed paths and writes only app/assets/images/diagrams/<name>.svg.
+  FileUtils.cp(fetch_mermaid, WORK.join("mermaid.min.js"))
+  WORK.join("jobs.json").write(JSON.pretty_generate(
+                                 "config" => CONFIG, "font_family" => FONT_FAMILY, "mermaid_sha256" => MERMAID["file_sha256"],
+                                 "diagrams" => diagrams.map { { "name" => _1.name, "text" => DiagramLibrary.normalize(_1.text) } }
+                               ))
+  cmd = [ "uv", "run", "--project", "tests/ui-smoke", "python", "-I", "script/render_mermaid.py" ]
+  out, status = Open3.capture2e(*cmd, chdir: ROOT.to_s)
+  puts out
+  abort "script/render_mermaid.py failed (exit #{status.exitstatus})" unless status.success?
+end
+
+def write_manifest(sources)
+  diagrams = sources.sort_by(&:name).map do |s|
+    {
+      "name" => s.name,
+      "source" => s.location,
+      "source_sha256" => DiagramLibrary.digest(s.text),
+      "svg" => "#{s.name}.svg",
+      "svg_sha256" => Digest::SHA256.file(svg_path(s.name)).hexdigest,
+      "alt" => DiagramLibrary.alt_text(s.text),
+      "mermaid_version" => MERMAID["version"]
+    }
+  end
+  manifest = {
+    "note" => "GENERATED by bin/render_diagrams (sparc-1iq): each diagram's SVG, keyed by the sha256 of its " \
+              "Mermaid source. Edit the source, run bin/render_diagrams, commit all three. " \
+              "spec/lib/diagram_manifest_spec.rb checks them.",
+    "renderer" => MERMAID.merge("config" => CONFIG),
+    "diagrams" => diagrams
+  }
+  DiagramLibrary::MANIFEST_PATH.write("#{JSON.pretty_generate(manifest)}\n")
+end
+
+sources = DiagramLibrary.sources
+missing_alt = sources.reject { DiagramLibrary.alt_text(_1.text) }
+abort "Needs accTitle: and accDescr: lines: #{missing_alt.map(&:location).uniq.join(', ')}" if missing_alt.any?
+
+entries = manifest_entries
+todo = ARGV.include?("--all") ? sources : sources.select { stale?(_1, entries[_1.name]) }
+orphans = Dir.glob(DiagramLibrary::IMAGE_DIR.join("*.svg")).map { File.basename(_1, ".svg") } - sources.map(&:name)
+
+if ARGV.include?("--check")
+  problems = todo.map { "#{_1.name} (#{_1.location}) needs drawing" } + orphans.map { "#{_1}.svg has no source" }
+  puts(problems.empty? ? "All #{sources.size} diagrams are drawn and recorded." : problems)
+  exit(problems.empty? ? 0 : 1)
+end
+
+FileUtils.mkdir_p(DiagramLibrary::IMAGE_DIR)
+draw(todo)
+orphans.each { FileUtils.rm_f(svg_path(_1)) }
+write_manifest(sources)
+puts "Drew #{todo.size} of #{sources.size} diagrams; removed #{orphans.size}."

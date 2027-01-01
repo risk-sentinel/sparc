@@ -35,6 +35,8 @@ requires authentication and a role with SAP permissions — see [RBAC](RBAC).
 
 ```mermaid
 flowchart LR
+    accTitle: Where an assessment plan sits
+    accDescr: An SSP feeds an assessment plan, which sets the assessment methods for each control and leads to the assessment results.
     SSP[SSP] --> SAP[Assessment Plan]
     SAP --> METHOD[Assessment methods per control]
     SAP --> SAR[Assessment Results]

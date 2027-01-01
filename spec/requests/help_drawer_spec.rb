@@ -42,27 +42,33 @@ RSpec.describe "Help drawer (#880)", type: :request do
       drawer_text = guide_text(response.body)
 
       get help_guide_path(slug)
-      page_text = guide_text(response.body, diagrams_as_links: true)
+      page_text = guide_text(response.body)
 
       expect(drawer_text).to be_present
       expect(drawer_text).to eq(page_text)
+    end
+
+    # sparc-1iq — the drawer shows the guide's diagrams, as the full page
+    # does: they are images, which the opening page's CSP allows.
+    it "shows the same diagram images as the full page" do
+      get help_guide_path("administration"), params: { drawer: "1" }
+      drawer_images = guide_images(response.body)
+      expect(drawer_images.size).to eq(1)
+
+      get help_guide_path("administration")
+      expect(drawer_images).to eq(guide_images(response.body))
+    end
+
+    def guide_images(body)
+      Nokogiri::HTML(body).css(".sparc-guide-content img.sparc-diagram").map { [ _1["src"], _1["alt"] ] }
     end
 
     # The two views indent their wrapper differently, so the raw text differs
     # by leading whitespace alone. Collapse runs of whitespace — the claim
     # being pinned is that the CONTENT is the same guide, not that two ERB
     # templates happen to be indented alike.
-    #
-    # #1109 — the one deliberate difference: the drawer runs under the opening
-    # page's CSP, which blocks Mermaid's inline <style>, so each diagram is a
-    # link to the full guide there. `diagrams_as_links` applies exactly that
-    # substitution to the full page, so everything else must still match.
-    def guide_text(body, diagrams_as_links: false)
-      doc = Nokogiri::HTML(body)
-      if diagrams_as_links
-        doc.css(".sparc-guide-content div.mermaid").each { |d| d.content = HelpHelper::DRAWER_DIAGRAM_LINK_TEXT }
-      end
-      doc.css(".sparc-guide-content").text.gsub(/\s+/, " ").strip
+    def guide_text(body)
+      Nokogiri::HTML(body).css(".sparc-guide-content").text.gsub(/\s+/, " ").strip
     end
 
     it "404s an unknown slug rather than rendering an empty drawer" do

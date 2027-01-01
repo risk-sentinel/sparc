@@ -35,6 +35,8 @@ authentication and a role with SAR permissions — see [RBAC](RBAC).
 
 ```mermaid
 stateDiagram-v2
+    accTitle: Assessment results lifecycle
+    accDescr: An assessment result starts as a draft, from the wizard (from an assessment plan) or an upload. It is recording while you set a result per control, enriched as you add results, observations, findings and risks, and complete when every control has a result. A complete one feeds its open findings into a POA&M and can be exported as OSCAL or JSON.
     [*] --> Draft: Wizard (from SAP) / Upload
     Draft --> Recording: Set result per control
     Recording --> Enriched: Add results, observations, findings, risks

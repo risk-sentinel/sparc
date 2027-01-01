@@ -15,6 +15,7 @@ from urllib.parse import urlparse
 
 import httpx
 import pytest
+from playwright.sync_api import Error as PlaywrightError
 
 from helpers import smoke_flag, smoke_tls_verify
 
@@ -433,3 +434,66 @@ def _navigation_diagnostics(request):
     for line in console_errors[:5]:
         print(f"    CONSOLE  {line}")
     print("--- end diagnostics ---")
+
+
+# ---------------------------------------------------------------------------
+# sparc-1iq — SPARC's pages make no automatic third-party requests
+# ---------------------------------------------------------------------------
+# Every script, stylesheet, font and image a SPARC page loads on its own comes
+# from SPARC itself (ADR-0001, on the card). This holds the whole suite to that,
+# on every screen it visits: a subresource that a SPARC page requests from any
+# other origin fails the test that loaded the page.
+#
+# Navigations are not subresources: following a link, or being redirected to
+# the operator's IdP to sign in, is the user's choice. Requests made by a page
+# that is not SPARC's (the IdP's own sign-in page) are not SPARC's either.
+# data: and blob: URLs never leave the browser.
+
+
+def _same_origin(a: str, b: str) -> bool:
+    return _origin(a) == _origin(b)
+
+
+@pytest.fixture(autouse=True)
+def _no_third_party_requests(request, monkeypatch):
+    """Fail a browser test if a SPARC page fetched anything from another origin.
+
+    Every context the test uses is watched: pytest-playwright's `context`, and
+    any other the test or a fixture opens with browser.new_context() (as
+    user_authed_page and test_password_recovery do), so no page escapes it.
+    """
+    if "browser" not in request.fixturenames:
+        yield
+        return
+
+    third_party: list[str] = []
+
+    def _record(req):
+        if req.url.startswith(("data:", "blob:")) or req.is_navigation_request():
+            return
+        try:
+            document = req.frame.url
+        except PlaywrightError:  # a service-worker request has no frame to judge by
+            return
+        if _same_origin(document, BASE_URL) and not _same_origin(req.url, BASE_URL):
+            third_party.append(f"{req.resource_type}: {req.url[:160]} (from {document[:100]})")
+
+    browser = request.getfixturevalue("browser")
+    open_context = browser.new_context
+
+    def _watched_context(*args, **kwargs):
+        ctx = open_context(*args, **kwargs)
+        ctx.on("request", _record)
+        return ctx
+
+    monkeypatch.setattr(browser, "new_context", _watched_context)
+    if "context" in request.fixturenames:
+        request.getfixturevalue("context").on("request", _record)
+
+    yield
+
+    if third_party:
+        pytest.fail(
+            "a SPARC page requested from a third-party origin (sparc-1iq):\n  "
+            + "\n  ".join(dict.fromkeys(third_party))
+        )

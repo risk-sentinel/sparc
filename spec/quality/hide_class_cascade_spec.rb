@@ -43,7 +43,9 @@ RSpec.describe "The hide class wins the cascade (#1107)" do
     # The tag, not the bare name: the layout's theme script also reads a
     # localStorage key called "sparc-theme", earlier in the head.
     theme_tag = /stylesheet_link_tag\s+"sparc-theme"/
-    bootstrap = %r{<link[^>]+bootstrap(?:\.min)?\.css}
+    # SPARC's own copy since sparc-1iq (stylesheet_link_tag "bootstrap.min");
+    # a literal <link> to a Bootstrap stylesheet counts too.
+    bootstrap = %r{stylesheet_link_tag\s+"bootstrap(?:\.min)?"|<link[^>]+bootstrap(?:\.min)?\.css}
     layouts = Rails.root.glob("app/views/layouts/*.erb").select do |path|
       path.read.match?(theme_tag) && path.read.match?(bootstrap)
     end

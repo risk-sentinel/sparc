@@ -73,6 +73,17 @@ RSpec.describe ApplicationHelper, type: :helper do
       expect(helper.safe_avatar_tag(user)).to include("<img")
     end
 
+    # sparc-1iq (owner, 2026-12-31): the avatar is served THROUGH SPARC. The
+    # default redirect route sends the browser to the storage service, which on
+    # S3 is the bucket's origin, and img-src 'self' data: blocks it there.
+    it "points the image at SPARC's storage proxy, not the redirect to the storage service" do
+      attach_avatar!
+      src = Nokogiri::HTML5.fragment(helper.safe_avatar_tag(user)).at_css("img")["src"]
+
+      expect(src).to eq(helper.rails_storage_proxy_path(user.avatar))
+      expect(src).to start_with("/rails/active_storage/blobs/proxy/")
+    end
+
     it "falls back to initials when the attachment row survives but the FILE is gone" do
       blob = attach_avatar!
       # Exactly the production-reachable state: storage migrated, a bucket

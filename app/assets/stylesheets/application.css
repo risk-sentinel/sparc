@@ -1,6 +1,7 @@
 /*
  * SPARC application styles — structural components and animations.
- * Bootstrap is loaded via CDN in the layout. Design tokens and component
+ * Bootstrap is SPARC's own vendored copy, linked first in the layout
+ * (sparc-1iq; vendor/assets/stylesheets). Design tokens and component
  * overrides are in sparc-theme.css. This file provides structural elements
  * that don't belong in the theme layer.
  */
