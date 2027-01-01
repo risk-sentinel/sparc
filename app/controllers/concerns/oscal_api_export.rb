@@ -44,6 +44,7 @@
 # See: docs/compliance/nist-sp800-53-rev5-mapping.md
 module OscalApiExport
   extend ActiveSupport::Concern
+  include WeakIfNoneMatch
 
   XML_FORMAT = "oscal-xml".freeze
   OSCAL_EXPORT_FORMATS = [ "oscal", "oscal-yaml", XML_FORMAT ].freeze
@@ -154,6 +155,7 @@ module OscalApiExport
   # Sets the strong ETag and answers 304 when the caller already holds this
   # exact export. Returns true when the body must still be rendered.
   def oscal_export_stale?(document, format, validate, body)
+    compare_if_none_match_weakly
     stale?(strong_etag: [
       document.class.name, document.id, document.updated_at&.utc&.iso8601(6),
       format, validate, OscalSchema::DEFAULT_VERSION,

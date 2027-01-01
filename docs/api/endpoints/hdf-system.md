@@ -174,7 +174,8 @@ format — while the in-process check enforces both.
 The response carries a **strong** `ETag`: the SHA-256 of the exact response
 bytes. The export is deterministic — no generation timestamp, fixed ordering —
 so equal bytes mean an equal document. Send it back as `If-None-Match` and an
-unchanged document answers `304 Not Modified` with no body.
+unchanged document answers `304 Not Modified` with no body. The weak form
+(`W/"…"`) that a compressing proxy turns it into matches too.
 
 The tag is computed over the bytes rather than over `updated_at` timestamps
 because the document reads records whose edits do not touch the boundary row:

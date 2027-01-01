@@ -126,6 +126,10 @@ class OscalExportContract:
         again = admin_client.get(path, params=params, headers={"If-None-Match": etag})
         assert again.status_code == 304, again.text[:300]
 
+        # #1416: the form a compressing proxy turns the tag into.
+        weak = admin_client.get(path, params=params, headers={"If-None-Match": f"W/{etag}"})
+        assert weak.status_code == 304, weak.text[:300]
+
         other = admin_client.get(path, params={**params, "format": "oscal-yaml"},
                                  headers={"If-None-Match": etag})
         assert other.status_code == 200, "a different format must not match the ETag"
