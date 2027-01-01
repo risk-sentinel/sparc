@@ -49,8 +49,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { branch: main, event: schedule }
-          - { branch: release-v1, event: workflow_dispatch }
+          - { branch: main, event: schedule, user: '' }
+          # Only a run the v1 job started: a person's manual run is not the daily scan.
+          - { branch: release-v1, event: workflow_dispatch, user: 'github-actions[bot]' }
     permissions:
       actions: read         # today's run and its job names
       issues: write         # open the issue, or comment on it
@@ -59,14 +60,15 @@ jobs:
         env:
           BRANCH: ${{ matrix.branch }}
           EVENT: ${{ matrix.event }}
+          STARTED_BY: ${{ matrix.user }}
           OWNER: clem-field
         run: |
           set -euo pipefail
           today=$(date -u +%F)
           if [[ "$BRANCH" == release-v1 && "$today" > "$V1_LAST_DAY" ]]; then exit 0; fi
 
-          run=$(gh run list --workflow security.yml --branch "$BRANCH" --event "$EVENT" --limit 1 \
-            --json databaseId,createdAt,status,conclusion,url)
+          run=$(gh run list --workflow security.yml --branch "$BRANCH" --event "$EVENT" \
+            --user "$STARTED_BY" --limit 1 --json databaseId,createdAt,status,conclusion,url)
           run=$(jq -c --arg today "$today" '[.[] | select(.createdAt | startswith($today))][0] // empty' <<< "$run")
 
           if [ -z "$run" ]; then
@@ -83,7 +85,7 @@ jobs:
           title="Daily security scan failed on $BRANCH"
           # `gh issue list --author app/github-actions` does not find the bot's issues.
           open=$(gh api --paginate "repos/$GH_REPO/issues?state=open&per_page=100" \
-            | jq -rs --arg title "$title" '[add[] | select(.user.login == "github-actions[bot]" and .title == $title)][0].number // empty')
+            | jq -rs --arg title "$title" '[add[] | select(.pull_request == null and .user.login == "github-actions[bot]" and .title == $title)][0].number // empty')
           if [ -n "$open" ]; then
             gh issue comment "$open" --body "$body"
           else

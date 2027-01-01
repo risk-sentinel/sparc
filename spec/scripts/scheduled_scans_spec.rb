@@ -28,12 +28,12 @@ RSpec.describe ".github/workflows/scheduled-scans.yml" do
 
   # gh with this scan and these open issues. An argument it does not expect is an
   # error; what it is asked to change goes to `calls`, and the --body text to `body`.
-  def gh_with(scan: nil, issues: [], jobs: "- security_gate", event: "schedule", branch: "main")
+  def gh_with(scan: nil, issues: [], jobs: "- security_gate", event: "schedule", branch: "main", user: "")
     File.write("#{@dir}/runs", JSON.generate([ scan ].compact))
     File.write("#{@dir}/issues", JSON.generate(issues.map { |issue| { user: { login: "github-actions[bot]" } }.merge(issue) }))
     stand_in "gh", <<~BASH
       case "$*" in
-        "run list --workflow security.yml --branch #{branch} --event #{event} --limit 1 "*) cat "#{@dir}/runs" ;;
+        "run list --workflow security.yml --branch #{branch} --event #{event} --user #{user} --limit 1 "*) cat "#{@dir}/runs" ;;
         "run view 42 "*) echo "#{jobs}" ;;
         "api --paginate repos/o/r/issues?state=open&per_page=100") cat "#{@dir}/issues" ;;
         "workflow run "*) echo "$*" >> "#{@dir}/calls" ;;
@@ -58,18 +58,16 @@ RSpec.describe ".github/workflows/scheduled-scans.yml" do
     output
   end
 
-  def check(branch = "main", event = "schedule") = run_job("alert", "BRANCH" => branch, "EVENT" => event)
+  # With the values the matrix has for the branch.
+  def check(branch = "main")
+    leg = workflow.dig("jobs", "alert", "strategy", "matrix", "include").find { |entry| entry["branch"] == branch }
+    run_job("alert", "BRANCH" => branch, "EVENT" => leg["event"], "STARTED_BY" => leg["user"])
+  end
 
   it "runs each job on a schedule the workflow has" do
     # YAML 1.1 reads the key `on` as true.
     crons = workflow[true]["schedule"].map { |entry| "github.event.schedule == '#{entry['cron']}'" }
     expect(workflow["jobs"].values.map { |job| job["if"] }).to match_array(crons)
-  end
-
-  it "looks for main's scan by its schedule, and for v1's by the dispatch that starts it" do
-    expect(workflow.dig("jobs", "alert", "strategy", "matrix", "include")).to contain_exactly(
-      { "branch" => "main", "event" => "schedule" }, { "branch" => "release-v1", "event" => "workflow_dispatch" }
-    )
   end
 
   describe "v1" do
@@ -104,6 +102,7 @@ RSpec.describe ".github/workflows/scheduled-scans.yml" do
 
     it "comments on the branch's issue when one is open" do
       gh_with scan: scan("failure"), issues: [ { number: 7, title: "Daily security scan failed on release-v1" },
+                                               { number: 6, title: "Daily security scan failed on main", pull_request: {} },
                                                { number: 8, title: "Daily security scan failed on main", user: { login: "someone" } },
                                                { number: 9, title: "Daily security scan failed on main" } ]
       check
@@ -128,12 +127,13 @@ RSpec.describe ".github/workflows/scheduled-scans.yml" do
     end
 
     it "looks for the scan the v1 job started, until v1 support ends" do
-      gh_with scan: scan("failure"), branch: "release-v1", event: "workflow_dispatch"
-      check("release-v1", "workflow_dispatch")
+      gh_with scan: scan("failure"), branch: "release-v1", event: "workflow_dispatch",
+              user: "github-actions[bot]"
+      check("release-v1")
       expect(calls).to eq([ "issue create --title Daily security scan failed on release-v1 --assignee clem-field --body" ])
 
       today_is "2027-02-02"
-      check("release-v1", "workflow_dispatch")
+      check("release-v1")
       expect(calls.size).to eq(1)
     end
   end
