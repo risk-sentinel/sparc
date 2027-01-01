@@ -77,6 +77,27 @@ def fake_playwright(log):
     return lambda: FakePlaywright(log)
 
 
+class BrokenPage(FakePage):
+    """Mermaid refuses the second diagram, as it does a syntax error."""
+
+    def evaluate(self, expression, arg):
+        if expression == render_mermaid.RENDER and arg[0] == "two":
+            self.log.append(("evaluate", expression, arg))
+            raise RuntimeError("Parse error on line 1")
+        return super().evaluate(expression, arg)
+
+
+class BrokenBrowser(FakeBrowser):
+    def new_page(self):
+        return BrokenPage(self.log)
+
+
+class BrokenPlaywright(FakePlaywright):
+    def launch(self):
+        self.log.append(("launch",))
+        return BrokenBrowser(self.log)
+
+
 def lay_out(root, diagrams, mermaid_js=MERMAID_JS, sha=None):
     work = root / "tmp" / "diagrams"
     work.mkdir(parents=True)
@@ -180,6 +201,32 @@ class TestRender:
         assert not out_dir.exists()
         assert not (tmp_path / "escape.svg").exists()
 
+    def test_a_diagram_that_fails_to_draw_writes_nothing_and_closes_the_browser(self, tmp_path):
+        diagrams = [{"name": "one", "text": "A"}, {"name": "two", "text": "bad"}]
+        out_dir = lay_out(tmp_path, diagrams)
+        log = []
+
+        with pytest.raises(RuntimeError, match="Parse error"):
+            render_mermaid.main(tmp_path, lambda: BrokenPlaywright(log))
+
+        assert log[-2:] == [("close",), ("exit",)]
+        assert not out_dir.exists()
+
+    def test_the_output_folder_may_not_be_redirected_inside_the_root(self, tmp_path):
+        lay_out(tmp_path, [{"name": "one", "text": "A"}])
+        assets = tmp_path / "app" / "assets" / "images"
+        assets.mkdir(parents=True)
+        elsewhere = tmp_path / "config"
+        elsewhere.mkdir()
+        (assets / "diagrams").symlink_to(elsewhere, target_is_directory=True)
+        log = []
+
+        with pytest.raises(SystemExit, match="resolves to"):
+            render_mermaid.main(tmp_path, fake_playwright(log))
+
+        assert log == []
+        assert list(elsewhere.iterdir()) == []
+
     def test_the_output_folder_must_be_inside_the_root(self, tmp_path):
         lay_out(tmp_path, [{"name": "one", "text": "A"}])
         assets = tmp_path / "app" / "assets" / "images"
@@ -189,7 +236,7 @@ class TestRender:
         (assets / "diagrams").symlink_to(outside, target_is_directory=True)
         log = []
 
-        with pytest.raises(SystemExit, match="outside"):
+        with pytest.raises(SystemExit, match="resolves to"):
             render_mermaid.main(tmp_path, fake_playwright(log))
 
         assert log == []

@@ -65,27 +65,37 @@ def main(root: Path = ROOT, playwright=None) -> None:
         sys.exit(f"{work / 'mermaid.min.js'}: sha256 is not the pinned one; "
                  "run bin/render_diagrams")
 
+    # The folder first: it must be exactly this one, not a link to somewhere
+    # else, in the repository or out of it.
+    if out_dir.resolve() != out_dir:
+        sys.exit(f"{out_dir} resolves to {out_dir.resolve()}; refusing to write through a link")
+
     # Every name is checked before anything is drawn, so a bad one writes nothing.
     html = page_html(jobs["font_family"])
     targets = [(d["name"], d["text"], output_path(d["name"], out_dir)) for d in jobs["diagrams"]]
-    if os.path.commonpath([root, out_dir.resolve()]) != str(root):
-        sys.exit(f"{out_dir} resolves outside {root}")
 
     if playwright is None:
         from playwright.sync_api import sync_playwright as playwright
 
-    out_dir.mkdir(parents=True, exist_ok=True)
+    # Every diagram is drawn before any file is written, so a diagram Mermaid
+    # refuses leaves the committed SVGs as they were.
+    drawn = []
     with playwright() as p:
         browser = p.chromium.launch()
-        page = browser.new_page()
-        page.set_content(html)
-        page.add_script_tag(content=mermaid_js.decode("utf-8"))
-        page.evaluate("config => mermaid.initialize(config)", jobs["config"])
-        for name, text, path in targets:
-            svg = page.evaluate(RENDER, [name, text])
-            path.write_text(svg + "\n", encoding="utf-8")
-            print(f"drew {name}")
-        browser.close()
+        try:
+            page = browser.new_page()
+            page.set_content(html)
+            page.add_script_tag(content=mermaid_js.decode("utf-8"))
+            page.evaluate("config => mermaid.initialize(config)", jobs["config"])
+            for name, text, path in targets:
+                drawn.append((name, path, page.evaluate(RENDER, [name, text])))
+        finally:
+            browser.close()
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for name, path, svg in drawn:
+        path.write_text(svg + "\n", encoding="utf-8")
+        print(f"drew {name}")
 
 
 if __name__ == "__main__":
