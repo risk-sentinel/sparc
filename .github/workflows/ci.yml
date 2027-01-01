@@ -63,6 +63,8 @@ jobs:
               - 'tests/api/**'
               - 'tests/ui-smoke/**'
               - '.github/workflows/ci.yml'
+              - 'tests/render_diagrams/**'
+              - 'script/**'
             # #1050 — anything that can change the API surface or its three
             # contract inputs (docs page, Postman entry, pytest module). Keep
             # in sync with the api_contract rule in .github/required-checks.json;
@@ -135,6 +137,11 @@ jobs:
 
       - name: Lint the Python test suites
         run: ruff check --output-format github tests/api tests/ui-smoke
+
+      # sparc-1iq — script/ and its tests have no ruff config of their own, so
+      # they take the UI suite's ruleset (the renderer runs in that project).
+      - name: Lint script/ and its tests
+        run: ruff check --output-format github --config tests/ui-smoke/pyproject.toml script tests/render_diagrams
 
   # ── API contract gate (#1050) ─────────────────────────────────
   # #995 closed with all three contract axes at 0 across 285 endpoints — every
@@ -629,17 +636,29 @@ jobs:
           PYTHONPATH=. uv run --no-sync pytest tests -q --cov=sparc_federation \
             --cov-report=xml:"${GITHUB_WORKSPACE}/coverage/federation-python-coverage.xml"
 
+      # script/render_mermaid.py (sparc-1iq) runs in tests/ui-smoke's
+      # environment, so its tests do too, with that project's lock. They drive
+      # a fake browser, so no Chromium is installed here.
+      - name: Generate coverage for script/ (diagram renderer)
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          uv sync --project tests/ui-smoke --locked --no-build --no-install-project --extra coverage
+          uv run --project tests/ui-smoke --no-sync pytest tests/render_diagrams -q -p no:cacheprovider \
+            --cov=script --cov-report=xml:"${GITHUB_WORKSPACE}/coverage/script-python-coverage.xml"
+
       - name: Report what Python coverage arrived
         run: |
           # Stated rather than assumed: a missing report degrades the quality
           # gate silently, which is how the Ruby coverage gap went unnoticed
           # long enough to need #966.
-          f=coverage/federation-python-coverage.xml
-          if [ -f "$f" ]; then
-            echo "$f present ($(wc -c < "$f") bytes)"
-          else
-            echo "::warning::no Python coverage report — the federation port will analyse WITHOUT coverage"
-          fi
+          for f in coverage/federation-python-coverage.xml coverage/script-python-coverage.xml; do
+            if [ -f "$f" ]; then
+              echo "$f present ($(wc -c < "$f") bytes)"
+            else
+              echo "::warning::no Python coverage report at $f — that code will analyse WITHOUT coverage"
+            fi
+          done
 
       - name: SonarCloud scan
         uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
@@ -699,7 +718,7 @@ jobs:
             -Dsonar.projectKey=risk-sentinel_sparc
             -Dsonar.organization=risk-sentinel
             -Dsonar.ruby.coverage.reportPaths=coverage/coverage.json
-            -Dsonar.python.coverage.reportPaths=coverage/federation-python-coverage.xml
+            -Dsonar.python.coverage.reportPaths=coverage/federation-python-coverage.xml,coverage/script-python-coverage.xml
             -Dsonar.sources=.
             -Dsonar.tests=spec,tests,lib/federation/python/tests
             -Dsonar.sourceEncoding=UTF-8
